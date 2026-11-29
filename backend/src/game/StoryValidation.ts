@@ -38,13 +38,18 @@ function validEffect(value: unknown): boolean {
     .every(([key, delta]) => dimensions.includes(key) && finite(delta) && delta >= 0));
 }
 
-export function validateStoryData(value: unknown): asserts value is StoryDefinition {
+type DepthStarts = NonNullable<StoryDefinition["depthStarts"]>;
+
+export function validateStoryData(value: unknown): StoryDefinition & { depthStarts: DepthStarts } {
   if (!record(value) || !nonempty(value.start) || !Array.isArray(value.nodes)) {
     throw new Error("劇情資料必須包含起始節點與節點清單");
   }
   const starts = value.depthStarts;
-  if (starts !== undefined && (!record(starts) || !Object.entries(starts)
-    .every(([id, start]) => patients.includes(id) && nonempty(start)))) {
+  if (starts !== undefined && !record(starts)) {
+    throw new Error("深度劇情入口資料無效");
+  }
+  const depthEntries = Object.entries(starts ?? {});
+  if (!depthEntries.every(([id, start]) => patients.includes(id) && nonempty(start))) {
     throw new Error("深度劇情入口資料無效");
   }
   const dayStarts = value.dayStarts;
@@ -71,4 +76,7 @@ export function validateStoryData(value: unknown): asserts value is StoryDefinit
       }
     }
   }
+  const definition = value as unknown as StoryDefinition;
+  const depthStarts: DepthStarts = Object.setPrototypeOf(Object.fromEntries(depthEntries), null);
+  return { start: definition.start, nodes: definition.nodes, dayStarts: definition.dayStarts, depthStarts };
 }

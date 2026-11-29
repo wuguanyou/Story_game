@@ -35,8 +35,7 @@ export interface StoryProgress {
 }
 
 export function compileStory(input: unknown) {
-  validateStoryData(input);
-  const definition = input;
+  const definition = validateStoryData(input);
   const nodes = new Map<string, StoryNode>();
   for (const node of definition.nodes) {
     if (!node.id.trim() || nodes.has(node.id)) throw new Error("劇情節點 ID 無效或重複");
@@ -59,7 +58,8 @@ export function compileStory(input: unknown) {
       ids.add(choice.id);
     }
   }
-  for (const start of Object.values(definition.depthStarts ?? {})) {
+  const depthReachable = new Set<string>();
+  for (const start of Object.values(definition.depthStarts)) {
     if (!nodes.has(start)) throw new Error(`找不到深度劇情節點：${start}`);
     const visited = new Set<string>();
     const queue = [start];
@@ -92,12 +92,32 @@ export function compileStory(input: unknown) {
     }
     for (const id of visited) {
       if (!canEnd.has(id)) throw new Error(`深度劇情節點無法抵達結尾：${id} 缺少不受條件限制的路徑`);
+      depthReachable.add(id);
     }
   }
-  return { start: definition.start, nodes, depthStarts: definition.depthStarts ?? {}, dayStarts };
+  const dailyEntries = [["start", definition.start] as const,
+    ...Array.from(dayStarts, ([day, node]) => [`dayStarts[${day}]`, node] as const)];
+  const dailyRoots = dailyEntries.map(([, node]) => node).filter(node => !depthReachable.has(node));
+  const dailyReachable = collectReachable(nodes, dailyRoots);
+  for (const [entry, node] of dailyEntries) {
+    if (depthReachable.has(node) && !dailyReachable.has(node)) {
+      throw new Error(`${entry} 不能使用深度劇情專用節點：${node}`);
+    }
+  }
+  return { start: definition.start, nodes, depthStarts: definition.depthStarts, dayStarts };
 }
 
 export type CompiledStory = ReturnType<typeof compileStory>;
+
+export function collectReachable(nodes: ReadonlyMap<string, StoryNode>, roots: Iterable<string>): Set<string> {
+  const reachable = new Set(roots);
+  for (const id of reachable) {
+    const node = nodes.get(id);
+    if (!node) continue;
+    for (const choice of node.choices) reachable.add(choice.next);
+  }
+  return reachable;
+}
 
 export function currentStoryNode(story: CompiledStory, progress: StoryProgress): StoryNode {
   const node = story.nodes.get(progress.node);

@@ -141,3 +141,55 @@ test("重新檢查時段，成功才扣 AP、套用效果並記錄隔天劇情",
   assert.equal(crisis.game.mbtiLocked, true);
   assert.throws(() => advanceStoryDay(crisis), /強制事件/);
 });
+
+test("一般入口不能直接指向深度劇情專用的起點或後續節點", () => {
+  const data = {
+    ...definition,
+    depthStarts: { A: "depth" },
+    nodes: [...definition.nodes, {
+      id: "depth", text: "深度劇情", choices: [
+        { id: "continue", label: "繼續", action: "dialogue", next: "depthEnd" }
+      ]
+    }, { id: "depthEnd", text: "深度結尾", choices: [] }]
+  };
+  assert.throws(() => compileStory({ ...data, start: "depth" }), /start.*depth/);
+  assert.throws(() => compileStory({ ...data, dayStarts: { 5: "depthEnd" } }), /dayStarts.*5.*depthEnd/);
+});
+
+test("兩條劇情路徑都能抵達的共用節點仍可作為每日入口", () => {
+  const story = compileStory({
+    ...definition,
+    dayStarts: { 5: "end" },
+    depthStarts: { A: "depth" },
+    nodes: [...definition.nodes, {
+      id: "depth", text: "深度劇情", choices: [
+        { id: "continue", label: "繼續", action: "dialogue", next: "end" }
+      ]
+    }]
+  });
+  const progress = { node: "start", game: { ...createInitialGameState(), day: 4, ap: 0 }, pendingDepth: { A: 5 } };
+  const entered = advanceStoryDay(progress, story);
+  assert.equal(entered.node, "depth");
+  const terminal = selectStoryChoice(story, entered, "continue");
+  assert(terminal);
+  const finished = finishDepth(story, terminal);
+  assert(finished);
+  assert.equal(finished.node, "end");
+  assert.equal(finished.activeDepth, undefined);
+});
+
+test("編譯不採用 depthStarts 的繼承屬性", () => {
+  const depthStarts = Object.assign(Object.create({ B: "missing" }), { A: "end" });
+  const story = compileStory({ ...definition, depthStarts });
+  assert.equal(story.depthStarts.A, "end");
+  assert.equal(story.depthStarts.B, undefined);
+});
+
+test("編譯後修改原始 depthStarts 不會改變已驗證的入口", () => {
+  const depthStarts = { A: "end", B: "end" };
+  const story = compileStory({ ...definition, depthStarts });
+  depthStarts.A = "missing";
+  delete (depthStarts as Partial<typeof depthStarts>).B;
+  assert.equal(story.depthStarts.A, "end");
+  assert.equal(story.depthStarts.B, "end");
+});
