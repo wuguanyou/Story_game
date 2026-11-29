@@ -7,7 +7,7 @@ import {
   type PatientId,
   type PatientState
 } from "./GameState.js";
-import type { CompiledStory } from "./StorySystem.js";
+import { collectReachable, type CompiledStory } from "./StorySystem.js";
 import { advanceDay, spendAP } from "./TimeSystem.js";
 
 export interface StoryWarning {
@@ -64,16 +64,6 @@ function intersectMasks(first: number[], second: number[]): number[] {
     }
   }
   return [...merged];
-}
-
-function collectReachable(story: CompiledStory, roots: Iterable<string>): Set<string> {
-  const reachable = new Set(roots);
-  for (const id of reachable) {
-    const node = story.nodes.get(id);
-    if (!node) continue;
-    for (const choice of node.choices) reachable.add(choice.next);
-  }
-  return reachable;
 }
 
 function analyzePatientReachability(
@@ -324,8 +314,8 @@ function createIndependentDayState(day: number): GameState {
 }
 
 export function checkStoryPlayability(story: CompiledStory): StoryWarning[] {
-  const dailyReachable = collectReachable(story, [story.start, ...story.dayStarts.values()]);
-  const allReachable = collectReachable(story, [...dailyReachable, ...Object.values(story.depthStarts)]);
+  const dailyReachable = collectReachable(story.nodes, [story.start, ...story.dayStarts.values()]);
+  const allReachable = collectReachable(story.nodes, [...dailyReachable, ...Object.values(story.depthStarts)]);
   const patientRanks = analyzePatientReachability(story, dailyReachable, allReachable);
 
   const warnings: StoryWarning[] = [...story.nodes.keys()]
