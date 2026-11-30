@@ -1,0 +1,87 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { createV2Client, createV2Session } from '../../api/v2GameApi.js';
+import V2DevConsole from './V2DevConsole.jsx';
+
+const json = (status, body) => new Response(JSON.stringify(body), {
+  status, headers: { 'Content-Type': 'application/json' },
+});
+
+function view(revision, state = {}) {
+  return {
+    id: 'g1', revision, profile: 'acceptance', careMode: 'direct',
+    state: {
+      day: 1, ap: 5, M: 20, W: 0, crisisStage: 'inactive', nightSettled: false, visitedToday: [],
+      evidence: { E1: false, E2: false, E3: false, E4: false, E5: false }, cores: { K1: false, K2: false, K3: false },
+      patients: { A: { H: 20, T: 10, R: 25, D: 0 }, B: { H: 15, T: 30, R: 30, D: 0 }, C: { H: 10, T: 5, R: 40, D: 0 } },
+      ...state,
+    },
+  };
+}
+
+function setup(...replies) {
+  const calls = [];
+  const fetch = vi.fn(async (_url, init = {}) => {
+    calls.push(init.body ? JSON.parse(init.body) : init.method ?? 'GET');
+    const reply = replies.shift();
+    return typeof reply === 'function' ? reply() : reply;
+  });
+  const session = createV2Session({ client: createV2Client({ fetch }), newCommandId: () => `id-${calls.length}`, sleep: async () => {} });
+  render(<V2DevConsole session={session} />);
+  return calls;
+}
+
+afterEach(cleanup);
+
+describe('V2DevConsole', () => {
+  it('建立遊戲後顯示日期、AP 與病患，送出行動後更新狀態與紀錄', async () => {
+    const calls = setup(json(201, view(0)), json(200, view(1, { ap: 4, patients: { ...view(0).state.patients, A: { H: 27, T: 17, R: 17, D: 0 } } })));
+    expect(screen.getByRole('button', { name: '執行行動' }).disabled).toBe(true);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '建立遊戲' })));
+    expect(screen.getByTestId('day').textContent).toBe('第 1 天');
+    expect(screen.getByTestId('ap').textContent).toBe('5');
+    expect(screen.getByTestId('patient-A').textContent).toContain('沈霧');
+
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '執行行動' })));
+    expect(calls[1]).toEqual({ revision: 0, commandId: 'id-1', command: { type: 'action', id: 'coPlan', patientId: 'A' } });
+    expect(screen.getByTestId('ap').textContent).toBe('4');
+    expect(screen.getByTestId('revision').textContent).toBe('1');
+    expect(screen.getByTestId('patient-A').textContent).toContain('27');
+    expect(screen.getByText(/成功：revision 1/)).toBeTruthy();
+  });
+
+  it('處理中停用所有指令按鈕，後端拒絕時顯示原因且狀態不變', async () => {
+    let release;
+    setup(json(201, view(0)), () => new Promise(resolve => { release = () => resolve(json(409, { error: 'command_rejected', message: '尚有 AP，依日程設定須先用完' })); }));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '建立遊戲' })));
+
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '換日' })));
+    expect(screen.getByRole('status').textContent).toBe('處理中…');
+    for (const name of ['換日', '執行行動', '送出事件', '救援', '母株方案', '提交報告']) {
+      expect(screen.getByRole('button', { name }).disabled).toBe(true);
+    }
+    await act(async () => release());
+    expect(screen.getByText(/尚有 AP，依日程設定須先用完/)).toBeTruthy();
+    expect(screen.getByTestId('revision').textContent).toBe('0');
+    expect(screen.getByRole('button', { name: '換日' }).disabled).toBe(false);
+  });
+
+  it('事件只送出有填寫的欄位，原始指令 JSON 錯誤時不送出', async () => {
+    const calls = setup(json(201, view(0)), json(200, view(1)));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '建立遊戲' })));
+    fireEvent.change(screen.getByLabelText('選項'), { target: { value: 'acceptRules' } });
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '送出事件' })));
+    expect(calls[1].command).toEqual({ type: 'earlyEvent', id: 'day1', choice: 'acceptRules' });
+
+    fireEvent.change(screen.getByLabelText('原始指令 JSON'), { target: { value: '{ bad' } });
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '送出原始指令' })));
+    expect(calls).toHaveLength(2);
+    expect(screen.getByText(/JSON 格式錯誤/)).toBeTruthy();
+  });
+
+  it('有最終報告時顯示結局', async () => {
+    setup(json(201, view(0, { day: 21, ap: 0, finalReport: { ending: '06_dawn_gate', achievementId: 'ending_06' } })));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '建立遊戲' })));
+    expect(screen.getByTestId('ending').textContent).toBe('06_dawn_gate');
+  });
+});

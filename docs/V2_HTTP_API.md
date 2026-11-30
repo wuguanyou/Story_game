@@ -106,7 +106,7 @@ npm run dev
 5. 收到 `command_rejected` 時，把 `message` 顯示給玩家或開發者，狀態保持不變。
 6. 一天的流程：當天事件與通用行動 → 依候選設定在 AP 用完後 `advanceDay`（夜間結算會在換日時自動處理）。第 15 天依序 `beginCrisis` → 三次 `rescue` → 可選 `personalitySkill` → `finishRescues` → `resolveMotherPlant` → `advanceDay`。第 21 天用完 AP 後 `submitReport`，`state.finalReport` 即為結局與報告，之後的指令都會被拒絕。
 
-前端目前尚未串接 V2，現有畫面與 `frontend/src/api/gameApi.js` 仍使用 V1。
+前端可使用 `frontend/src/api/v2GameApi.js`，它已處理 revision、指令 ID、重試與重複點擊，並附開發測試台 `/v2-dev.html`。用法見 [V2 前端串接交接](V2_FRONTEND_INTEGRATION.md)。現有正式畫面與 `frontend/src/api/gameApi.js` 仍使用 V1。
 
 ## 驗證
 

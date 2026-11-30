@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net";
 import test from "node:test";
 import express from "express";
 import { V2_ACCEPTANCE_CANDIDATES } from "./V2CandidateProfiles.js";
-import { playV2Route, type V2Route, type V2Step } from "./V2Playthrough.js";
+import { playV2Route, toV2ClientCommands as clientCommands, type V2Route } from "./V2Playthrough.js";
 import {
   dawnGateRoute, entangledRoute, ordinaryFallbackRoute, sterileGreenhouseRoute,
   symbioticFlowerRoute, whiteGardenRoute, witheredAllRoute
@@ -76,20 +76,6 @@ class Player {
     if (body.state.day === this.view.state.day) this.totalAP += this.view.state.ap - body.state.ap;
     assert.equal(body.revision, this.view.revision + 1);
     this.view = body;
-  }
-}
-
-function clientCommands(step: V2Step): V2ClientCommand[] {
-  switch (step.do) {
-    case "act": return [{ type: "action", id: step.id, patientId: step.p }];
-    case "early": return [{ type: "earlyEvent", ...step.req } as V2ClientCommand];
-    case "mid": return [{ type: "midEvent", ...step.req } as V2ClientCommand];
-    case "post": return [{ type: "postCrisisEvent", ...step.req } as V2ClientCommand];
-    case "final": return [{ type: "finalDayAction", ...step.action } as V2ClientCommand];
-    case "dialogue": return [{ type: "freeDialogue", patientId: step.p }];
-    case "rescue": return [{ type: "rescue", patientId: step.req.patientId, choice: step.req.choice }];
-    case "skill": return [{ type: "personalitySkill", ...(step.target ? { target: step.target } : {}) }];
-    case "mother": return [{ type: "finishRescues" }, { type: "resolveMotherPlant", plan: step.plan }];
   }
 }
 

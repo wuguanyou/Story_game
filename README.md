@@ -318,6 +318,7 @@ Story_game/
 | [協作說明](docs/COLLABORATION.md) | 分支與 PR 流程、各組修改位置 |
 | [後端 API 說明](docs/BACKEND_GAME_API.md) | API、劇情 JSON 載入與遊戲規則細節 |
 | [V2 HTTP API](docs/V2_HTTP_API.md) | 2.0 API 契約、啟用方式與前端串接流程 |
+| [V2 前端串接交接](docs/V2_FRONTEND_INTEGRATION.md) | V2 API client 用法、範例與開發測試台（`/v2-dev.html`） |
 | [劇情編寫指南](docs/STORY_GUIDE.md) | 劇情格式、驗證與交付方式 |
 | [決策紀錄](docs/DECISIONS.md) | 已確認規則、暫定行為與待決事項 |
 | [開發日誌](docs/DEVLOG.md) | 里程碑紀錄 |
