@@ -1,7 +1,7 @@
 import type { PatientId } from "../game/GameState.js";
 import { recordV2Care, requireV2CareActor, type V2CareContext } from "./V2Care.js";
-import { allV2RescuesComplete, type V2CrisisProgress, type V2MotherPlantPlan } from "./V2Crisis.js";
-import { requireV2GameActive, spendV2AP, type V2CoreId, type V2GameState } from "./V2GameState.js";
+import { requireV2CrisisResolved, type V2CrisisProgress, type V2MotherPlantPlan, type V2ResolvedCrisis } from "./V2Crisis.js";
+import { requireV2Candidate, requireV2GameActive, spendV2AP, type V2CoreId, type V2GameState } from "./V2GameState.js";
 import type { V2PersonalityType } from "./V2Personality.js";
 import { V2_PERSONALITY_SKILLS } from "./V2PersonalitySkills.js";
 import { recordV2Visit, settleV2Night, type V2SchedulePolicy } from "./V2Schedule.js";
@@ -59,33 +59,30 @@ export interface V2FinalReport {
   }>;
 }
 
-type CompletedCrisis = V2CrisisProgress & Required<Pick<V2CrisisProgress, "motherPlan" | "outcome">>;
-
-function requireFinalDay(state: V2GameState): CompletedCrisis {
+function requireFinalDay(state: V2GameState): V2ResolvedCrisis {
   if (state.day !== 21) throw new Error("僅限第 21 天");
-  const crisis = state.crisis;
-  if (!state.day15CrisisCompleted || state.crisisStage !== "complete" ||
-    !crisis?.motherPlan || !crisis.outcome || !allV2RescuesComplete(crisis)) {
-    throw new Error("第 21 天需要完整的危機結算紀錄");
+  let crisis: V2ResolvedCrisis;
+  try {
+    crisis = requireV2CrisisResolved(state);
+  } catch (error) {
+    throw new Error(`第 21 天需要完整的危機結算紀錄：${(error as Error).message}`, { cause: error });
   }
   if (!state.personality.locked) throw new Error("第 21 天需要已鎖定的人格判定");
-  return { ...crisis, motherPlan: crisis.motherPlan, outcome: crisis.outcome };
+  return crisis;
 }
 
-type FinalAction =
+export type V2FinalDayAction =
   | { readonly id: "organizeEvidence" }
   | { readonly id: "farewell"; readonly patientId: PatientId };
 
 export function executeV2FinalDayAction(
-  state: V2GameState, action: FinalAction, policy: V2FinalDayPolicy, context: V2CareContext = {}
+  state: V2GameState, action: V2FinalDayAction, policy: V2FinalDayPolicy, context: V2CareContext = {}
 ): V2GameState {
   requireV2GameActive(state);
   requireFinalDay(state);
   if (state.nightSettled) throw new Error("今日已結算，不能執行行動");
-  if (!policy || ![0, 1].includes(policy.organizeEvidenceCost) || ![0, 1].includes(policy.farewellCost)
-    || typeof policy.farewellCountsAsVisit !== "boolean") {
-    throw new Error("須明確提供第 21 天行動候選設定");
-  }
+  validateV2FinalDayPolicy(policy);
+  requireV2Candidate(state, "finalDay", policy);
   const progress = state.finalDay ?? { evidenceOrganized: false, farewells: [] };
   if (action.id === "organizeEvidence") {
     if (progress.evidenceOrganized) throw new Error("已整理證據");
@@ -103,7 +100,14 @@ export function executeV2FinalDayAction(
   return { ...result, finalDay: { ...progress, farewells: [...progress.farewells, patientId] } };
 }
 
-function validateReportPolicy(policy: V2ReportPolicy): void {
+export function validateV2FinalDayPolicy(policy: V2FinalDayPolicy): void {
+  if (!policy || ![0, 1].includes(policy.organizeEvidenceCost) || ![0, 1].includes(policy.farewellCost)
+    || typeof policy.farewellCountsAsVisit !== "boolean") {
+    throw new Error("須明確提供第 21 天行動候選設定");
+  }
+}
+
+export function validateV2ReportPolicy(policy: V2ReportPolicy): void {
   if (!policy || typeof policy.requireEmptyAP !== "boolean"
     || !["allMatches", "priority"].includes(policy.epilogueOverlap)
     || !["residualRisk", "residualRiskOrInjury"].includes(policy.uncontrolledCrisis)
@@ -159,7 +163,9 @@ export function submitV2FinalReport(
 ): V2GameState {
   if (state.finalReport) return state;
   const crisis = requireFinalDay(state);
-  validateReportPolicy(policy);
+  validateV2ReportPolicy(policy);
+  requireV2Candidate(state, "report", policy);
+  requireV2Candidate(state, "schedule", schedule);
   if (policy.requireEmptyAP && state.ap > 0) throw new Error("須用完最後一天 AP 才能提交");
   if (schedule.day21Night !== "skip" && schedule.day21Night !== "beforeReport") {
     throw new Error("須明確提供第 21 天夜間結算候選設定");

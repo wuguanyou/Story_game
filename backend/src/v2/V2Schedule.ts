@@ -1,5 +1,7 @@
 import type { PatientId } from "../game/GameState.js";
-import { applyV2NumericEffect, getV2DailyAP, requireV2GameActive, type V2GameState } from "./V2GameState.js";
+import { recordV2Care, requireV2CareActor, type V2CareContext } from "./V2Care.js";
+import { requireV2CrisisResolved } from "./V2Crisis.js";
+import { applyV2NumericEffect, getV2DailyAP, requireV2Candidate, requireV2GameActive, type V2GameState } from "./V2GameState.js";
 import { lockV2Personality, type V2PersonalityTiePolicy } from "./V2Personality.js";
 
 export interface V2SchedulePolicy {
@@ -10,7 +12,7 @@ export interface V2SchedulePolicy {
   readonly day21Night: "skip" | "beforeReport";
 }
 
-function validatePolicy(policy: V2SchedulePolicy): void {
+export function validateV2SchedulePolicy(policy: V2SchedulePolicy): void {
   if (!policy || !["requireEmpty", "allow"].includes(policy.advanceWithRemainingAP)
     || typeof policy.freeDialogueCountsAsVisit !== "boolean"
     || !["skip", "beforeCrisis", "afterCrisis"].includes(policy.day15Night)
@@ -32,13 +34,21 @@ export function recordV2Visit(state: V2GameState, patientId: PatientId): V2GameS
   return updateVisit(state, patientId, true);
 }
 
+// 免費對話不消耗 AP。第 16 天後須有完整危機紀錄，容器路線須由葉眠代理，與其他病房照護相同。
 export function recordV2FreeDialogue(
   state: V2GameState,
   patientId: PatientId,
-  policy: V2SchedulePolicy
+  policy: V2SchedulePolicy,
+  context: V2CareContext = {}
 ): V2GameState {
-  validatePolicy(policy);
-  return updateVisit(state, patientId, policy.freeDialogueCountsAsVisit);
+  requireV2GameActive(state);
+  validateV2SchedulePolicy(policy);
+  requireV2Candidate(state, "schedule", policy);
+  if (state.nightSettled) throw new Error("今日已結算，不能新增探訪");
+  if (!Object.hasOwn(state.patients, patientId)) throw new Error(`未知的病患：${patientId}`);
+  if (state.day > 15) requireV2CrisisResolved(state);
+  requireV2CareActor(state, context);
+  return recordV2Care(updateVisit(state, patientId, policy.freeDialogueCountsAsVisit), [patientId], context);
 }
 
 function requireEmptyAP(state: V2GameState, policy: V2SchedulePolicy): void {
@@ -49,15 +59,19 @@ function requireEmptyAP(state: V2GameState, policy: V2SchedulePolicy): void {
 
 export function settleV2Night(state: V2GameState, policy: V2SchedulePolicy): V2GameState {
   requireV2GameActive(state);
-  validatePolicy(policy);
+  validateV2SchedulePolicy(policy);
+  requireV2Candidate(state, "schedule", policy);
   if (state.nightSettled) throw new Error("今日夜間已結算");
+  if (state.day > 15) requireV2CrisisResolved(state);
   if (state.day === 15) {
     if (state.crisis && state.crisis.nightTiming !== policy.day15Night) {
       throw new Error("不得更改進入危機時的夜間設定");
     }
     if (policy.day15Night === "skip") throw new Error("日程設定略過第 15 天夜間結算");
-    if ((policy.day15Night === "afterCrisis" && (!state.day15CrisisCompleted || state.crisisStage !== "complete"))
-      || (policy.day15Night === "beforeCrisis" && (state.crisisStage !== "inactive" || state.day15CrisisCompleted))) {
+    if (policy.day15Night === "afterCrisis") {
+      if (!state.day15CrisisCompleted || state.crisisStage !== "complete") throw new Error("目前不是所選的第 15 天夜間結算時機");
+      requireV2CrisisResolved(state);
+    } else if (state.crisisStage !== "inactive" || state.day15CrisisCompleted) {
       throw new Error("目前不是所選的第 15 天夜間結算時機");
     }
   } else if (state.day === 21) {
@@ -96,11 +110,10 @@ export function settleV2Night(state: V2GameState, policy: V2SchedulePolicy): V2G
 // 危機狀態由後端進度提供。此模組沒有將危機標為完成的動作。
 export function advanceV2Day(state: V2GameState, policy: V2SchedulePolicy): V2GameState {
   requireV2GameActive(state);
-  validatePolicy(policy);
+  validateV2SchedulePolicy(policy);
+  requireV2Candidate(state, "schedule", policy);
   if (state.day >= 21) throw new Error("第 21 天是最後一天");
-  if (state.day === 15 && (!state.day15CrisisCompleted || state.crisisStage !== "complete")) {
-    throw new Error("第 15 天危機尚未完成");
-  }
+  if (state.day >= 15) requireV2CrisisResolved(state);
   requireEmptyAP(state, policy);
 
   if (state.day === 15 && state.crisis && state.crisis.nightTiming !== policy.day15Night) {

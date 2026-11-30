@@ -1,28 +1,17 @@
 // V2 整合驗收用的可重播遊玩路線執行器。只呼叫既有公開模組函式，不直接改寫狀態欄位。
 // 本檔僅供驗收測試使用，尚未接入正式 API、前端或存檔。
 import type { PatientId } from "../game/GameState.js";
-import { executeV2Action } from "./V2ActionEngine.js";
-import { V2_ACTIONS } from "./V2Actions.js";
-import { beginV2Crisis, finishV2Rescues, rescueV2Patient, resolveV2MotherPlant, type V2CrisisPolicy, type V2MotherPlantPlan, type V2RescueRequest } from "./V2Crisis.js";
-import { executeV2EarlyEvent, type V2EarlyEventPolicy, type V2EarlyEventRequest } from "./V2EarlyEvents.js";
-import { executeV2FinalDayAction, submitV2FinalReport, type V2FinalDayPolicy, type V2FinalReport, type V2ReportPolicy } from "./V2FinalReport.js";
-import { createInitialV2GameState, type V2GameState } from "./V2GameState.js";
-import { executeV2MidEvent, type V2MidEventPolicy, type V2MidEventRequest } from "./V2MidEvents.js";
-import { recordV2PersonalityChoice } from "./V2Personality.js";
-import { useV2PersonalitySkill } from "./V2PersonalitySkills.js";
-import { executeV2PostCrisisEvent, type V2PostCrisisPolicy, type V2PostCrisisRequest } from "./V2PostCrisisEvents.js";
-import { advanceV2Day, recordV2FreeDialogue, settleV2Night, type V2SchedulePolicy } from "./V2Schedule.js";
+import type { V2_ACTIONS } from "./V2Actions.js";
+import type { V2MotherPlantPlan, V2RescueRequest } from "./V2Crisis.js";
+import type { V2EarlyEventRequest } from "./V2EarlyEvents.js";
+import type { V2FinalDayAction, V2FinalReport } from "./V2FinalReport.js";
+import { applyV2Command, createV2Game, type V2Candidates, type V2Command } from "./V2Game.js";
+import type { V2GameState } from "./V2GameState.js";
+import type { V2MidEventRequest } from "./V2MidEvents.js";
+import type { V2PersonalityChoice } from "./V2Personality.js";
+import type { V2PostCrisisRequest } from "./V2PostCrisisEvents.js";
 
-/** 同一局固定的一組候選設定。執行器在整局中只使用這一組，不由個別步驟切換。 */
-export interface V2Candidates {
-  readonly schedule: V2SchedulePolicy;
-  readonly early: V2EarlyEventPolicy;
-  readonly mid: V2MidEventPolicy;
-  readonly crisis: V2CrisisPolicy;
-  readonly post: V2PostCrisisPolicy;
-  readonly finalDay: V2FinalDayPolicy;
-  readonly report: V2ReportPolicy;
-}
+export type { V2Candidates } from "./V2Game.js";
 
 /**
  * 驗收基準組合，依 V2_RULES_DECISION_CASES 的送審建議：用完 AP 才換日、免費對話不計探訪、
@@ -63,15 +52,10 @@ export const baselineCandidates: V2Candidates = {
 };
 
 type ActionId = keyof typeof V2_ACTIONS;
-type FinalDayAction = Parameters<typeof executeV2FinalDayAction>[1];
 type Actor = "protagonist" | "nurse";
 
 /** 驗收用的暫定人格映射：正式「選項 → 軸向」表尚未交付，只用來驗證計分、鎖定與技能流程。 */
-export interface V2PersonaMapping {
-  readonly choiceId: string;
-  readonly weight: "ordinary" | "major";
-  readonly scores: Readonly<Partial<Record<"E" | "I" | "S" | "N" | "T" | "F" | "J" | "P", number>>>;
-}
+export type V2PersonaMapping = Omit<V2PersonalityChoice, "commandId">;
 
 export type V2Step = (
   | { readonly do: "act"; readonly id: Exclude<ActionId, "forcedPruning">; readonly p: PatientId }
@@ -79,7 +63,7 @@ export type V2Step = (
   | { readonly do: "early"; readonly req: V2EarlyEventRequest; readonly escorted?: boolean }
   | { readonly do: "mid"; readonly req: V2MidEventRequest }
   | { readonly do: "post"; readonly req: V2PostCrisisRequest }
-  | { readonly do: "final"; readonly action: FinalDayAction }
+  | { readonly do: "final"; readonly action: V2FinalDayAction }
   | { readonly do: "dialogue"; readonly p: PatientId }
   | { readonly do: "rescue"; readonly req: V2RescueRequest }
   | { readonly do: "skill"; readonly target?: PatientId }
@@ -120,61 +104,49 @@ function describe(step: V2Step): string {
   }
 }
 
-/** 執行單一步驟。人格計分與選項效果在同一次呼叫中完成，任一失敗都不回傳新狀態。 */
-export function runV2Step(state: V2GameState, step: V2Step, candidates: V2Candidates): V2GameState {
-  const actor = step.actor ? { actor: step.actor } : {};
-  let next: V2GameState;
+function toCommands(step: V2Step, commandId: string): V2Command[] {
+  const envelope = { commandId, ...(step.actor ? { actor: step.actor } : {}) };
+  const personality = step.persona ? { personality: step.persona } : {};
   switch (step.do) {
     case "act":
-      next = executeV2Action(state,
-        step.id === "forcedPruning" ? { id: step.id, patientId: step.p, isViolation: step.violation } : { id: step.id, patientId: step.p },
-        { ...actor, policy: candidates.post });
-      break;
-    case "early":
-      next = executeV2EarlyEvent(state, step.req, candidates.early, { escortedByNurse: step.escorted });
-      break;
-    case "mid":
-      next = executeV2MidEvent(state, step.req, candidates.mid);
-      break;
-    case "post":
-      next = executeV2PostCrisisEvent(state, step.req, candidates.post, actor);
-      break;
-    case "final":
-      next = executeV2FinalDayAction(state, step.action, candidates.finalDay, actor);
-      break;
-    case "dialogue":
-      next = recordV2FreeDialogue(state, step.p, candidates.schedule);
-      break;
-    case "rescue":
-      next = rescueV2Patient(state, step.req);
-      break;
-    case "skill":
-      next = useV2PersonalitySkill(state, step.target);
-      break;
-    case "mother":
-      next = resolveV2MotherPlant(finishV2Rescues(state), step.plan);
-      break;
+      return [{ ...envelope, ...personality, type: "action",
+        request: step.id === "forcedPruning" ? { id: step.id, patientId: step.p, isViolation: step.violation } : { id: step.id, patientId: step.p } }];
+    case "early": return [{ ...envelope, ...personality, type: "earlyEvent", request: step.req, escortedByNurse: step.escorted }];
+    case "mid": return [{ ...envelope, ...personality, type: "midEvent", request: step.req }];
+    case "post": return [{ ...envelope, ...personality, type: "postCrisisEvent", request: step.req }];
+    case "final": return [{ ...envelope, ...personality, type: "finalDayAction", action: step.action }];
+    case "dialogue": return [{ ...envelope, ...personality, type: "freeDialogue", patientId: step.p }];
+    case "rescue": return [{ ...envelope, type: "rescue", request: step.req }];
+    case "skill": return [{ ...envelope, type: "personalitySkill", target: step.target }];
+    case "mother": return [
+      { ...envelope, commandId: `${commandId}-finish`, type: "finishRescues" },
+      { ...envelope, type: "resolveMotherPlant", plan: step.plan }
+    ];
   }
-  return step.persona ? recordV2PersonalityChoice(next, step.persona) : next;
 }
 
-/** 從 createInitialV2GameState 起，依路線完成序章至第 21 天並提交報告。 */
+/** 執行單一步驟。行動效果、人格計分與指令紀錄由 applyV2Command 原子提交，任一失敗都不回傳新狀態。 */
+export function runV2Step(state: V2GameState, step: V2Step, commandId: string): V2GameState {
+  return toCommands(step, commandId).reduce(applyV2Command, state);
+}
+
+/** 以 createV2Game 建立遊戲（固定整局候選設定），依路線完成序章至第 21 天並提交報告。 */
 export function playV2Route(route: V2Route, candidates: V2Candidates = baselineCandidates): V2PlaythroughResult {
-  let state = createInitialV2GameState();
+  let state = createV2Game(candidates);
   const log: V2DayLog[] = [];
   let totalAP = 0;
   for (let day = 1; day <= 21; day++) {
     if (state.day !== day) throw new Error(`路線 ${route.name} 預期第 ${day} 天，實際為第 ${state.day} 天`);
     if (day === 15) {
-      if (candidates.schedule.day15Night === "beforeCrisis") state = settleV2Night(state, candidates.schedule);
-      state = beginV2Crisis(state, candidates.crisis, candidates.schedule);
+      if (candidates.schedule.day15Night === "beforeCrisis") state = applyV2Command(state, { commandId: "d15-night", type: "settleNight" });
+      state = applyV2Command(state, { commandId: "d15-crisis", type: "beginCrisis" });
     }
     const startState = state;
     const startAP = state.ap;
     const steps: string[] = [];
-    for (const step of route.days[day] ?? []) {
+    for (const [index, step] of (route.days[day] ?? []).entries()) {
       try {
-        state = runV2Step(state, step, candidates);
+        state = runV2Step(state, step, `d${day}-${index}`);
       } catch (error) {
         throw new Error(`路線 ${route.name} 第 ${day} 天 ${describe(step)} 失敗：${(error as Error).message}`, { cause: error });
       }
@@ -183,9 +155,9 @@ export function playV2Route(route: V2Route, candidates: V2Candidates = baselineC
     const apSpent = startAP - state.ap;
     totalAP += apSpent;
     log.push({ day, apSpent, steps, start: startState, end: state });
-    if (day < 21) state = advanceV2Day(state, candidates.schedule);
+    if (day < 21) state = applyV2Command(state, { commandId: `d${day}-advance`, type: "advanceDay" });
   }
-  state = submitV2FinalReport(state, candidates.schedule, candidates.report);
+  state = applyV2Command(state, { commandId: "report", type: "submitReport" });
   if (!state.finalReport) throw new Error(`路線 ${route.name} 沒有產生報告`);
   return { state, report: state.finalReport, log, totalAP };
 }

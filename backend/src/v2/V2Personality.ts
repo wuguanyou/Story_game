@@ -8,7 +8,9 @@ const axes = [
 export type V2PersonalityType = `${"E" | "I"}${"S" | "N"}${"T" | "F"}${"J" | "P"}`;
 export type V2PersonalityTiePolicy = "lastRelatedChoice" | "unresolved";
 
-interface V2PersonalityChoice {
+export interface V2PersonalityChoice {
+  /** 產生此計分的指令識別碼。同一指令只能計分一次，重送會被拒絕。 */
+  readonly commandId?: string;
   readonly choiceId: string;
   readonly weight: "ordinary" | "major";
   readonly scores: Readonly<Partial<MBTIScores>>;
@@ -34,8 +36,14 @@ export function createV2Personality(): V2PersonalityState {
 // 呼叫端提供已被後端接受的中性或正式選項映射。
 export function recordV2PersonalityChoice(state: V2GameState, choice: V2PersonalityChoice): V2GameState {
   if (state.day >= 15 || state.personality.locked) throw new Error("人格已鎖定");
-  const { choiceId, weight } = choice;
+  const { choiceId, weight, commandId } = choice;
   if (typeof choiceId !== "string" || !choiceId.trim()) throw new Error("人格選項需要識別碼");
+  if (commandId !== undefined) {
+    if (typeof commandId !== "string" || !commandId.trim()) throw new Error("人格計分的指令識別碼無效");
+    if (state.personality.history.some(entry => entry.commandId === commandId)) {
+      throw new Error("此指令已計入人格分數，不能重複計分");
+    }
+  }
   if (weight !== "ordinary" && weight !== "major") throw new Error("無效的人格選項權重");
 
   const entries = Object.entries(choice.scores ?? {});
@@ -63,7 +71,7 @@ export function recordV2PersonalityChoice(state: V2GameState, choice: V2Personal
     personality: {
       ...state.personality,
       scores,
-      history: [...state.personality.history, { choiceId, weight, scores: deltas }]
+      history: [...state.personality.history, { ...(commandId === undefined ? {} : { commandId }), choiceId, weight, scores: deltas }]
     }
   };
 }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { MBTIScores } from "../game/GameState.js";
-import { beginV2Crisis, type V2CrisisPolicy } from "./V2Crisis.js";
+import { beginV2Crisis, finishV2Rescues, rescueV2Patient, resolveV2MotherPlant, type V2CrisisPolicy } from "./V2Crisis.js";
 import { createInitialV2GameState } from "./V2GameState.js";
 import { lockV2Personality, recordV2PersonalityChoice, type V2PersonalityType } from "./V2Personality.js";
 import { useV2PersonalitySkill, V2_PERSONALITY_SKILLS } from "./V2PersonalitySkills.js";
@@ -65,7 +65,11 @@ test("人格只在 Day 15 鎖定，之後無法累積或更換同分方案重新
   assert.throws(() => recordV2PersonalityChoice(day15, input), /人格已鎖定/);
   assert.throws(() => recordV2PersonalityChoice({ ...day14, day: 15 }, input), /人格已鎖定/);
   assert.equal(lockV2Personality(day15, "unresolved"), day15);
-  const day16 = advanceV2Day({ ...day15, day15CrisisCompleted: true, crisisStage: "complete" as const }, policy);
+  let crisis = beginV2Crisis(day15, crisisPolicy, policy);
+  crisis = rescueV2Patient(crisis, { patientId: "A", choice: "wait" });
+  crisis = rescueV2Patient(crisis, { patientId: "B", choice: "acceptClinging" });
+  crisis = rescueV2Patient(crisis, { patientId: "C", choice: "accompany" });
+  const day16 = advanceV2Day(resolveV2MotherPlant(finishV2Rescues(crisis), "shutdown"), policy);
   assert.equal(day16.personality, day15.personality);
   assert.throws(() => recordV2PersonalityChoice(day16, input), /人格已鎖定/);
 });

@@ -1,5 +1,5 @@
 import type { PatientId } from "../game/GameState.js";
-import { applyV2NumericEffect, spendV2AP, type V2CoreId, type V2GameState, type V2NumericEffect, type V2PatientDelta } from "./V2GameState.js";
+import { applyV2NumericEffect, requireV2Candidate, spendV2AP, type V2CoreId, type V2GameState, type V2NumericEffect, type V2PatientDelta } from "./V2GameState.js";
 import { recordV2Visit } from "./V2Schedule.js";
 
 const coreDetails = {
@@ -72,7 +72,7 @@ export interface V2MidEventPolicy {
   readonly bookBackupCost: 0 | 1;
 }
 
-function validatePolicy(policy: V2MidEventPolicy): void {
+export function validateV2MidEventPolicy(policy: V2MidEventPolicy): void {
   if (!policy || !["coreChoice", "wholeEvent"].includes(policy.trustGateScope)
     || !["recheck", "sameVisit"].includes(policy.basementAccess)
     || ![0, 1].includes(policy.treatmentInvestigationCost)
@@ -114,7 +114,8 @@ function makeupCore(state: V2GameState, core: V2CoreId, policy: V2MidEventPolicy
 }
 
 export function executeV2MidEvent(state: V2GameState, request: V2MidEventRequest, policy: V2MidEventPolicy): V2GameState {
-  validatePolicy(policy);
+  validateV2MidEventPolicy(policy);
+  requireV2Candidate(state, "mid", policy);
   if (state.day < 8 || state.day > 14) throw new Error("中期事件僅限第 8～14 天");
   if (state.nightSettled) throw new Error("今日已結算，不能執行事件");
   if (request.id === "makeupCore") return makeupCore(state, request.core, policy);

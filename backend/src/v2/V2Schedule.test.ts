@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { executeV2Action } from "./V2ActionEngine.js";
-import { createInitialV2GameState, spendV2AP } from "./V2GameState.js";
+import { beginV2Crisis, finishV2Rescues, rescueV2Patient, resolveV2MotherPlant, type V2CrisisPolicy } from "./V2Crisis.js";
+import { createInitialV2GameState, spendV2AP, type V2GameState } from "./V2GameState.js";
+import { lockV2Personality } from "./V2Personality.js";
 import { advanceV2Day, recordV2FreeDialogue, recordV2Visit, settleV2Night, type V2SchedulePolicy } from "./V2Schedule.js";
 
 const allowEarly: V2SchedulePolicy = {
@@ -11,6 +13,20 @@ const allowEarly: V2SchedulePolicy = {
   day21Night: "skip", personalityTies: "unresolved"
 };
 const requireEmpty: V2SchedulePolicy = { ...allowEarly, advanceWithRemainingAP: "requireEmpty" };
+
+const crisisPolicy: V2CrisisPolicy = {
+  injuryTiming: "afterMother", evacuationRequiresBackup: false,
+  entryClamping: "combined", skillWindow: "anyRescue", motherLoadBounds: null
+};
+
+// 透過正式危機模組完成第 15 天：入場、三人救援、關閉裝置。
+function resolveCrisis(day15: V2GameState, schedule: V2SchedulePolicy): V2GameState {
+  let state = beginV2Crisis(day15, crisisPolicy, schedule);
+  state = rescueV2Patient(state, { patientId: "A", choice: "wait" });
+  state = rescueV2Patient(state, { patientId: "B", choice: "acceptClinging" });
+  state = rescueV2Patient(state, { patientId: "C", choice: "accompany" });
+  return resolveV2MotherPlant(finishV2Rescues(state), "shutdown");
+}
 
 for (const patientId of ["A", "B", "C"] as const) {
   test(`探訪 ${patientId} 時只有另外兩位受到忽略，M=59 無額外 R`, () => {
@@ -96,37 +112,47 @@ test("Day 14→15 歸零 AP，危機期間禁止通用行動，後端危機未�
   assert.throws(() => advanceV2Day(day15, allowEarly), /危機尚未完成/);
   assert.deepEqual(day15, before);
 
-  // 以伺服器端測試資料模擬未來危機模組的輸出。
-  const day16 = advanceV2Day({ ...day15, day15CrisisCompleted: true, crisisStage: "complete" as const }, allowEarly);
+  // 只標記完成旗標而缺少救援與母株紀錄時仍不能換日。
+  assert.throws(() => advanceV2Day({ ...day15, day15CrisisCompleted: true, crisisStage: "complete" as const }, allowEarly),
+    /危機紀錄不完整|危機尚未完成/);
+  const resolved = resolveCrisis(day15, allowEarly);
+  const day16 = advanceV2Day(resolved, allowEarly);
   assert.equal(day16.day, 16);
   assert.equal(day16.ap, 5);
-  assert.deepEqual(day16.patients, day15.patients);
+  assert.deepEqual(day16.patients, resolved.patients, "略過第 15 天夜間時不套用忽略");
 });
 
 test("Day 15 可設定在危機前或後結算，兩者都不重扣", () => {
-  const day15 = { ...createInitialV2GameState(), day: 15, ap: 0 };
-  const crisisComplete = { ...day15, day15CrisisCompleted: true, crisisStage: "complete" as const };
+  const day15 = lockV2Personality({ ...createInitialV2GameState(), day: 15, ap: 0 }, "unresolved");
   const beforePolicy = { ...allowEarly, day15Night: "beforeCrisis" } as const;
   const afterPolicy = { ...allowEarly, day15Night: "afterCrisis" } as const;
+  const crisisComplete = resolveCrisis(day15, afterPolicy);
   assert.throws(() => settleV2Night(day15, afterPolicy), /不是所選/);
-  assert.throws(() => settleV2Night(crisisComplete, beforePolicy), /不是所選/);
-  assert.throws(() => advanceV2Day(crisisComplete, beforePolicy), /危機前完成/);
+  assert.throws(() => settleV2Night(crisisComplete, beforePolicy), /不得更改/);
+  assert.throws(() => advanceV2Day(crisisComplete, beforePolicy), /不得更改/);
   const preSettled = settleV2Night(day15, beforePolicy);
-  const preResult = advanceV2Day({ ...preSettled, day15CrisisCompleted: true, crisisStage: "complete" }, beforePolicy);
+  const preCrisis = resolveCrisis(preSettled, beforePolicy);
+  assert.throws(() => settleV2Night(preCrisis, beforePolicy), /今日夜間已結算/);
+  const preResult = advanceV2Day(preCrisis, beforePolicy);
   const postResult = advanceV2Day(crisisComplete, afterPolicy);
-  assert.deepEqual(preResult, postResult);
-  assert.equal(postResult.patients.A.R, 33);
+  assert.deepEqual(preResult.patients, postResult.patients);
+  assert.equal(postResult.patients.A.H, 16, "只套用一次夜間忽略");
+  assert.equal(postResult.patients.A.R, 38);
 });
 
 test("Day 20→21 補滿 AP，最後一天結算由候選設定控制且不得進 Day 22", () => {
-  const day21 = advanceV2Day({ ...createInitialV2GameState(), day: 20, ap: 0 }, requireEmpty);
+  let day20 = advanceV2Day(resolveCrisis(lockV2Personality({ ...createInitialV2GameState(), day: 15, ap: 0 }, "unresolved"), allowEarly), allowEarly);
+  while (day20.day < 20) day20 = advanceV2Day(executeV2Action(day20, { id: "coPlan", patientId: "A" }), allowEarly);
+  day20 = spendV2AP(day20, 5);
+  assert.ok(day20.patients.A.H >= 8);
+  const day21 = advanceV2Day(day20, requireEmpty);
   assert.equal(day21.day, 21);
   assert.equal(day21.ap, 5);
-  assert.equal(day21.patients.A.H, 16);
+  assert.equal(day21.patients.A.H, day20.patients.A.H - 4);
   assert.throws(() => settleV2Night(day21, requireEmpty), /略過第 21 天/);
   const beforeReport = { ...requireEmpty, day21Night: "beforeReport" } as const;
   const finalNight = settleV2Night(day21, beforeReport);
-  assert.equal(finalNight.patients.A.H, 12);
+  assert.equal(finalNight.patients.A.H, day21.patients.A.H - 4);
   assert.throws(() => settleV2Night(finalNight, beforeReport), /今日夜間已結算/);
   const before = structuredClone(finalNight);
   assert.throws(() => advanceV2Day(finalNight, beforeReport), /最後一天/);

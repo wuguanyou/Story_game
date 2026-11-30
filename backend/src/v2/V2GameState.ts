@@ -1,4 +1,6 @@
+import { isDeepStrictEqual } from "node:util";
 import type { PatientId } from "../game/GameState.js";
+import type { V2Candidates } from "./V2Game.js";
 import { createV2Personality, type V2PersonalityState } from "./V2Personality.js";
 
 import type { V2CrisisProgress } from "./V2Crisis.js";
@@ -59,6 +61,10 @@ export interface V2PostCrisisState {
 }
 
 export interface V2GameState {
+  /** 由 createV2Game 在建立遊戲時固定的整局候選設定。未經 createV2Game 建立的狀態沒有此欄位。 */
+  readonly candidates?: V2Candidates;
+  /** 已套用的指令識別碼，用來拒絕重送。 */
+  readonly commandIds?: readonly string[];
   readonly day: number;
   readonly ap: number;
   readonly finalDay?: Readonly<{ evidenceOrganized: boolean; farewells: readonly PatientId[] }>;
@@ -139,6 +145,16 @@ export function createInitialV2GameState(): V2GameState {
     evidence: { E1: false, E2: false, E3: false, E4: false, E5: false },
     cores: { K1: false, K2: false, K3: false }
   };
+}
+
+/** 本局已固定候選設定時，呼叫端傳入的設定必須與建立遊戲時相同。 */
+export function requireV2Candidate<Key extends keyof V2Candidates>(
+  state: V2GameState, key: Key, policy: unknown
+): void {
+  const stored = state.candidates?.[key];
+  if (stored !== undefined && !isDeepStrictEqual(stored, policy)) {
+    throw new Error("候選設定與本局建立時不一致，遊玩途中不得切換");
+  }
 }
 
 export function requireV2GameActive(state: V2GameState): void {
