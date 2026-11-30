@@ -8,7 +8,7 @@ const allowEarly: V2SchedulePolicy = {
   advanceWithRemainingAP: "allow",
   freeDialogueCountsAsVisit: false,
   day15Night: "skip",
-  day21Night: "skip"
+  day21Night: "skip", personalityTies: "unresolved"
 };
 const requireEmpty: V2SchedulePolicy = { ...allowEarly, advanceWithRemainingAP: "requireEmpty" };
 
