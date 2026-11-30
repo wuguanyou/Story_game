@@ -336,5 +336,6 @@ Story_game/
 3. 修改後執行相關測試與檢查，再推送分支並開 **Pull Request**，在 PR 中引用 Issue。
 4. 至少一位其他組員審查後才合併；不要直接推送 `main`。
 5. 不要提交 `.env`、密碼、Token、真實個資或 `node_modules`。
+6. 新增圖片素材時，請依 [美術素材與 Credits 規範](docs/COLLABORATION.md#美術素材與-credits) 登記來源，並在 PR 確認 Credits 已更新。
 
 遇到尚未決定的遊戲規則時，請保留原狀並記錄於 [決策紀錄](docs/DECISIONS.md)，不要在程式或劇情中自行定案。
