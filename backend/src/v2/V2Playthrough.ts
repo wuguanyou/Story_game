@@ -5,6 +5,7 @@ import type { V2_ACTIONS } from "./V2Actions.js";
 import type { V2MotherPlantPlan, V2RescueRequest } from "./V2Crisis.js";
 import type { V2EarlyEventRequest } from "./V2EarlyEvents.js";
 import type { V2FinalDayAction, V2FinalReport } from "./V2FinalReport.js";
+import { V2_ACCEPTANCE_CANDIDATES } from "./V2CandidateProfiles.js";
 import { applyV2Command, createV2Game, type V2Candidates, type V2Command } from "./V2Game.js";
 import type { V2GameState } from "./V2GameState.js";
 import type { V2MidEventRequest } from "./V2MidEvents.js";
@@ -13,43 +14,8 @@ import type { V2PostCrisisRequest } from "./V2PostCrisisEvents.js";
 
 export type { V2Candidates } from "./V2Game.js";
 
-/**
- * 驗收基準組合，依 V2_RULES_DECISION_CASES 的送審建議：用完 AP 才換日、免費對話不計探訪、
- * 母株方案後判定傷害、疏散需預約外援、專業治療同病患每日一次、第 9 天總計 3 AP。
- * 其餘欄位取一種明確的候選值，不代表團隊已核定。
- */
-export const baselineCandidates: V2Candidates = {
-  schedule: {
-    advanceWithRemainingAP: "requireEmpty", freeDialogueCountsAsVisit: false,
-    day15Night: "afterCrisis", personalityTies: "lastRelatedChoice", day21Night: "beforeReport"
-  },
-  early: {
-    treatmentInvestigationCost: 1, patientEventCountsAsVisit: true, sendCopyGrantsE1: false,
-    earlyArchiveRestriction: "recordOnly", showTapeRequiresE1: true,
-    day2RespectfulChoices: ["accompany", "coPlan"], day5TrustTiming: "beforeChoice",
-    missedPromise: "stackWithNeglect"
-  },
-  mid: {
-    trustGateScope: "coreChoice", basementAccess: "recheck", treatmentInvestigationCost: 1,
-    patientEventCountsAsVisit: true, day9AllDayCost: 3, coreMakeupLimit: "perCoreOnce",
-    coreMakeupWindow: "days8To14", k2MakeupRequiresPractice: true, cutRootsBlocksE3Backup: true,
-    bookBackupCost: 1
-  },
-  crisis: {
-    injuryTiming: "afterMother", evacuationRequiresBackup: true, entryClamping: "combined",
-    skillWindow: "anyRescue", motherLoadBounds: null
-  },
-  post: {
-    professionalTreatmentDailyLimit: 1, transferAfterEvacuation: "allow",
-    treatmentInvestigationCost: 1, patientEventCountsAsVisit: true,
-    day16TreatmentTarget: "anyPatient", day18WarningReduction: null
-  },
-  finalDay: { organizeEvidenceCost: 1, farewellCost: 1, farewellCountsAsVisit: true },
-  report: {
-    requireEmptyAP: true, goodEndingMaxD: null, goodEndingMaxM: null,
-    epilogueOverlap: "priority", uncontrolledCrisis: "residualRisk"
-  }
-};
+/** 驗收基準組合，與伺服器的 acceptance 候選設定檔相同。不代表團隊已核定。 */
+export const baselineCandidates: V2Candidates = V2_ACCEPTANCE_CANDIDATES;
 
 type ActionId = keyof typeof V2_ACTIONS;
 type Actor = "protagonist" | "nurse";

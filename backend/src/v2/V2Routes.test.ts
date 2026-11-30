@@ -1,0 +1,327 @@
+import assert from "node:assert/strict";
+import { once } from "node:events";
+import type { AddressInfo } from "node:net";
+import test from "node:test";
+import express from "express";
+import { V2_ACCEPTANCE_CANDIDATES } from "./V2CandidateProfiles.js";
+import { playV2Route, type V2Route, type V2Step } from "./V2Playthrough.js";
+import {
+  dawnGateRoute, entangledRoute, ordinaryFallbackRoute, sterileGreenhouseRoute,
+  symbioticFlowerRoute, whiteGardenRoute, witheredAllRoute
+} from "./V2PlaythroughRoutes.js";
+import { v2GameRoutes, type V2ClientCommand, type V2RouteOptions } from "./V2Routes.js";
+
+// 測試用的暫定人格映射（非正式「選項 → 軸向」表），與驗收路線的 ISFJ 映射相同。
+const PROVISIONAL_PERSONALITY: V2RouteOptions["personality"] = command => {
+  if (command.type !== "earlyEvent") return undefined;
+  const key = `${command.id}/${command.choice}`;
+  if (key === "day1/acceptRules") return { choiceId: "accept-rules", weight: "ordinary", scores: { I: 1, S: 1, F: 1, J: 1 } };
+  if (key === "day2/coPlan") return { choiceId: "day2-co-plan", weight: "major", scores: { F: 2, J: 2 } };
+  if (key === "day3/promise") return { choiceId: "day3-promise", weight: "ordinary", scores: { I: 1, S: 1 } };
+  return undefined;
+};
+
+const acceptance: V2RouteOptions = {
+  profile: "acceptance", candidates: V2_ACCEPTANCE_CANDIDATES, personality: PROVISIONAL_PERSONALITY
+};
+
+type View = {
+  id: string; revision: number; profile: string; careMode: string; replayed?: boolean; changed?: boolean;
+  state: Record<string, any>;
+};
+
+async function withApi(options: V2RouteOptions | undefined, run: (api: Api) => Promise<void>) {
+  const app = express();
+  app.use(express.json());
+  app.use("/api/v2/games", v2GameRoutes(options));
+  const server = app.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/v2/games`;
+  try {
+    await run(new Api(base));
+  } finally {
+    server.close();
+  }
+}
+
+class Api {
+  constructor(readonly base: string) {}
+  async create(body?: unknown) {
+    const response = await fetch(this.base, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body)
+    });
+    return { status: response.status, body: await response.json() };
+  }
+  async get(id: string) {
+    const response = await fetch(`${this.base}/${id}`);
+    return { status: response.status, body: await response.json() };
+  }
+  async send(id: string, body: unknown) {
+    const response = await fetch(`${this.base}/${id}/commands`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
+    });
+    return { status: response.status, body: await response.json() };
+  }
+}
+
+class Player {
+  private count = 0;
+  totalAP = 0;
+  constructor(private readonly api: Api, public view: View) {}
+  async command(command: V2ClientCommand) {
+    const { status, body } = await this.api.send(this.view.id, {
+      revision: this.view.revision, commandId: `cmd-${++this.count}`, command
+    });
+    if (status !== 200) throw new Error(`第 ${this.view.state.day} 天 ${JSON.stringify(command)}：${status} ${JSON.stringify(body)}`);
+    if (body.state.day === this.view.state.day) this.totalAP += this.view.state.ap - body.state.ap;
+    assert.equal(body.revision, this.view.revision + 1);
+    this.view = body;
+  }
+}
+
+function clientCommands(step: V2Step): V2ClientCommand[] {
+  switch (step.do) {
+    case "act": return [{ type: "action", id: step.id, patientId: step.p }];
+    case "early": return [{ type: "earlyEvent", ...step.req } as V2ClientCommand];
+    case "mid": return [{ type: "midEvent", ...step.req } as V2ClientCommand];
+    case "post": return [{ type: "postCrisisEvent", ...step.req } as V2ClientCommand];
+    case "final": return [{ type: "finalDayAction", ...step.action } as V2ClientCommand];
+    case "dialogue": return [{ type: "freeDialogue", patientId: step.p }];
+    case "rescue": return [{ type: "rescue", patientId: step.req.patientId, choice: step.req.choice }];
+    case "skill": return [{ type: "personalitySkill", ...(step.target ? { target: step.target } : {}) }];
+    case "mother": return [{ type: "finishRescues" }, { type: "resolveMotherPlant", plan: step.plan }];
+  }
+}
+
+/** 只用 HTTP 指令重播路線。前端不送 actor、人格分數或違規判定，路線中的這些欄位由後端自行決定。 */
+async function playOverHttp(api: Api, route: V2Route) {
+  const created = await api.create();
+  assert.equal(created.status, 201);
+  const player = new Player(api, created.body);
+  for (let day = 1; day <= 21; day++) {
+    assert.equal(player.view.state.day, day, route.name);
+    if (day === 15) await player.command({ type: "beginCrisis" });
+    for (const step of route.days[day] ?? []) {
+      for (const command of clientCommands(step)) await player.command(command);
+    }
+    if (day < 21) await player.command({ type: "advanceDay" });
+  }
+  await player.command({ type: "submitReport" });
+  return player;
+}
+
+const routes = [
+  [dawnGateRoute, "06_dawn_gate"], [whiteGardenRoute, "05_white_garden"], [witheredAllRoute, "04_withered_all"],
+  [entangledRoute, "03_entangled"], [symbioticFlowerRoute, "01_symbiotic_flower"],
+  [sterileGreenhouseRoute, "02_sterile_greenhouse"], [ordinaryFallbackRoute, "fallback_ordinary"]
+] as const;
+
+test("V2 API：七種結局都能只透過 HTTP 指令走完第 1～21 天，結果與模組驗收一致", async () => {
+  await withApi(acceptance, async api => {
+    for (const [route, ending] of routes) {
+      const player = await playOverHttp(api, route);
+      const { state } = player.view;
+      const expected = playV2Route(route).state;
+      assert.equal(state.finalReport.ending, ending, route.name);
+      assert.equal(player.totalAP, 100, route.name);
+      assert.deepEqual(state.patients, expected.patients, route.name);
+      assert.deepEqual([state.M, state.W, state.ap], [expected.M, expected.W, expected.ap], route.name);
+      assert.deepEqual(state.finalReport.finalStats, expected.finalReport!.finalStats, route.name);
+      assert.equal("candidates" in state, false);
+      assert.equal("commandIds" in state, false);
+
+      const fetched = await api.get(player.view.id);
+      assert.equal(fetched.status, 200);
+      assert.deepEqual(fetched.body, player.view);
+    }
+  });
+});
+
+test("V2 API：人格由後端映射計分，容器路線由後端指派葉眠代理", async () => {
+  await withApi(acceptance, async api => {
+    const flower = await playOverHttp(api, symbioticFlowerRoute);
+    assert.equal(flower.view.state.finalReport.personality.type, "ISFJ");
+    assert.deepEqual(flower.view.state.finalReport.skill, { id: "ISFJ", name: "安全庇護", used: true });
+
+    const garden = await playOverHttp(api, whiteGardenRoute);
+    assert.equal(garden.view.careMode, "nurseProxy");
+    assert.deepEqual(garden.view.state.postCrisis.proxyCare, { day: 21, patients: ["A", "B", "C"] });
+  });
+
+  await withApi({ ...acceptance, personality: undefined }, async api => {
+    const unmapped = await playOverHttp(api, dawnGateRoute);
+    assert.deepEqual(unmapped.view.state.personality.scores, { E: 0, I: 0, S: 0, N: 0, T: 0, F: 0, J: 0, P: 0 });
+    assert.equal(unmapped.view.state.finalReport.ending, "06_dawn_gate");
+  });
+});
+
+test("V2 API：建立遊戲不接受前端參數，回應不含候選設定與指令紀錄", async () => {
+  await withApi(acceptance, async api => {
+    for (const body of [{ candidates: V2_ACCEPTANCE_CANDIDATES }, { profile: "acceptance" }, []]) {
+      const rejected = await api.create(body);
+      assert.equal(rejected.status, 400);
+      assert.equal(rejected.body.error, "invalid_request");
+    }
+    for (const body of [undefined, {}]) {
+      const created = await api.create(body);
+      assert.equal(created.status, 201);
+      assert.equal(created.body.revision, 0);
+      assert.equal(created.body.profile, "acceptance");
+      assert.equal(created.body.careMode, "direct");
+      assert.deepEqual([created.body.state.day, created.body.state.ap], [1, 5]);
+      assert.equal("candidates" in created.body.state, false);
+      assert.equal("commandIds" in created.body.state, false);
+    }
+    assert.deepEqual((await api.get("missing")), { status: 404, body: { error: "game_not_found" } });
+    assert.deepEqual((await api.send("missing", { revision: 0, commandId: "a", command: { type: "advanceDay" } })).body, { error: "game_not_found" });
+  });
+});
+
+test("V2 API：revision 防護、指令重送與 ID 衝突", async () => {
+  await withApi(acceptance, async api => {
+    const { body: game } = await api.create();
+    const coPlan = { type: "action", id: "coPlan", patientId: "A" };
+    const first = await api.send(game.id, { revision: 0, commandId: "c1", command: coPlan });
+    assert.equal(first.status, 200);
+    assert.equal(first.body.revision, 1);
+    assert.equal(first.body.state.ap, 4);
+
+    // 同一 ID、同一內容重送：不論 revision，都回傳目前狀態且不再扣 AP。
+    for (const revision of [0, 1]) {
+      const replay = await api.send(game.id, { revision, commandId: "c1", command: { patientId: "A", id: "coPlan", type: "action" } });
+      assert.equal(replay.status, 200);
+      assert.equal(replay.body.replayed, true);
+      assert.equal(replay.body.revision, 1);
+      assert.equal(replay.body.state.ap, 4);
+    }
+    // 同一 ID、不同內容：衝突，狀態不變。
+    const conflict = await api.send(game.id, { revision: 1, commandId: "c1", command: { ...coPlan, patientId: "B" } });
+    assert.deepEqual(conflict, { status: 409, body: { error: "command_id_conflict" } });
+
+    // 過期 revision：拒絕並告知目前 revision。
+    const stale = await api.send(game.id, { revision: 0, commandId: "c2", command: coPlan });
+    assert.deepEqual(stale, { status: 409, body: { error: "stale_revision", revision: 1 } });
+
+    // 不同 ID 的相同通用行動是合法的重複操作。
+    const again = await api.send(game.id, { revision: 1, commandId: "c2", command: coPlan });
+    assert.equal(again.status, 200);
+    assert.equal(again.body.state.ap, 3);
+    assert.equal((await api.get(game.id)).body.revision, 2);
+  });
+});
+
+test("V2 API：無效輸入回傳 400，被規則拒絕的指令回傳 409，兩者都不改變遊戲狀態", async () => {
+  await withApi(acceptance, async api => {
+    const { body: game } = await api.create();
+    const before = (await api.get(game.id)).body;
+    // 非物件的 JSON（如 null）由伺服器的 JSON 解析器回傳 invalid_json，見 server.test.ts。
+    const invalid: unknown[] = [
+      [], {},
+      { revision: 0, command: { type: "advanceDay" } },
+      { revision: 0, commandId: "", command: { type: "advanceDay" } },
+      { revision: 0, commandId: "x".repeat(129), command: { type: "advanceDay" } },
+      { revision: 0, commandId: "has space", command: { type: "advanceDay" } },
+      { revision: -1, commandId: "a", command: { type: "advanceDay" } },
+      { revision: 0.5, commandId: "a", command: { type: "advanceDay" } },
+      { revision: "0", commandId: "a", command: { type: "advanceDay" } },
+      { revision: 0, commandId: "a", command: { type: "teleport" } },
+      { revision: 0, commandId: "a", command: { type: "action", id: "coPlan" } },
+      { revision: 0, commandId: "a", command: { type: "action", id: "coPlan", patientId: "Z" } },
+      { revision: 0, commandId: "a", command: { type: "action", id: 1, patientId: "A" } },
+      { revision: 0, commandId: "a", command: { type: "action", id: "co plan", patientId: "A" } },
+      { revision: 0, commandId: "a", command: { type: "advanceDay" }, extra: true },
+      // 後端管理的欄位不得由前端指定。
+      { revision: 0, commandId: "a", command: { type: "action", id: "coPlan", patientId: "A", actor: "nurse" } },
+      { revision: 0, commandId: "a", command: { type: "action", id: "forcedPruning", patientId: "A", isViolation: false } },
+      { revision: 0, commandId: "a", command: { type: "earlyEvent", id: "day1", choice: "acceptRules", personality: { choiceId: "x" } } },
+      { revision: 0, commandId: "a", command: { type: "earlyEvent", id: "day7", choice: "noteCode", escortedByNurse: true } },
+      { revision: 0, commandId: "a", command: { type: "advanceDay", candidates: {} } }
+    ];
+    for (const body of invalid) {
+      const response = await api.send(game.id, body);
+      assert.deepEqual(response, { status: 400, body: { error: "invalid_command" } }, JSON.stringify(body));
+    }
+
+    const rejected: Array<[V2ClientCommand, RegExp]> = [
+      [{ type: "action", id: "professionalTreatment", patientId: "A" }, /病歷/],
+      [{ type: "advanceDay" }, /尚有 AP/],
+      [{ type: "beginCrisis" }, /第 15 天/],
+      [{ type: "midEvent", id: "day8", choice: "chooseDisclosure" }, /第 8～14 天/],
+      [{ type: "action", id: "teleport", patientId: "A" }, /未知的 V2 行動/],
+      [{ type: "submitReport" }, /第 21 天/]
+    ];
+    for (const [command, message] of rejected) {
+      const response = await api.send(game.id, { revision: 0, commandId: "r1", command });
+      assert.equal(response.status, 409, JSON.stringify(command));
+      assert.equal(response.body.error, "command_rejected");
+      assert.match(response.body.message, message);
+    }
+    assert.deepEqual((await api.get(game.id)).body, before);
+
+    // 失敗的指令 ID 沒有被保存，可改送合法指令。
+    const ok = await api.send(game.id, { revision: 0, commandId: "r1", command: { type: "freeDialogue", patientId: "A" } });
+    assert.equal(ok.status, 200);
+    assert.equal(ok.body.state.ap, 5);
+  });
+});
+
+test("V2 API：強制修剪的違規認定由後端提供，未核定時拒絕", async () => {
+  const pruning = { type: "action", id: "forcedPruning", patientId: "A" };
+  await withApi(acceptance, async api => {
+    const { body: game } = await api.create();
+    const response = await api.send(game.id, { revision: 0, commandId: "p", command: pruning });
+    assert.equal(response.status, 409);
+    assert.equal(response.body.error, "rule_undecided");
+    assert.equal((await api.get(game.id)).body.revision, 0);
+  });
+  for (const violation of [true, false]) {
+    // 測試用判定：明確標記，不代表違規認定規則。
+    await withApi({ ...acceptance, forcedPruningViolation: () => violation }, async api => {
+      const { body: game } = await api.create();
+      const response = await api.send(game.id, { revision: 0, commandId: "p", command: pruning });
+      assert.equal(response.status, 200);
+      assert.equal(response.body.state.W, violation ? 1 : 0);
+      assert.deepEqual(response.body.state.patients.A, { H: 38, T: 0, R: 33, D: 0 });
+    });
+  }
+});
+
+test("V2 API：人格分數只由後端映射，重送同一指令不重複計分", async () => {
+  await withApi(acceptance, async api => {
+    const { body: game } = await api.create();
+    const command = { type: "earlyEvent", id: "day1", choice: "acceptRules" };
+    const first = await api.send(game.id, { revision: 0, commandId: "e1", command });
+    const again = await api.send(game.id, { revision: 1, commandId: "e1", command });
+    assert.equal(again.body.replayed, true);
+    assert.deepEqual(again.body.state.personality.scores, first.body.state.personality.scores);
+    assert.deepEqual(first.body.state.personality.scores, { E: 0, I: 1, S: 1, N: 0, T: 0, F: 1, J: 1, P: 0 });
+    assert.deepEqual(first.body.state.personality.history.map((entry: { commandId: string }) => entry.commandId), ["e1"]);
+  });
+});
+
+test("V2 API：報告提交後鎖定，後續指令被拒，重送提交不改變狀態", async () => {
+  await withApi(acceptance, async api => {
+    const player = await playOverHttp(api, dawnGateRoute);
+    const { id, revision } = player.view;
+    const late = await api.send(id, { revision, commandId: "late", command: { type: "action", id: "coPlan", patientId: "A" } });
+    assert.equal(late.status, 409);
+    assert.match(late.body.message, /報告已提交/);
+    const resubmit = await api.send(id, { revision, commandId: "report-again", command: { type: "submitReport" } });
+    assert.equal(resubmit.status, 200);
+    assert.equal(resubmit.body.changed, false);
+    assert.equal(resubmit.body.revision, revision);
+    assert.deepEqual((await api.get(id)).body, player.view);
+  });
+});
+
+test("V2 API：未設定候選設定檔時回傳 503，並有遊戲數量上限", async () => {
+  await withApi(undefined, async api => {
+    assert.deepEqual(await api.create(), { status: 503, body: { error: "v2_unconfigured" } });
+    assert.deepEqual(await api.get("x"), { status: 503, body: { error: "v2_unconfigured" } });
+  });
+  await withApi({ ...acceptance, maxGames: 2 }, async api => {
+    assert.equal((await api.create()).status, 201);
+    assert.equal((await api.create()).status, 201);
+    assert.deepEqual(await api.create(), { status: 503, body: { error: "session_limit" } });
+  });
+});

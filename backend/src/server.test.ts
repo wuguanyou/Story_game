@@ -38,6 +38,7 @@ function buildEnv(overrides: Record<string, string>): NodeJS.ProcessEnv {
     ...process.env,
     GAME_STORY_FILE: "",
     ENABLE_GAME_DEMO: "",
+    V2_CANDIDATE_PROFILE: "",
     ...overrides
   };
 }
@@ -370,4 +371,49 @@ test("測試執行器 scripts/test.mjs 涵蓋 src 與子目錄下所有測試檔
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
+});
+
+test("server.js：V2 API 預設停用；選用 V2_CANDIDATE_PROFILE 後啟用，V1 API 不受影響", async () => {
+  await withRunningServer({}, async baseUrl => {
+    const v2 = await fetchWithTimeout(`${baseUrl}/api/v2/games`, { method: "POST" });
+    assert.equal(v2.status, 503);
+    assert.deepEqual(await v2.json(), { error: "v2_unconfigured" });
+    const v1 = await fetchWithTimeout(`${baseUrl}/api/games`, { method: "POST" });
+    assert.deepEqual(await v1.json(), { error: "story_unconfigured" });
+  });
+
+  await withRunningServer({ V2_CANDIDATE_PROFILE: "acceptance", ENABLE_GAME_DEMO: "1" }, async baseUrl => {
+    const v2 = await fetchWithTimeout(`${baseUrl}/api/v2/games`, { method: "POST" });
+    assert.equal(v2.status, 201);
+    const game = await v2.json();
+    assert.equal(game.profile, "acceptance");
+    assert.equal(game.state.day, 1);
+
+    const command = await fetchWithTimeout(`${baseUrl}/api/v2/games/${game.id}/commands`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ revision: 0, commandId: "first", command: { type: "action", id: "coPlan", patientId: "A" } })
+    });
+    assert.equal(command.status, 200);
+    assert.equal((await command.json()).state.ap, 4);
+
+    const invalidJson = await fetchWithTimeout(`${baseUrl}/api/v2/games/${game.id}/commands`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: "null"
+    });
+    assert.deepEqual([invalidJson.status, await invalidJson.json()], [400, { error: "invalid_json" }]);
+
+    const v1 = await fetchWithTimeout(`${baseUrl}/api/games`, { method: "POST" });
+    assert.equal(v1.status, 201);
+  });
+});
+
+test("server.js：未知的 V2_CANDIDATE_PROFILE 於啟動階段失敗退出", () => {
+  const result = spawnSync(process.execPath, ["--import", "tsx", serverScript], {
+    cwd: backendDir,
+    env: buildEnv({ V2_CANDIDATE_PROFILE: "final", PORT: "0" }),
+    encoding: "utf8",
+    timeout: 15_000
+  });
+  assert.ifError(result.error);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /未知的 V2_CANDIDATE_PROFILE/);
 });
