@@ -1,10 +1,13 @@
 import {
+  EARLY_ADVANCE_ASSUMPTIONS,
+  NO_BALANCE_PATCH,
   STRICT_BASELINE_ASSUMPTIONS,
   runV2Simulation,
   type SimulationResult,
-  type V2Assumptions
+  type V2BalancePatch
 } from "./v2Simulator.js";
 import {
+  buildCrisisTimingDivergencePlan,
   buildDawnGatePlan,
   buildEntangledPlan,
   buildFallbackOrdinaryPlan,
@@ -45,56 +48,79 @@ function summarize(res: SimulationResult) {
   };
 }
 
-const mainScenarios = [
-  runV2Simulation(buildDawnGatePlan()),
-  runV2Simulation(buildDawnGatePlan({ prologue: "photo_only", name: "06 破曉之門（序章只帶照片補 E1）" })),
-  runV2Simulation(buildSymbioticFlowerPlan()),
-  runV2Simulation(buildWhiteGardenPlan()),
-  runV2Simulation(buildWitheredAllPlan()),
-  runV2Simulation(buildEntangledPlan()),
-  runV2Simulation(buildSterileBySupportPlan()),
-  runV2Simulation(buildSterileByHighHLowTPlan()),
-  runV2Simulation(buildFallbackOrdinaryPlan())
+console.log("=== 1. FULL DAILY AP (requireFullApSpendToAdvanceDay=true, 95 AP Days 1-20) ===");
+const fullApResults = [
+  runV2Simulation(buildDawnGatePlan({ fullDailyAp: true }), STRICT_BASELINE_ASSUMPTIONS),
+  runV2Simulation(buildDawnGatePlan({ prologue: "photo_only", fullDailyAp: true, name: "06 破曉之門（序章只帶照片補 E1）" }), STRICT_BASELINE_ASSUMPTIONS),
+  runV2Simulation(buildSymbioticFlowerPlan({ fullDailyAp: true }), STRICT_BASELINE_ASSUMPTIONS),
+  runV2Simulation(buildWhiteGardenPlan({ fullDailyAp: true }), STRICT_BASELINE_ASSUMPTIONS),
+  runV2Simulation(buildWitheredAllPlan({ fullDailyAp: true }), STRICT_BASELINE_ASSUMPTIONS),
+  runV2Simulation(buildEntangledPlan({ fullDailyAp: true }), STRICT_BASELINE_ASSUMPTIONS),
+  runV2Simulation(buildSterileBySupportPlan({ fullDailyAp: true }), STRICT_BASELINE_ASSUMPTIONS),
+  runV2Simulation(buildSterileByHighHLowTPlan({ fullDailyAp: true }), STRICT_BASELINE_ASSUMPTIONS),
+  runV2Simulation(buildFallbackOrdinaryPlan({ fullDailyAp: true }), STRICT_BASELINE_ASSUMPTIONS)
 ];
+console.log(JSON.stringify(fullApResults.map(summarize), null, 2));
 
-console.log("=== MAIN ENDINGS (STRICT BASELINE) ===");
-console.log(JSON.stringify(mainScenarios.map(summarize), null, 2));
-
-const exploitScenarios = [
-  runV2Simulation(buildOverPromiseExploitPlan()),
-  runV2Simulation(buildTransferPostCrisisExploitPlan()),
-  runV2Simulation(buildFreeDialogueVisitTestPlan(), { ...STRICT_BASELINE_ASSUMPTIONS, freeDialogueCountsAsVisit: false }),
-  runV2Simulation(buildFreeDialogueVisitTestPlan(), { ...STRICT_BASELINE_ASSUMPTIONS, freeDialogueCountsAsVisit: true })
+console.log("\n=== 2. EARLY ADVANCE ALLOWED (requireFullApSpendToAdvanceDay=false, Min Required AP) ===");
+const earlyResults = [
+  runV2Simulation(buildDawnGatePlan({ fullDailyAp: false }), EARLY_ADVANCE_ASSUMPTIONS),
+  runV2Simulation(buildDawnGatePlan({ prologue: "photo_only", fullDailyAp: false, name: "06 破曉之門（序章只帶照片補 E1）" }), EARLY_ADVANCE_ASSUMPTIONS),
+  runV2Simulation(buildSymbioticFlowerPlan({ fullDailyAp: false }), EARLY_ADVANCE_ASSUMPTIONS),
+  runV2Simulation(buildWhiteGardenPlan({ fullDailyAp: false }), EARLY_ADVANCE_ASSUMPTIONS),
+  runV2Simulation(buildWitheredAllPlan({ fullDailyAp: false }), EARLY_ADVANCE_ASSUMPTIONS),
+  runV2Simulation(buildEntangledPlan({ fullDailyAp: false }), EARLY_ADVANCE_ASSUMPTIONS),
+  runV2Simulation(buildSterileBySupportPlan({ fullDailyAp: false }), EARLY_ADVANCE_ASSUMPTIONS),
+  runV2Simulation(buildSterileByHighHLowTPlan({ fullDailyAp: false }), EARLY_ADVANCE_ASSUMPTIONS),
+  runV2Simulation(buildFallbackOrdinaryPlan({ fullDailyAp: false }), EARLY_ADVANCE_ASSUMPTIONS)
 ];
+console.log(JSON.stringify(earlyResults.map(summarize), null, 2));
 
-console.log("\n=== EXPLOIT STRESS TESTS ===");
-console.log(JSON.stringify(exploitScenarios.map(summarize), null, 2));
+console.log("\n=== 3. CRISIS TIMING DIVERGENCE (before_mother vs after_mother) ===");
+const divPlan = buildCrisisTimingDivergencePlan();
+const divBefore = runV2Simulation(divPlan, { ...EARLY_ADVANCE_ASSUMPTIONS, forcedPruningTriggersWarning: false, crisisInjuryCheckTiming: "before_mother" });
+const divAfter = runV2Simulation(divPlan, { ...EARLY_ADVANCE_ASSUMPTIONS, forcedPruningTriggersWarning: false, crisisInjuryCheckTiming: "after_mother" });
+console.log(JSON.stringify({
+  before_mother: { ending: divBefore.ending, irreversible: divBefore.finalState.irreversible, snapshot: divBefore.crisisSnapshot },
+  after_mother: { ending: divAfter.ending, irreversible: divAfter.finalState.irreversible, snapshot: divAfter.crisisSnapshot }
+}, null, 2));
 
-// 假設敏感度對照：破曉之門在不同假設下的表現
-const assumptionVariants: Array<{ label: string; assumptions: V2Assumptions }> = [
-  { label: "A_嚴格基準（事件耗AP、事件算探訪）", assumptions: STRICT_BASELINE_ASSUMPTIONS },
-  {
-    label: "B_更嚴格（事件耗AP且不算探訪）",
-    assumptions: { ...STRICT_BASELINE_ASSUMPTIONS, patientEventCountsAsVisit: false }
-  },
-  {
-    label: "C_事件免費（僅額外補做與通用行動耗AP）",
-    assumptions: { ...STRICT_BASELINE_ASSUMPTIONS, treatmentInvestigationEventCostsAp: false }
-  },
-  {
-    label: "D_第21天亦結算夜間",
-    assumptions: { ...STRICT_BASELINE_ASSUMPTIONS, settleNightOnDay21: true }
-  }
-];
-
-console.log("\n=== ASSUMPTION SENSITIVITY (DAWN GATE PLAN) ===");
-console.log(
-  JSON.stringify(
-    assumptionVariants.map(({ label, assumptions }) => ({
-      variant: label,
-      ...summarize(runV2Simulation(buildDawnGatePlan({ name: label }), assumptions))
-    })),
-    null,
-    2
-  )
-);
+console.log("\n=== 4. CANDIDATE BALANCE PATCHES COMPARISON ===");
+const combinedPatch: V2BalancePatch = {
+  listenMemoryMinTrust: 20,
+  proTreatmentMaxPerPatientPerDay: 1,
+  goodEndingMaxD: 59,
+  goodEndingMaxM: 59,
+  disableTransferAfterEvacuate: true
+};
+const patchSummary = {
+  normalDawnGate_combinedPatch: summarize(
+    runV2Simulation(buildDawnGatePlan({ fullDailyAp: true, respectListenTrust20: true }), {
+      ...STRICT_BASELINE_ASSUMPTIONS,
+      balancePatch: combinedPatch
+    })
+  ),
+  normalSymbiotic_combinedPatch: summarize(
+    runV2Simulation(buildDawnGatePlan({ fullDailyAp: true, respectListenTrust20: true, motherPlan: "shutdown", name: "01 共生之花（全四項平衡方案）" }), {
+      ...STRICT_BASELINE_ASSUMPTIONS,
+      balancePatch: combinedPatch
+    })
+  ),
+  overPromiseExploit_noPatch: summarize(runV2Simulation(buildOverPromiseExploitPlan({ fullDailyAp: false }), EARLY_ADVANCE_ASSUMPTIONS)),
+  overPromiseExploit_dmPatch: summarize(
+    runV2Simulation(buildOverPromiseExploitPlan({ fullDailyAp: false }), {
+      ...EARLY_ADVANCE_ASSUMPTIONS,
+      balancePatch: { ...NO_BALANCE_PATCH, goodEndingMaxD: 59, goodEndingMaxM: 59 }
+    })
+  ),
+  transferExploit_noPatch: summarize(runV2Simulation(buildTransferPostCrisisExploitPlan({ fullDailyAp: false }), EARLY_ADVANCE_ASSUMPTIONS)),
+  transferExploit_dmPatch: summarize(
+    runV2Simulation(buildTransferPostCrisisExploitPlan({ fullDailyAp: false }), {
+      ...EARLY_ADVANCE_ASSUMPTIONS,
+      balancePatch: { ...NO_BALANCE_PATCH, goodEndingMaxD: 59, goodEndingMaxM: 59 }
+    })
+  ),
+  freeDialogue_strict: summarize(runV2Simulation(buildFreeDialogueVisitTestPlan(), { ...EARLY_ADVANCE_ASSUMPTIONS, freeDialogueCountsAsVisit: false })),
+  freeDialogue_permissive: summarize(runV2Simulation(buildFreeDialogueVisitTestPlan(), { ...EARLY_ADVANCE_ASSUMPTIONS, freeDialogueCountsAsVisit: true }))
+};
+console.log(JSON.stringify(patchSummary, null, 2));
