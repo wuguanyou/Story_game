@@ -46,6 +46,10 @@ export interface V2CrisisProgress {
   readonly nightTiming: V2SchedulePolicy["day15Night"];
   readonly rescues: Readonly<Partial<Record<PatientId, string>>>;
   readonly motherPlan?: V2MotherPlantPlan;
+  readonly outcome?: {
+    readonly R: Readonly<Record<PatientId, number>>;
+    readonly irreversibleInjuries: V2GameState["irreversibleInjuries"];
+  };
   readonly routes: Readonly<{ support: boolean; vessel: boolean; evacuate: boolean; publish: boolean }>;
 }
 
@@ -181,14 +185,19 @@ export function resolveV2MotherPlant(state: V2GameState, plan: V2MotherPlantPlan
   const bounds = crisis.policy.motherLoadBounds;
   const result = bounds ? { ...effected, M: Math.max(bounds.min, Math.min(bounds.max, effected.M)) } : effected;
   const checkpoint = crisis.policy.injuryTiming === "beforeMother" ? state : result;
+  const irreversibleInjuries = recordInjuries(state, checkpoint);
   return {
     ...result,
-    irreversibleInjuries: recordInjuries(state, checkpoint),
+    irreversibleInjuries,
     crisisStage: "complete",
     day15CrisisCompleted: true,
     crisis: {
       ...crisis,
       motherPlan: plan,
+      outcome: {
+        R: { A: result.patients.A.R, B: result.patients.B.R, C: result.patients.C.R },
+        irreversibleInjuries
+      },
       routes: { support: plan === "support", vessel: plan === "vessel", evacuate: plan === "evacuate", publish: plan === "evacuate" }
     }
   };

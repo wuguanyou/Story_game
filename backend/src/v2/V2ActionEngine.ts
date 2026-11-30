@@ -1,6 +1,6 @@
 import type { PatientId } from "../game/GameState.js";
 import { V2_ACTIONS, type V2ActionDefinition } from "./V2Actions.js";
-import { applyV2NumericEffect, spendV2AP, type V2GameState } from "./V2GameState.js";
+import { applyV2NumericEffect, requireV2GameActive, spendV2AP, type V2GameState } from "./V2GameState.js";
 import { requireV2CareActor, requireV2ProfessionalTreatment, recordV2Care, validateV2CarePolicy, type V2CareContext } from "./V2Care.js";
 import { recordV2Visit } from "./V2Schedule.js";
 
@@ -15,6 +15,7 @@ export function executeV2Action(
   request: V2ActionRequest,
   context: V2CareContext = {}
 ): V2GameState {
+  requireV2GameActive(state);
   if (state.day === 15) throw new Error("第 15 天不能執行通用行動");
   if (state.nightSettled) throw new Error("今日已結算，不能執行通用行動");
   const { id, patientId } = request;
