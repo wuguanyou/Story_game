@@ -140,13 +140,23 @@ export function requireV2CrisisResolved(state: V2GameState): V2ResolvedCrisis {
   if (!motherPlan || !motherPlans.includes(motherPlan) || !outcome || !allV2RescuesComplete(crisis)) {
     throw new Error("危機紀錄不完整：缺少三人救援、母株方案或結算結果");
   }
+  const sameKeys = (record: unknown) => record !== null && typeof record === "object"
+    && Object.keys(record).sort().join() === patients.join();
+  if (!sameKeys(outcome.R) || !sameKeys(outcome.irreversibleInjuries) || !sameKeys(state.irreversibleInjuries)) {
+    throw new Error("危機結算快照或永久傷害紀錄的欄位不完整");
+  }
   for (const id of patients) {
     const options: Readonly<Record<string, RescueOption>> = rescueOptions[id];
     const choice = rescues[id];
     if (typeof choice !== "string" || !Object.hasOwn(options, choice)) throw new Error(`危機救援紀錄無效：${id}`);
-    if (outcome.irreversibleInjuries[id] && !state.irreversibleInjuries[id]) {
-      throw new Error(`危機傷害紀錄與目前狀態不一致：${id}`);
+    const R = outcome.R[id];
+    if (typeof R !== "number" || !Number.isFinite(R) || R < 0 || R > 100) throw new Error(`危機結算快照的 R 值無效：${id}`);
+    const recorded = outcome.irreversibleInjuries[id];
+    if (typeof recorded !== "boolean" || typeof state.irreversibleInjuries[id] !== "boolean") {
+      throw new Error(`永久傷害紀錄無效：${id}`);
     }
+    // 永久傷害只在危機結算時寫入且不會消失，結算後目前狀態必須與快照完全相同。
+    if (recorded !== state.irreversibleInjuries[id]) throw new Error(`危機傷害紀錄與目前狀態不一致：${id}`);
   }
   if (!routes || routes.support !== (motherPlan === "support") || routes.vessel !== (motherPlan === "vessel")
     || routes.evacuate !== (motherPlan === "evacuate") || routes.publish !== (motherPlan === "evacuate")) {

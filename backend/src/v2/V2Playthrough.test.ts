@@ -344,7 +344,14 @@ test("回歸：危機完成狀態集中驗證，缺少救援、母株方案或�
     ["未知母株方案", { ...day15, crisis: { ...crisis, motherPlan: "ignore" as never } }, /危機紀錄不完整/],
     ["無效救援選項", { ...day15, crisis: { ...crisis, rescues: { ...crisis.rescues, C: "ignore" } } }, /救援紀錄無效/],
     ["路線與方案不符", { ...day15, crisis: { ...crisis, routes: { ...crisis.routes, support: true } } }, /路線紀錄與母株方案不一致/],
-    ["傷害紀錄不符", { ...day15, crisis: { ...crisis, outcome: { ...crisis.outcome!, irreversibleInjuries: { A: true, B: false, C: false } } } }, /傷害紀錄/]
+    ["傷害紀錄不符", { ...day15, crisis: { ...crisis, outcome: { ...crisis.outcome!, irreversibleInjuries: { A: true, B: false, C: false } } } }, /傷害紀錄/],
+    ["目前狀態多出傷害", { ...day15, irreversibleInjuries: { A: false, B: true, C: false } }, /傷害紀錄與目前狀態不一致/],
+    ["快照缺少 R", { ...day15, crisis: { ...crisis, outcome: { ...crisis.outcome!, R: { A: 0, B: 0 } as never } } }, /欄位不完整/],
+    ["快照 R 超出範圍", { ...day15, crisis: { ...crisis, outcome: { ...crisis.outcome!, R: { A: 150, B: 0, C: 0 } } } }, /R 值無效/],
+    ["快照 R 非數字", { ...day15, crisis: { ...crisis, outcome: { ...crisis.outcome!, R: { A: Number.NaN, B: 0, C: 0 } } } }, /R 值無效/],
+    ["快照缺少傷害欄位", { ...day15, crisis: { ...crisis, outcome: { ...crisis.outcome!, irreversibleInjuries: { A: false, B: false } as never } } }, /欄位不完整/],
+    ["傷害欄位非布林", { ...day15, irreversibleInjuries: { A: 0, B: false, C: false } as never }, /永久傷害紀錄無效/],
+    ["快照多出病患", { ...day15, crisis: { ...crisis, outcome: { ...crisis.outcome!, R: { A: 0, B: 0, C: 0, D: 0 } as never } } }, /欄位不完整/]
   ];
   for (const [name, state, message] of forged) {
     const before = structuredClone(state);
@@ -365,6 +372,47 @@ test("回歸：危機完成狀態集中驗證，缺少救援、母株方案或�
   assert.throws(() => settleV2Night(broken, base.schedule), /危機紀錄不完整/);
   assert.throws(() => executeV2PostCrisisEvent(broken, { id: "day16", choice: "repairEquipment" }, base.post), /危機紀錄不完整/);
   assert.throws(() => submitV2FinalReport({ ...log[20].end, crisis: { ...log[20].end.crisis!, motherPlan: undefined } }, base.schedule, base.report), /完整的危機結算紀錄/);
+});
+
+test("回歸：免費對話須通過危機驗證並遵守容器代理，依候選設定計入或不計入探訪", () => {
+  for (const countsAsVisit of [true, false]) {
+    const candidates = with_({ schedule: { freeDialogueCountsAsVisit: countsAsVisit, advanceWithRemainingAP: "allow" } });
+    const label = countsAsVisit ? "計入探訪" : "不計探訪";
+
+    // 危機前：主角可直接對話，不消耗 AP。
+    const game = createV2Game(candidates);
+    const talked = applyV2Command(game, { commandId: "talk", type: "freeDialogue", patientId: "C" });
+    assert.equal(talked.ap, 5, label);
+    assert.deepEqual(talked.visitedToday, countsAsVisit ? ["C"] : [], label);
+    assert.equal(applyV2Command(talked, { commandId: "talk", type: "freeDialogue", patientId: "C" }), talked, label);
+    const night = applyV2Command(talked, { commandId: "night", type: "settleNight" });
+    const C = game.patients.C;
+    assert.deepEqual(night.patients.C, countsAsVisit ? C : { ...C, H: C.H - 4, T: C.T - 3, R: C.R + 8 }, label);
+
+    // 容器路線第 16 天：主角限於溫室，對話須由葉眠代理，並記錄代理照護。
+    const white = playV2Route(whiteGardenRoute, candidates);
+    assert.equal(white.report.ending, "05_white_garden", label);
+    const day16 = white.log[15].start;
+    assert.ok(day16.M < 60);
+    assert.throws(() => applyV2Command(day16, { commandId: "self-talk", type: "freeDialogue", patientId: "A" }), /葉眠代理/, label);
+    assert.throws(() => recordV2FreeDialogue(day16, "A", candidates.schedule), /葉眠代理/, label);
+    const proxy = applyV2Command(day16, { commandId: "proxy-talk", type: "freeDialogue", patientId: "A", actor: "nurse" });
+    assert.equal(proxy.ap, 5, label);
+    assert.deepEqual(proxy.visitedToday, countsAsVisit ? ["A"] : [], label);
+    assert.deepEqual(proxy.postCrisis.proxyCare, { day: 16, patients: ["A"] }, label);
+    const proxyNight = applyV2Command(proxy, { commandId: "proxy-night", type: "settleNight" });
+    const A = day16.patients.A;
+    assert.deepEqual(proxyNight.patients.A, countsAsVisit ? A : { ...A, H: A.H - 4, T: A.T - 3, R: Math.min(100, A.R + 8) }, label);
+
+    // 非容器路線第 16 天：主角可直接對話；危機紀錄不完整時拒絕。
+    const dawn = playV2Route(dawnGateRoute, candidates);
+    const dawn16 = dawn.log[15].start;
+    assert.deepEqual(applyV2Command(dawn16, { commandId: "talk16", type: "freeDialogue", patientId: "B" }).visitedToday,
+      countsAsVisit ? ["B"] : [], label);
+    const broken = { ...dawn16, crisis: { ...dawn16.crisis!, motherPlan: undefined } };
+    assert.throws(() => recordV2FreeDialogue(broken, "B", candidates.schedule), /危機紀錄不完整/, label);
+    assert.throws(() => applyV2Command(broken, { commandId: "talk-broken", type: "freeDialogue", patientId: "B" }), /危機紀錄不完整/, label);
+  }
 });
 
 test("回歸：人格計分、行動效果與指令紀錄原子提交，重送不重複計分，合法的重複通用行動照常執行", () => {

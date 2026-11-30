@@ -106,7 +106,7 @@ function execute(state: V2GameState, command: V2Command, candidates: V2Candidate
     case "midEvent": return executeV2MidEvent(state, command.request, candidates.mid);
     case "postCrisisEvent": return executeV2PostCrisisEvent(state, command.request, candidates.post, context);
     case "finalDayAction": return executeV2FinalDayAction(state, command.action, candidates.finalDay, context);
-    case "freeDialogue": return recordV2FreeDialogue(state, command.patientId, candidates.schedule);
+    case "freeDialogue": return recordV2FreeDialogue(state, command.patientId, candidates.schedule, context);
     case "exposePrologueTape": return exposeV2PrologueTape(state);
     case "settleNight": return settleV2Night(state, candidates.schedule);
     case "advanceDay": return advanceV2Day(state, candidates.schedule);

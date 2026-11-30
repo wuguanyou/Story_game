@@ -53,6 +53,13 @@ function finalDay(plan: V2MotherPlantPlan, useSkill = false) {
   };
 }
 
+// 永久傷害只在危機結算時寫入，測試資料須同時更新目前狀態與危機快照。
+function injure(state: ReturnType<typeof finalDay>, id: "A" | "B" | "C") {
+  const crisis = state.crisis!;
+  const irreversibleInjuries = { ...state.irreversibleInjuries, [id]: true };
+  return { irreversibleInjuries, crisis: { ...crisis, outcome: { ...crisis.outcome!, irreversibleInjuries } } };
+}
+
 function report(state: ReturnType<typeof finalDay>, candidate = policy) {
   const result = submitV2FinalReport(state, schedule, candidate).finalReport;
   assert.ok(result);
@@ -90,7 +97,7 @@ test("04 高於同時符合的 03 及 02；永久傷害搭配 R=80 才直接觸�
   const supported = finalDay("support");
   const state = { ...supported, postCrisis: { ...supported.postCrisis, stay: true }, patients: {
     ...supported.patients, A: { H: 59, T: 80, R: 29, D: 60 }, B: { ...good, R: 80 }
-  }, irreversibleInjuries: { ...supported.irreversibleInjuries, B: true } };
+  }, ...injure(supported, "B") };
   assert.equal(report(state).ending, "04_withered_all");
   const below = { ...state, patients: { ...state.patients, B: { ...good, R: 79 } } };
   const outcome = report(below);
@@ -154,7 +161,7 @@ test("H／T／R 及可選 D／M 的好結局門檻準確切分", () => {
 
 test("後日談分別判定三人，並列與優先模式不改變主結局", () => {
   const base = finalDay("shutdown");
-  const state = { ...base, irreversibleInjuries: { A: true, B: false, C: false }, patients: {
+  const state = { ...base, ...injure(base, "A"), patients: {
     A: { ...good, D: 60 }, B: { ...good, T: 59 }, C: modest
   } };
   const combined = report(state);
@@ -175,10 +182,7 @@ test("危機已完成仍可未控制，依 Day 15 快照而非最終 R 或流程
   assert.equal(report(low).ending, "fallback_ordinary");
   const risky = { ...low, crisis: { ...base.crisis, outcome: { ...outcome, R: { ...outcome.R, A: 80 } } } };
   assert.equal(report(risky, { ...policy, uncontrolledCrisis: "residualRisk" }).ending, "04_withered_all");
-  // 永久傷害不會消失，危機結算標記的傷害也必須保留在目前狀態。
-  const injured = { ...low, irreversibleInjuries: { A: true, B: false, C: false }, crisis: { ...base.crisis, outcome: {
-    ...outcome, irreversibleInjuries: { A: true, B: false, C: false }
-  } } };
+  const injured = { ...low, ...injure(base, "A") };
   assert.equal(report(injured, { ...policy, uncontrolledCrisis: "residualRisk" }).ending, "fallback_ordinary");
   assert.equal(report(injured).ending, "04_withered_all");
 });
