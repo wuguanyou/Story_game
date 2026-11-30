@@ -17,6 +17,16 @@ test("V2 初始值符合企劃，證據與核心標記均未取得", () => {
       earlyArchiveRestriction: false, tapeExposed: false, westWingInquiry: false, nightWarningHeard: false,
       sisterDisclosed: false, needsTrustFollowup: false, practicedIndependence: false, tapeExplanationHeard: false
     },
+    midEvents: {
+      choices: {},
+      coreMakeups: [],
+      nurseAssistance: false,
+      basementKey: false,
+      isolationReady: false,
+      externalBackupBooked: false,
+      childhoodFlashback: false,
+      originExplained: false
+    },
     evidence: { E1: false, E2: false, E3: false, E4: false, E5: false },
     cores: { K1: false, K2: false, K3: false }
   });
