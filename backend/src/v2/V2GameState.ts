@@ -31,6 +31,17 @@ export interface V2EarlyEventState {
   readonly tapeExplanationHeard: boolean;
 }
 
+export interface V2MidEventState {
+  readonly choices: Readonly<Partial<Record<"day8" | "day9" | "day10" | "day11" | "day12" | "day13" | "backupE3", string>>>;
+  readonly coreMakeups: readonly V2CoreId[];
+  readonly nurseAssistance: boolean;
+  readonly basementKey: boolean;
+  readonly isolationReady: boolean;
+  readonly externalBackupBooked: boolean;
+  readonly childhoodFlashback: boolean;
+  readonly originExplained: boolean;
+}
+
 export interface V2GameState {
   readonly day: number;
   readonly ap: number;
@@ -41,6 +52,7 @@ export interface V2GameState {
   readonly M: number;
   readonly W: number;
   readonly earlyEvents: V2EarlyEventState;
+  readonly midEvents: V2MidEventState;
   readonly evidence: Readonly<Record<V2EvidenceId, boolean>>;
   readonly cores: Readonly<Record<V2CoreId, boolean>>;
 }
@@ -84,6 +96,16 @@ export function createInitialV2GameState(): V2GameState {
       needsTrustFollowup: false,
       practicedIndependence: false,
       tapeExplanationHeard: false
+    },
+    midEvents: {
+      choices: {},
+      coreMakeups: [],
+      nurseAssistance: false,
+      basementKey: false,
+      isolationReady: false,
+      externalBackupBooked: false,
+      childhoodFlashback: false,
+      originExplained: false
     },
     evidence: { E1: false, E2: false, E3: false, E4: false, E5: false },
     cores: { K1: false, K2: false, K3: false }
