@@ -1,0 +1,34 @@
+{
+  "id": "preview-session",
+  "revision": 0,
+  "game": {
+    "day": 1,
+    "ap": 5,
+    "mbti": { "E": 0, "I": 0, "S": 0, "N": 0, "T": 0, "F": 0, "J": 0, "P": 0 },
+    "mbtiLocked": false,
+    "patients": {
+      "A": { "healing": 0, "trust": 0 },
+      "B": { "healing": 0, "trust": 0 },
+      "C": { "healing": 0, "trust": 0 }
+    },
+    "flags": [],
+    "history": []
+  },
+  "pendingDepth": {},
+  "activeDepth": null,
+  "canFinishDepth": false,
+  "node": {
+    "id": "entry",
+    "text": "請先在這裡稍候。",
+    "choices": [
+      { "id": "wait", "label": "稍候" },
+      { "id": "ask", "label": "詢問" }
+    ],
+    "presentation": {
+      "speaker": "值班人員",
+      "scene": "會客室",
+      "avatarAssetId": "sample-attendant",
+      "backgroundAssetId": "sample-lobby"
+    }
+  }
+}
