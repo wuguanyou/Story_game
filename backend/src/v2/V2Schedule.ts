@@ -17,11 +17,15 @@ function validatePolicy(policy: V2SchedulePolicy): void {
   }
 }
 
-export function recordV2Visit(state: V2GameState, patientId: PatientId): V2GameState {
+function updateVisit(state: V2GameState, patientId: PatientId, countsAsVisit: boolean): V2GameState {
   if (state.nightSettled) throw new Error("今日已結算，不能新增探訪");
   if (!Object.hasOwn(state.patients, patientId)) throw new Error(`未知的病患：${patientId}`);
-  if (state.visitedToday.includes(patientId)) return state;
+  if (!countsAsVisit || state.visitedToday.includes(patientId)) return state;
   return { ...state, visitedToday: [...state.visitedToday, patientId] };
+}
+
+export function recordV2Visit(state: V2GameState, patientId: PatientId): V2GameState {
+  return updateVisit(state, patientId, true);
 }
 
 export function recordV2FreeDialogue(
@@ -30,7 +34,7 @@ export function recordV2FreeDialogue(
   policy: V2SchedulePolicy
 ): V2GameState {
   validatePolicy(policy);
-  return policy.freeDialogueCountsAsVisit ? recordV2Visit(state, patientId) : state;
+  return updateVisit(state, patientId, policy.freeDialogueCountsAsVisit);
 }
 
 function requireEmptyAP(state: V2GameState, policy: V2SchedulePolicy): void {

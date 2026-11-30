@@ -136,3 +136,20 @@ test("Day 20→21 補滿 AP，最後一天結算由候選設定控制且不得�
 test("日程候選設定缺欄位時拒絕執行", () => {
   assert.throws(() => advanceV2Day(createInitialV2GameState(), {} as V2SchedulePolicy), /完整的 V2 日程候選設定/);
 });
+
+test("免費對話即使不計探訪也拒絕非法病患與結算後呼叫", () => {
+  const state = createInitialV2GameState();
+  const settled = settleV2Night(state, allowEarly);
+  const before = structuredClone(settled);
+
+  for (const freeDialogueCountsAsVisit of [false, true]) {
+    const policy = { ...allowEarly, freeDialogueCountsAsVisit };
+    const invalidPatient = "Z" as Parameters<typeof recordV2FreeDialogue>[1];
+    assert.throws(() => recordV2FreeDialogue(state, invalidPatient, policy), /未知的病患/);
+    assert.throws(() => recordV2FreeDialogue(settled, "A", policy), /今日已結算/);
+  }
+
+  assert.equal(recordV2FreeDialogue(state, "A", allowEarly), state);
+  assert.deepEqual(state, createInitialV2GameState());
+  assert.deepEqual(settled, before);
+});
