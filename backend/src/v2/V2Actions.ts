@@ -1,6 +1,6 @@
 import type { V2NumericEffect, V2PatientDelta } from "./V2GameState.js";
 
-interface V2ActionDefinition {
+export interface V2ActionDefinition {
   readonly apCost: 1;
   readonly patientDelta: V2PatientDelta;
   readonly globalDelta?: Readonly<Pick<V2NumericEffect, "M" | "W">>;
