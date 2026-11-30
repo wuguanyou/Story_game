@@ -1,5 +1,5 @@
 import type { PatientId } from "../game/GameState.js";
-import { applyV2NumericEffect, spendV2AP, type V2EarlyEventId, type V2GameState, type V2PatientDelta } from "./V2GameState.js";
+import { applyV2NumericEffect, requireV2Candidate, spendV2AP, type V2EarlyEventId, type V2GameState, type V2PatientDelta } from "./V2GameState.js";
 import { recordV2Visit } from "./V2Schedule.js";
 
 interface EventChoice {
@@ -67,7 +67,7 @@ export interface V2EarlyEventPolicy {
   readonly missedPromise: "stackWithNeglect" | "replaceNeglect";
 }
 
-function validatePolicy(policy: V2EarlyEventPolicy): void {
+export function validateV2EarlyEventPolicy(policy: V2EarlyEventPolicy): void {
   if (!policy || (policy.treatmentInvestigationCost !== 0 && policy.treatmentInvestigationCost !== 1)
     || typeof policy.patientEventCountsAsVisit !== "boolean" || typeof policy.sendCopyGrantsE1 !== "boolean"
     || !["recordOnly", "requireEscort"].includes(policy.earlyArchiveRestriction)
@@ -85,7 +85,8 @@ export function executeV2EarlyEvent(
   policy: V2EarlyEventPolicy,
   context: { readonly escortedByNurse?: boolean } = {}
 ): V2GameState {
-  validatePolicy(policy);
+  validateV2EarlyEventPolicy(policy);
+  requireV2Candidate(state, "early", policy);
   const { id, choice } = request;
   if (!Object.hasOwn(events, id)) throw new Error(`未知事件：${id}`);
   const event: EventDefinition = events[id];

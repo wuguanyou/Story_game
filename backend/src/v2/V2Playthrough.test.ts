@@ -10,6 +10,7 @@ import { executeV2MidEvent } from "./V2MidEvents.js";
 import { recordV2PersonalityChoice } from "./V2Personality.js";
 import { executeV2PostCrisisEvent } from "./V2PostCrisisEvents.js";
 import { advanceV2Day, recordV2FreeDialogue, recordV2Visit, settleV2Night } from "./V2Schedule.js";
+import { applyV2Command, createV2Game } from "./V2Game.js";
 import { baselineCandidates as base, playV2Route, runV2Step, type V2Candidates, type V2Route, type V2Step } from "./V2Playthrough.js";
 import {
   crisisTimingRoute, dawnGateRoute, entangledRoute, ordinaryFallbackRoute, sterileGreenhouseRoute,
@@ -61,7 +62,7 @@ test("整合：全程 AP 只經由模組扣除，每天 5 AP、第 15 天 0 AP�
     }
   }
   const dayOne = played(dawnGateRoute).log[0].end;
-  assert.throws(() => runV2Step(dayOne, act("coPlan", "A"), base), /AP 不足/);
+  assert.throws(() => runV2Step(dayOne, act("coPlan", "A"), "extra"), /AP 不足/);
   assert.throws(() => advanceV2Day({ ...dayOne, ap: 1 }, base.schedule), /尚有 AP/);
 
   // 執行器與路線只呼叫公開模組函式，不匯入數值或 AP 的底層更新函式，也不展開改寫遊戲狀態。
@@ -259,6 +260,8 @@ test("整合：報告提交後狀態鎖定，任何後續操作都被拒絕，�
   ];
   for (const [name, attempt] of attempts) assert.throws(attempt, name);
   assert.equal(submitV2FinalReport(state, base.schedule, { ...base.report, goodEndingMaxM: 0 }), state);
+  assert.equal(applyV2Command(state, { commandId: "report-again", type: "submitReport" }), state);
+  assert.throws(() => applyV2Command(state, { commandId: "late", type: "action", request: { id: "coPlan", patientId: "A" } }), /報告已提交/);
   assert.deepEqual(state, snapshot);
   assert.equal(report.ending, "06_dawn_gate");
 
@@ -267,13 +270,13 @@ test("整合：報告提交後狀態鎖定，任何後續操作都被拒絕，�
   assert.equal(unsettled.nightSettled, false);
   for (const attempt of [
     () => recordV2Visit(unsettled, "A"),
-    () => recordV2FreeDialogue(unsettled, "A", base.schedule),
+    () => recordV2FreeDialogue(unsettled, "A", with_({ schedule: { day21Night: "skip" } }).schedule),
     () => executeV2Action(unsettled, { id: "coPlan", patientId: "A" }, { policy: base.post }),
     () => executeV2FinalDayAction(unsettled, { id: "farewell", patientId: "B" }, base.finalDay)
   ]) assert.throws(attempt, /報告已提交/);
 });
 
-// 第三階段整合審查：以下測試重現「目前行為」，作為待決事項的可重現證據。團隊核定後須依決議改寫。
+// 整合審查：「回歸」測試守住已修正的架構問題；「待決現況」測試重現尚待團隊核定的目前行為，核定後須依決議改寫。
 
 const quick = with_({ schedule: { advanceWithRemainingAP: "allow" } });
 function skipTo(state: V2GameState, day: number, candidates = quick): V2GameState {
@@ -292,30 +295,107 @@ test("待決現況：M 沒有全局上下限，疏散後可為負值，日常轉
   assert.equal(state.M, 110);
 });
 
-test("待決現況：候選設定由每次呼叫傳入，同一局可在不同天切換口徑", () => {
-  const dayOne = executeV2Action(createInitialV2GameState(), { id: "coPlan", patientId: "A" });
-  const dayTwo = advanceV2Day(dayOne, quick.schedule);
-  assert.throws(() => advanceV2Day(executeV2Action(dayTwo, { id: "coPlan", patientId: "A" }), base.schedule), /尚有 AP/);
+test("回歸：整局候選設定在建立遊戲時固定，遊玩途中不得切換", () => {
+  assert.throws(() => createV2Game({ ...base, schedule: undefined } as unknown as V2Candidates), /日程候選設定/);
+  assert.throws(() => createV2Game({ ...base, extra: {} } as unknown as V2Candidates), /未知的候選設定/);
+  const game = createV2Game(base);
+  assert.deepEqual(game.candidates, base);
+  assert.notEqual(game.candidates, base, "保存的是複本");
+  assert.throws(() => { (game.candidates!.schedule as { day15Night: string }).day15Night = "skip"; }, TypeError);
+  assert.throws(() => applyV2Command(createInitialV2GameState(), { commandId: "x", type: "advanceDay" }), /createV2Game/);
 
-  const free = executeV2EarlyEvent(dayTwo, { id: "day2", choice: "coPlan" }, { ...base.early, treatmentInvestigationCost: 0 });
-  const paid = executeV2EarlyEvent(advanceV2Day(free, quick.schedule), { id: "day3", choice: "promise" }, base.early);
-  assert.equal(free.ap, 5);
-  assert.equal(paid.ap, 4);
-  // 只有危機入場時的設定與第 3 天的失約模式會被保存，其餘口徑不隨進度保存。
-  assert.equal(paid.earlyEvents.promiseMode, "stackWithNeglect");
+  // 呼叫端改傳不同口徑時，各模組一律拒絕，狀態不變。
+  const dayOne = executeV2Action(game, { id: "coPlan", patientId: "A" });
+  assert.throws(() => advanceV2Day(dayOne, quick.schedule), /不得切換/);
+  assert.throws(() => recordV2FreeDialogue(dayOne, "A", { ...base.schedule, freeDialogueCountsAsVisit: true }), /不得切換/);
+  assert.throws(() => executeV2EarlyEvent(dayOne, { id: "day1", choice: "acceptRules" }, { ...base.early, treatmentInvestigationCost: 0 }), /不得切換/);
+  assert.throws(() => executeV2Action(dayOne, { id: "coPlan", patientId: "B" }, { policy: { ...base.post, professionalTreatmentDailyLimit: null } }), /不得切換/);
+
+  const { log } = played(dawnGateRoute);
+  const day14 = log[13].end;
+  assert.throws(() => executeV2MidEvent(day14, { id: "makeupCore", core: "K1" }, { ...base.mid, coreMakeupLimit: "globalOnce" }), /不得切換/);
+  const day15 = advanceV2Day(day14, base.schedule);
+  assert.throws(() => beginV2Crisis(day15, { ...base.crisis, injuryTiming: "beforeMother" }, base.schedule), /不得切換/);
+  assert.throws(() => beginV2Crisis(day15, base.crisis, { ...base.schedule, day15Night: "skip" }), /不得切換/);
+  assert.throws(() => executeV2PostCrisisEvent(log[15].start, { id: "day16", choice: "repairEquipment" }, { ...base.post, treatmentInvestigationCost: 0 }), /不得切換/);
+  assert.throws(() => executeV2FinalDayAction(log[20].start, { id: "organizeEvidence" }, { ...base.finalDay, organizeEvidenceCost: 0 }), /不得切換/);
+  assert.throws(() => submitV2FinalReport(log[20].end, base.schedule, { ...base.report, goodEndingMaxM: 59 }), /不得切換/);
+
+  // 整條路線的每一天都保留同一份候選設定。
+  const stored = log[0].start.candidates;
+  assert.deepEqual(stored, base);
+  for (const { start, end } of log) {
+    assert.equal(start.candidates, stored);
+    assert.equal(end.candidates, stored);
+  }
 });
 
-test("待決現況：危機完成旗標與危機紀錄不一致時，日程仍允許進入第 16 天，直到事件或報告才拒絕", () => {
-  const inCrisis = played(dawnGateRoute).log[14].start;
-  const forged: V2GameState = { ...inCrisis, crisis: undefined, crisisStage: "complete", day15CrisisCompleted: true };
-  const lenient = with_({ schedule: { day15Night: "skip", advanceWithRemainingAP: "allow" } });
-  const day16 = advanceV2Day(forged, lenient.schedule);
-  assert.equal(day16.day, 16);
-  const treated = executeV2Action(day16, { id: "coPlan", patientId: "A" }, { policy: base.post });
-  assert.equal(treated.ap, 4);
-  assert.throws(() => executeV2PostCrisisEvent(treated, { id: "day16", choice: "repairEquipment" }, base.post), /危機完成後/);
-  const day21 = skipTo(treated, 21, lenient);
-  assert.throws(() => submitV2FinalReport(day21, base.schedule, base.report), /完整的危機結算紀錄/);
+test("回歸：危機完成狀態集中驗證，缺少救援、母株方案或紀錄不一致時不能進入第 16 天", () => {
+  const { log } = played(dawnGateRoute);
+  const day15 = log[14].end;
+  const crisis = day15.crisis!;
+  assert.equal(advanceV2Day(day15, base.schedule).day, 16);
+  const forged: Array<[string, V2GameState, RegExp]> = [
+    ["缺少危機紀錄", { ...day15, crisis: undefined }, /危機尚未完成/],
+    ["只有完成旗標", { ...log[14].start, crisisStage: "complete", day15CrisisCompleted: true }, /危機紀錄不完整/],
+    ["缺少救援", { ...day15, crisis: { ...crisis, rescues: { A: crisis.rescues.A, B: crisis.rescues.B } } }, /危機紀錄不完整/],
+    ["缺少母株方案", { ...day15, crisis: { ...crisis, motherPlan: undefined } }, /危機紀錄不完整/],
+    ["缺少結算結果", { ...day15, crisis: { ...crisis, outcome: undefined } }, /危機紀錄不完整/],
+    ["未知母株方案", { ...day15, crisis: { ...crisis, motherPlan: "ignore" as never } }, /危機紀錄不完整/],
+    ["無效救援選項", { ...day15, crisis: { ...crisis, rescues: { ...crisis.rescues, C: "ignore" } } }, /救援紀錄無效/],
+    ["路線與方案不符", { ...day15, crisis: { ...crisis, routes: { ...crisis.routes, support: true } } }, /路線紀錄與母株方案不一致/],
+    ["傷害紀錄不符", { ...day15, crisis: { ...crisis, outcome: { ...crisis.outcome!, irreversibleInjuries: { A: true, B: false, C: false } } } }, /傷害紀錄/]
+  ];
+  for (const [name, state, message] of forged) {
+    const before = structuredClone(state);
+    assert.throws(() => advanceV2Day(state, base.schedule), message, name);
+    assert.deepEqual(state, before, name);
+  }
+
+  // 第 15 天夜間略過時沒有夜間結算可攔截，仍由換日本身的集中驗證拒絕。
+  const skipped = with_({ schedule: { day15Night: "skip" } });
+  const skipDay15 = playV2Route(dawnGateRoute, skipped).log[14].end;
+  assert.throws(() => advanceV2Day({ ...skipDay15, crisis: { ...skipDay15.crisis!, motherPlan: undefined } }, skipped.schedule), /危機紀錄不完整/);
+  assert.throws(() => advanceV2Day({ ...skipDay15, crisis: { ...skipDay15.crisis!, rescues: {} } }, skipped.schedule), /危機紀錄不完整/);
+
+  // 已在第 16 天的狀態若缺少母株方案，通用行動、夜間結算、事件、換日與報告都會拒絕。
+  const day16 = log[15].start;
+  const broken = { ...day16, crisis: { ...day16.crisis!, motherPlan: undefined } };
+  assert.throws(() => executeV2Action(broken, { id: "coPlan", patientId: "A" }, { policy: base.post }), /危機紀錄不完整/);
+  assert.throws(() => settleV2Night(broken, base.schedule), /危機紀錄不完整/);
+  assert.throws(() => executeV2PostCrisisEvent(broken, { id: "day16", choice: "repairEquipment" }, base.post), /危機紀錄不完整/);
+  assert.throws(() => submitV2FinalReport({ ...log[20].end, crisis: { ...log[20].end.crisis!, motherPlan: undefined } }, base.schedule, base.report), /完整的危機結算紀錄/);
+});
+
+test("回歸：人格計分、行動效果與指令紀錄原子提交，重送不重複計分，合法的重複通用行動照常執行", () => {
+  const scoring = { choiceId: "co-plan", weight: "ordinary", scores: { I: 1 } } as const;
+  const coPlanA = { type: "action", request: { id: "coPlan", patientId: "A" }, personality: scoring } as const;
+  const game = createV2Game(base);
+
+  const first = applyV2Command(game, { ...coPlanA, commandId: "c1" });
+  assert.equal(first.ap, 4);
+  assert.equal(first.personality.scores.I, 1);
+  assert.deepEqual(first.commandIds, ["c1"]);
+  assert.equal(applyV2Command(first, { ...coPlanA, commandId: "c1" }), first, "重送同一指令不再扣 AP 或計分");
+
+  // 不同識別碼的相同通用行動是合法的重複操作。
+  const second = applyV2Command(first, { ...coPlanA, commandId: "c2" });
+  assert.equal(second.ap, 3);
+  assert.equal(second.personality.scores.I, 2);
+  assert.equal(second.patients.A.H, game.patients.A.H + 14);
+  assert.deepEqual(second.personality.history.map(entry => entry.commandId), ["c1", "c2"]);
+
+  // 行動失敗時不計分；計分失敗時行動效果也不套用。
+  const before = structuredClone(second);
+  assert.throws(() => applyV2Command(second, { commandId: "c3", type: "action", request: { id: "professionalTreatment", patientId: "A" }, personality: scoring }), /病歷/);
+  assert.throws(() => applyV2Command(second, { ...coPlanA, commandId: "c4", personality: { ...scoring, scores: { E: 1, I: 1 } } }), /同軸/);
+  assert.deepEqual(second, before);
+  assert.throws(() => applyV2Command(second, { commandId: "c5", type: "advanceDay", personality: scoring } as never), /不能附帶人格計分/);
+
+  // 直接呼叫底層計分時，同一指令識別碼也只能計分一次。
+  const event = executeV2EarlyEvent(createInitialV2GameState(), { id: "day1", choice: "acceptRules" }, base.early);
+  const once = recordV2PersonalityChoice(event, { ...scoring, commandId: "e1" });
+  assert.throws(() => recordV2PersonalityChoice(once, { ...scoring, commandId: "e1" }), /不能重複計分/);
 });
 
 test("待決現況：專業治療每日上限只在危機後生效，危機前同病患可重複治療", () => {
@@ -329,16 +409,6 @@ test("待決現況：專業治療每日上限只在危機後生效，危機前�
   const day16 = played(dawnGateRoute).log[15].start;
   const once = executeV2Action(day16, { id: "professionalTreatment", patientId: "A" }, { policy: base.post });
   assert.throws(() => executeV2Action(once, { id: "professionalTreatment", patientId: "A" }, { policy: base.post }), /當日上限/);
-});
-
-test("待決現況：人格計分與選項效果分開提交，同一選項重送會重複計分", () => {
-  const choice = { choiceId: "day1-accept-rules", weight: "ordinary", scores: { I: 1 } } as const;
-  const event = executeV2EarlyEvent(createInitialV2GameState(), { id: "day1", choice: "acceptRules" }, base.early);
-  const twice = recordV2PersonalityChoice(recordV2PersonalityChoice(event, choice), choice);
-  assert.equal(twice.personality.scores.I, 2);
-  assert.equal(twice.personality.history.length, 2);
-  // 執行器以 runV2Step 在同一步驟內完成兩者，任一失敗都不回傳新狀態。
-  assert.throws(() => runV2Step(event, { do: "early", req: { id: "day1", choice: "acceptRules" }, persona: choice }, base), /已選擇/);
 });
 
 test("待決現況：第 5 天追問未達信任門檻後，第 10 天主事件永久封鎖，只能以補做取得 K3", () => {

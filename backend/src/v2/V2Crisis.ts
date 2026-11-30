@@ -1,5 +1,5 @@
 import type { PatientId } from "../game/GameState.js";
-import { applyV2NumericEffect, type V2CoreId, type V2GameState, type V2PatientDelta } from "./V2GameState.js";
+import { applyV2NumericEffect, requireV2Candidate, type V2CoreId, type V2GameState, type V2PatientDelta } from "./V2GameState.js";
 import type { V2SchedulePolicy } from "./V2Schedule.js";
 
 const patients = ["A", "B", "C"] as const;
@@ -53,7 +53,7 @@ export interface V2CrisisProgress {
   readonly routes: Readonly<{ support: boolean; vessel: boolean; evacuate: boolean; publish: boolean }>;
 }
 
-function validatePolicy(policy: V2CrisisPolicy): void {
+export function validateV2CrisisPolicy(policy: V2CrisisPolicy): void {
   if (!policy || !["beforeMother", "afterMother"].includes(policy.injuryTiming)
     || typeof policy.evacuationRequiresBackup !== "boolean"
     || !["combined", "stepwise"].includes(policy.entryClamping)
@@ -78,7 +78,11 @@ export function beginV2Crisis(
     throw new Error("只能在第 15 天首次進入危機");
   }
   if (state.ap !== 0 || !state.personality.locked) throw new Error("進入危機需 0 AP 且人格已鎖定");
-  validatePolicy(policy);
+  validateV2CrisisPolicy(policy);
+  requireV2Candidate(state, "crisis", policy);
+  if (state.candidates && schedule.day15Night !== state.candidates.schedule.day15Night) {
+    throw new Error("候選設定與本局建立時不一致，遊玩途中不得切換");
+  }
   const nightTiming = schedule.day15Night;
   if (!["skip", "beforeCrisis", "afterCrisis"].includes(nightTiming)) {
     throw new Error("須明確提供第 15 天夜間結算候選時機");
@@ -117,6 +121,38 @@ function requireStage(state: V2GameState, stage: "rescue" | "motherPlant"): V2Cr
 
 export function allV2RescuesComplete(crisis: V2CrisisProgress): boolean {
   return patients.every(id => Object.hasOwn(crisis.rescues, id));
+}
+
+export type V2ResolvedCrisis = V2CrisisProgress & Required<Pick<V2CrisisProgress, "motherPlan" | "outcome">>;
+
+const motherPlans: readonly V2MotherPlantPlan[] = ["support", "shutdown", "vessel", "evacuate"];
+
+/**
+ * 集中驗證第 15 天危機已完整結算：完成旗標、階段、三人救援、母株方案、結算結果與路線旗標必須一致。
+ * 進入第 16 天及之後的所有危機後流程都依此判斷，不只看完成旗標。
+ */
+export function requireV2CrisisResolved(state: V2GameState): V2ResolvedCrisis {
+  const crisis = state.crisis;
+  if (!state.day15CrisisCompleted || state.crisisStage !== "complete" || !crisis) {
+    throw new Error("第 15 天危機尚未完成，須在危機完成後才能繼續");
+  }
+  const { motherPlan, outcome, routes, rescues } = crisis;
+  if (!motherPlan || !motherPlans.includes(motherPlan) || !outcome || !allV2RescuesComplete(crisis)) {
+    throw new Error("危機紀錄不完整：缺少三人救援、母株方案或結算結果");
+  }
+  for (const id of patients) {
+    const options: Readonly<Record<string, RescueOption>> = rescueOptions[id];
+    const choice = rescues[id];
+    if (typeof choice !== "string" || !Object.hasOwn(options, choice)) throw new Error(`危機救援紀錄無效：${id}`);
+    if (outcome.irreversibleInjuries[id] && !state.irreversibleInjuries[id]) {
+      throw new Error(`危機傷害紀錄與目前狀態不一致：${id}`);
+    }
+  }
+  if (!routes || routes.support !== (motherPlan === "support") || routes.vessel !== (motherPlan === "vessel")
+    || routes.evacuate !== (motherPlan === "evacuate") || routes.publish !== (motherPlan === "evacuate")) {
+    throw new Error("危機路線紀錄與母株方案不一致");
+  }
+  return { ...crisis, motherPlan, outcome };
 }
 
 export function rescueV2Patient(state: V2GameState, request: V2RescueRequest): V2GameState {

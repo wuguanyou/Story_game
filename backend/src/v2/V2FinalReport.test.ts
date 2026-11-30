@@ -175,7 +175,8 @@ test("危機已完成仍可未控制，依 Day 15 快照而非最終 R 或流程
   assert.equal(report(low).ending, "fallback_ordinary");
   const risky = { ...low, crisis: { ...base.crisis, outcome: { ...outcome, R: { ...outcome.R, A: 80 } } } };
   assert.equal(report(risky, { ...policy, uncontrolledCrisis: "residualRisk" }).ending, "04_withered_all");
-  const injured = { ...low, crisis: { ...base.crisis, outcome: {
+  // 永久傷害不會消失，危機結算標記的傷害也必須保留在目前狀態。
+  const injured = { ...low, irreversibleInjuries: { A: true, B: false, C: false }, crisis: { ...base.crisis, outcome: {
     ...outcome, irreversibleInjuries: { A: true, B: false, C: false }
   } } };
   assert.equal(report(injured, { ...policy, uncontrolledCrisis: "residualRisk" }).ending, "fallback_ordinary");

@@ -1,7 +1,8 @@
 import type { PatientId } from "../game/GameState.js";
 import { V2_ACTIONS } from "./V2Actions.js";
 import { recordV2Care, requireV2CareActor, requireV2ProfessionalTreatment, validateV2CarePolicy, type V2CarePolicy } from "./V2Care.js";
-import { applyV2NumericEffect, spendV2AP, type V2GameState, type V2PatientDelta } from "./V2GameState.js";
+import { requireV2CrisisResolved } from "./V2Crisis.js";
+import { applyV2NumericEffect, requireV2Candidate, spendV2AP, type V2GameState, type V2PatientDelta } from "./V2GameState.js";
 import { recordV2Visit } from "./V2Schedule.js";
 
 interface EventChoice {
@@ -55,7 +56,7 @@ export interface V2PostCrisisPolicy extends V2CarePolicy {
   readonly day18WarningReduction: number | null;
 }
 
-function validatePolicy(policy: V2PostCrisisPolicy): void {
+export function validateV2PostCrisisPolicy(policy: V2PostCrisisPolicy): void {
   validateV2CarePolicy(policy);
   const reduction = policy.day18WarningReduction;
   if (![0, 1].includes(policy.treatmentInvestigationCost)
@@ -70,11 +71,10 @@ export function executeV2PostCrisisEvent(
   state: V2GameState, request: V2PostCrisisRequest, policy: V2PostCrisisPolicy,
   context: { readonly actor?: "protagonist" | "nurse" } = {}
 ): V2GameState {
-  validatePolicy(policy);
-  if (state.day < 16 || state.day > 20 || !state.day15CrisisCompleted ||
-    state.crisisStage !== "complete" || !state.crisis?.motherPlan) {
-    throw new Error("須在危機完成後的第 16～20 天執行");
-  }
+  validateV2PostCrisisPolicy(policy);
+  requireV2Candidate(state, "post", policy);
+  if (state.day < 16 || state.day > 20) throw new Error("須在危機完成後的第 16～20 天執行");
+  requireV2CrisisResolved(state);
   if (state.nightSettled) throw new Error("今日已結算，不能執行事件");
   if (request.id === "makeupL") {
     if (state.day !== 18) throw new Error("補取得 L 僅限第 18 天");
