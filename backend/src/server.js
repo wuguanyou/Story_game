@@ -4,6 +4,8 @@ import express from 'express';
 import { gameRoutes } from './game/GameRoutes.js';
 import { compileStory } from './game/StorySystem.js';
 import { demoStory } from './game/DemoStory.js';
+import { V2_CANDIDATE_PROFILES } from './v2/V2CandidateProfiles.js';
+import { v2GameRoutes } from './v2/V2Routes.js';
 
 const app = express();
 const port = Number(process.env.PORT || 3001);
@@ -17,6 +19,15 @@ const storyFile = process.env.GAME_STORY_FILE;
 const story = storyFile ? loadStory(storyFile)
   : process.env.ENABLE_GAME_DEMO === '1' ? compileStory(demoStory) : undefined;
 app.use('/api/games', gameRoutes(story));
+
+// V2 只在明確選用候選設定檔時啟用。候選設定檔不是已核定的正式規則。
+const v2Profile = process.env.V2_CANDIDATE_PROFILE;
+if (v2Profile && !Object.hasOwn(V2_CANDIDATE_PROFILES, v2Profile)) {
+  throw new Error(`未知的 V2_CANDIDATE_PROFILE：${v2Profile}`);
+}
+app.use('/api/v2/games', v2GameRoutes(v2Profile
+  ? { profile: v2Profile, candidates: V2_CANDIDATE_PROFILES[v2Profile] }
+  : undefined));
 app.use('/api', (_req, res) => res.status(404).json({ error: 'API route not found' }));
 app.use((error, _req, res, _next) => {
   if (error.type === 'entity.parse.failed') return res.status(400).json({ error: 'invalid_json' });

@@ -66,6 +66,7 @@ npm run dev
 按 `Ctrl+C` 結束。開啟網頁後，在首頁選擇「後端測試模式」→「建立新遊戲」即可操作後端進度。
 
 - 不設定 `GAME_STORY_FILE` 時，可改用 `$env:ENABLE_GAME_DEMO = '1'` 載入只有一個測試互動的最小示範。兩者都沒設定時，遊戲端點回傳 `503 story_unconfigured`，本機示範模式仍可使用。
+- V2 API（`/api/v2/games`）預設停用。開發試玩時可設定 `$env:V2_CANDIDATE_PROFILE = 'acceptance'` 啟用驗收用候選設定（未經團隊核定），說明見 [V2 HTTP API](docs/V2_HTTP_API.md)。
 - 清除環境變數：`Remove-Item Env:GAME_STORY_FILE`。後端也會讀取 `backend/.env`（參考 `backend/.env.example`，不要提交 `.env`）。
 - 只啟動後端：`npm start`。
 
@@ -316,6 +317,7 @@ Story_game/
 | --- | --- |
 | [協作說明](docs/COLLABORATION.md) | 分支與 PR 流程、各組修改位置 |
 | [後端 API 說明](docs/BACKEND_GAME_API.md) | API、劇情 JSON 載入與遊戲規則細節 |
+| [V2 HTTP API](docs/V2_HTTP_API.md) | 2.0 API 契約、啟用方式與前端串接流程 |
 | [劇情編寫指南](docs/STORY_GUIDE.md) | 劇情格式、驗證與交付方式 |
 | [決策紀錄](docs/DECISIONS.md) | 已確認規則、暫定行為與待決事項 |
 | [開發日誌](docs/DEVLOG.md) | 里程碑紀錄 |
