@@ -40,3 +40,8 @@
 3. 正式資料、素材與畫面到齊後，依 #36 驗收危機前後、各結局、例外及團隊採用的續玩情境。結果記入[開發紀錄](DEVLOG.md)。
 
 候選規則的待決案例集中在 [V2 規則決策與驗收案例](V2_RULES_DECISION_CASES.md)。核定結果記入 [DECISIONS](DECISIONS.md)，再回填各 Issue 的正式驗收依據。
+
+## 既有 PR 與發布條件
+
+- [PR #8](https://github.com/wuguanyou/Story_game/pull/8) 仍為 Draft，與 main 有衝突；保留試用原型的參考價值。主頁已有 PR #42 的溫室風格，是否沿用獨立原型設計及哪些細節由 #7 決定。
+- [PR #43](https://github.com/wuguanyou/Story_game/pull/43) 仍開放，GitHub 判定可合併。它提供 Express 靜態服務與 Render 設定，供團隊評估部署方式；公開前需完成部署驗證、HawkScan、安全性審查和工作階段容量評估。詳細限制見[開發紀錄](DEVLOG.md#2026-11-30v2-候選流程與組員交接)。

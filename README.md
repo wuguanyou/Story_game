@@ -1,8 +1,13 @@
 <div align="center">
 
-# 植心溫室
+# 植心溫室 2.0
 
 **在療養院裡陪伴三位病患，從日常選擇走向不同的故事結局。**
+
+![React 19](https://img.shields.io/badge/React-19-087ea4?logo=react&logoColor=white)
+![Vite 6](https://img.shields.io/badge/Vite-6-646cff?logo=vite&logoColor=white)
+![Express 5](https://img.shields.io/badge/Express-5-334155?logo=express&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178c6?logo=typescript&logoColor=white)
 
 [快速開始](#快速開始) · [開發進度](#開發進度) · [架構](#架構) · [測試結果](#測試結果) · [交接文件](#交接文件)
 
@@ -35,7 +40,7 @@ npm run dev
 
 | 入口 | 操作 |
 | --- | --- |
-| [首頁與本機示範](http://127.0.0.1:5173/) | 拉繩開燈，選「開始遊戲」試走示範分支。 |
+| [正式畫面入口／本機示範](http://127.0.0.1:5173/) | 拉繩開燈，選「開始遊戲」試走示範分支。正式 V2 劇情串接由 #35 追蹤。 |
 | [V1 後端測試](http://127.0.0.1:5173/) | 拉繩開燈，開啟「關於遊戲」中的「後端測試模式」，建立新局。一般日用完 AP 後換日，第 15 天選擇「標記第 15 天測試事件完成」。 |
 | [V2 開發測試台](http://127.0.0.1:5173/v2-dev.html) | 建立新局。第 1 天可先送出 `earlyEvent` 的 `prologue`／`keepTape`，接著送 `day1`／`acceptRules`。試跑路線見[前端串接交接](docs/V2_FRONTEND_INTEGRATION.md)。 |
 | [API 健康檢查](http://127.0.0.1:3001/api/health) | 確認後端已啟動。 |
@@ -43,6 +48,18 @@ npm run dev
 以上為本機網址。前端埠以 Vite 終端顯示為準，按 `Ctrl+C` 停止服務。V2 候選設定預設停用。可用 `Remove-Item Env:V2_CANDIDATE_PROFILE, Env:GAME_STORY_FILE` 清除以上設定。只需開前端看本機示範時，執行 `npm run dev --workspace frontend`。
 
 ## 架構
+
+```mermaid
+flowchart LR
+    Main["主頁與溫室畫面"] --> Demo["本機示範與 localStorage"]
+    Main --> V1Screen["V1 後端測試模式"]
+    V1Screen --> V1Client["V1 client"]
+    Dev["V2 開發測試台"] --> V2Client["V2 client"]
+    V1Client -->|"Vite 代理 /api/games"| V1["V1 引擎與記憶體會話"]
+    V2Client -->|"Vite 代理 /api/v2/games"| V2["V2 引擎與記憶體會話"]
+    Fixture["V1 劇情 JSON"] --> V1
+    Profile["V2 候選設定與內建事件"] --> V2
+```
 
 | 層級 | 位置與責任 |
 | --- | --- |
@@ -75,6 +92,8 @@ npm run story:validate --workspace backend -- ./stories/depth.example.json
 ```
 
 ## 交接文件
+
+提案分工的對接窗口為前端黃東友、林乙岑，後端張恩睿、吳冠佑，文本吳冠佑、林乙岑，美術林乙岑。文本細節、評分與角色分工見[原訂分工](docs/TEAM_PLAN.md)，現任負責人與里程碑由 [#37](https://github.com/wuguanyou/Story_game/issues/37) 確認。
 
 | 組員需要查找 | 文件 |
 | --- | --- |
