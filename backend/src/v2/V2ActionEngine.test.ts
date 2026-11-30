@@ -4,7 +4,6 @@ import { executeV2Action } from "./V2ActionEngine.js";
 import { applyV2NumericEffect, createInitialV2GameState, spendV2AP } from "./V2GameState.js";
 
 type Request = Parameters<typeof executeV2Action>[1];
-type Context = Parameters<typeof executeV2Action>[2];
 
 const cases: readonly [Request, readonly [number, number, number, number], number, number][] = [
   [{ id: "rationalAnalysis", patientId: "B" }, [25, 28, 25, 10], 20, 0],
@@ -20,9 +19,10 @@ const cases: readonly [Request, readonly [number, number, number, number], numbe
 
 for (const [request, [H, T, R, D], M, W] of cases) {
   test(`V2 通用行動 ${request.id} 扣除 1 AP 並套用指定效果`, () => {
-    const base = createInitialV2GameState();
+    const initial = createInitialV2GameState();
+    const base = { ...initial, earlyEvents: { ...initial.earlyEvents, hasRecords: true, hasTransferDevice: true } };
     const state = applyV2NumericEffect(base, { patient: { id: "B", delta: { D: 10 } } });
-    const updated = executeV2Action(state, request, { hasRecords: true, hasTransferDevice: true });
+    const updated = executeV2Action(state, request);
     assert.deepEqual(updated, {
       ...state, ap: 4, visitedToday: ["B"], M, W, patients: { ...state.patients, B: { H, T, R, D } }
     });
@@ -33,7 +33,8 @@ for (const [request, [H, T, R, D], M, W] of cases) {
 test("V2 專業治療檢查病歷及當前信任，T=25 可執行", () => {
   const base = createInitialV2GameState();
   const state = applyV2NumericEffect(base, { patient: { id: "B", delta: { T: -5 } } });
-  assert.equal(executeV2Action(state, { id: "professionalTreatment", patientId: "B" }, { hasRecords: true })
+  const unlocked = { ...state, earlyEvents: { ...state.earlyEvents, hasRecords: true } };
+  assert.equal(executeV2Action(unlocked, { id: "professionalTreatment", patientId: "B" })
     .patients.B.T, 28);
 });
 
@@ -48,18 +49,18 @@ test("V2 拒絕 AP 不足、前置缺失與非法請求，所有狀態在失敗�
   const state = createInitialV2GameState();
   const exhausted = spendV2AP(state, 5);
   const lowTrust = applyV2NumericEffect(state, { patient: { id: "B", delta: { T: -6 } } });
-  const invalidCases: readonly [typeof state, Request, Context, RegExp][] = [
-    [exhausted, { id: "coPlan", patientId: "A" }, {}, /AP 不足/],
-    [state, { id: "professionalTreatment", patientId: "B" }, {}, /需要病歷/],
-    [lowTrust, { id: "professionalTreatment", patientId: "B" }, { hasRecords: true }, /T≥25/],
-    [state, { id: "transferTherapy", patientId: "A" }, {}, /需要已解鎖設備/],
-    [state, { id: "forcedPruning", patientId: "A" } as Request, {}, /提供違規判定/],
-    [state, { id: "toString", patientId: "A" } as unknown as Request, {}, /未知的 V2 行動/],
-    [state, { id: "coPlan", patientId: "Z" } as unknown as Request, {}, /未知的病患/]
+  const invalidCases: readonly [typeof state, Request, RegExp][] = [
+    [exhausted, { id: "coPlan", patientId: "A" }, /AP 不足/],
+    [state, { id: "professionalTreatment", patientId: "B" }, /需要病歷/],
+    [{ ...lowTrust, earlyEvents: { ...lowTrust.earlyEvents, hasRecords: true } }, { id: "professionalTreatment", patientId: "B" }, /T≥25/],
+    [state, { id: "transferTherapy", patientId: "A" }, /需要已解鎖設備/],
+    [state, { id: "forcedPruning", patientId: "A" } as Request, /提供違規判定/],
+    [state, { id: "toString", patientId: "A" } as unknown as Request, /未知的 V2 行動/],
+    [state, { id: "coPlan", patientId: "Z" } as unknown as Request, /未知的病患/]
   ];
-  for (const [input, request, context, message] of invalidCases) {
+  for (const [input, request, message] of invalidCases) {
     const before = structuredClone(input);
-    assert.throws(() => executeV2Action(input, request, context), message);
+    assert.throws(() => executeV2Action(input, request), message);
     assert.deepEqual(input, before);
   }
 });

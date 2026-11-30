@@ -10,6 +10,27 @@ export interface V2PatientStats {
   readonly D: number;
 }
 
+export type V2EarlyEventId = "prologue" | "day1" | "day2" | "day3" | "day4" | "day5" | "day6" | "day7" | "backupE1";
+
+export interface V2EarlyEventState {
+  readonly choices: Readonly<Partial<Record<V2EarlyEventId, string>>>;
+  readonly hasRecords: boolean;
+  readonly hasTransferDevice: boolean;
+  readonly externalBackupBooked: boolean;
+  readonly earlyArchiveRestriction: boolean;
+  readonly tapeExposed: boolean;
+  readonly westWingInquiry: boolean;
+  readonly nightWarningHeard: boolean;
+  readonly day2RespectfulChoice?: boolean;
+  readonly day2NightOutcome?: "askedForHelp" | "nurseIntervened";
+  readonly promiseMode?: "stackWithNeglect" | "replaceNeglect";
+  readonly promiseOutcome?: "kept" | "missed";
+  readonly sisterDisclosed: boolean;
+  readonly needsTrustFollowup: boolean;
+  readonly practicedIndependence: boolean;
+  readonly tapeExplanationHeard: boolean;
+}
+
 export interface V2GameState {
   readonly day: number;
   readonly ap: number;
@@ -19,6 +40,7 @@ export interface V2GameState {
   readonly patients: Readonly<Record<PatientId, V2PatientStats>>;
   readonly M: number;
   readonly W: number;
+  readonly earlyEvents: V2EarlyEventState;
   readonly evidence: Readonly<Record<V2EvidenceId, boolean>>;
   readonly cores: Readonly<Record<V2CoreId, boolean>>;
 }
@@ -49,6 +71,20 @@ export function createInitialV2GameState(): V2GameState {
     },
     M: 20,
     W: 0,
+    earlyEvents: {
+      choices: {},
+      hasRecords: false,
+      hasTransferDevice: false,
+      externalBackupBooked: false,
+      earlyArchiveRestriction: false,
+      tapeExposed: false,
+      westWingInquiry: false,
+      nightWarningHeard: false,
+      sisterDisclosed: false,
+      needsTrustFollowup: false,
+      practicedIndependence: false,
+      tapeExplanationHeard: false
+    },
     evidence: { E1: false, E2: false, E3: false, E4: false, E5: false },
     cores: { K1: false, K2: false, K3: false }
   };
