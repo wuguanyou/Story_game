@@ -91,6 +91,24 @@ function toCommands(step: V2Step, commandId: string): V2Command[] {
   }
 }
 
+/**
+ * 轉成 HTTP API 的前端指令格式（docs/V2_HTTP_API.md）。只保留玩家選擇；路線中的 actor 與人格映射由後端決定，
+ * 第 15 天的入場與第 21 天的提交由呼叫端另外送出。
+ */
+export function toV2ClientCommands(step: V2Step): Array<{ readonly type: string } & Record<string, string>> {
+  switch (step.do) {
+    case "act": return [{ type: "action", id: step.id, patientId: step.p }];
+    case "early": return [{ type: "earlyEvent", ...step.req } as never];
+    case "mid": return [{ type: "midEvent", ...step.req } as never];
+    case "post": return [{ type: "postCrisisEvent", ...step.req } as never];
+    case "final": return [{ type: "finalDayAction", ...step.action } as never];
+    case "dialogue": return [{ type: "freeDialogue", patientId: step.p }];
+    case "rescue": return [{ type: "rescue", patientId: step.req.patientId, choice: step.req.choice }];
+    case "skill": return [{ type: "personalitySkill", ...(step.target ? { target: step.target } : {}) }];
+    case "mother": return [{ type: "finishRescues" }, { type: "resolveMotherPlant", plan: step.plan }];
+  }
+}
+
 /** 執行單一步驟。行動效果、人格計分與指令紀錄由 applyV2Command 原子提交，任一失敗都不回傳新狀態。 */
 export function runV2Step(state: V2GameState, step: V2Step, commandId: string): V2GameState {
   return toCommands(step, commandId).reduce(applyV2Command, state);
