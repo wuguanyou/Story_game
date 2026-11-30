@@ -50,8 +50,12 @@ export function settleV2Night(state: V2GameState, policy: V2SchedulePolicy): V2G
   validatePolicy(policy);
   if (state.nightSettled) throw new Error("今日夜間已結算");
   if (state.day === 15) {
+    if (state.crisis && state.crisis.nightTiming !== policy.day15Night) {
+      throw new Error("不得更改進入危機時的夜間設定");
+    }
     if (policy.day15Night === "skip") throw new Error("日程設定略過第 15 天夜間結算");
-    if ((policy.day15Night === "afterCrisis") !== state.day15CrisisCompleted) {
+    if ((policy.day15Night === "afterCrisis" && (!state.day15CrisisCompleted || state.crisisStage !== "complete"))
+      || (policy.day15Night === "beforeCrisis" && (state.crisisStage !== "inactive" || state.day15CrisisCompleted))) {
       throw new Error("目前不是所選的第 15 天夜間結算時機");
     }
   } else if (state.day === 21) {
@@ -91,9 +95,14 @@ export function settleV2Night(state: V2GameState, policy: V2SchedulePolicy): V2G
 export function advanceV2Day(state: V2GameState, policy: V2SchedulePolicy): V2GameState {
   validatePolicy(policy);
   if (state.day >= 21) throw new Error("第 21 天是最後一天");
-  if (state.day === 15 && !state.day15CrisisCompleted) throw new Error("第 15 天危機尚未完成");
+  if (state.day === 15 && (!state.day15CrisisCompleted || state.crisisStage !== "complete")) {
+    throw new Error("第 15 天危機尚未完成");
+  }
   requireEmptyAP(state, policy);
 
+  if (state.day === 15 && state.crisis && state.crisis.nightTiming !== policy.day15Night) {
+    throw new Error("不得更改進入危機時的夜間設定");
+  }
   if (state.day === 15 && policy.day15Night === "beforeCrisis" && !state.nightSettled) {
     throw new Error("所選日程要求在危機前完成夜間結算");
   }

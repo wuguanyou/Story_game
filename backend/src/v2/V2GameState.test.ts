@@ -8,6 +8,7 @@ test("V2 初始值符合企劃，證據與核心標記均未取得", () => {
     day: 1, ap: 5, M: 20, W: 0,
     visitedToday: [], nightSettled: false, day15CrisisCompleted: false,
     crisisStage: "inactive", personalitySkillUsed: false,
+    irreversibleInjuries: { A: false, B: false, C: false },
     personality: {
       scores: { E: 0, I: 0, S: 0, N: 0, T: 0, F: 0, J: 0, P: 0 },
       history: [], locked: null

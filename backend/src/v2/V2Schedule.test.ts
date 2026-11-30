@@ -97,7 +97,7 @@ test("Day 14→15 歸零 AP，危機期間禁止通用行動，後端危機未�
   assert.deepEqual(day15, before);
 
   // 以伺服器端測試資料模擬未來危機模組的輸出。
-  const day16 = advanceV2Day({ ...day15, day15CrisisCompleted: true }, allowEarly);
+  const day16 = advanceV2Day({ ...day15, day15CrisisCompleted: true, crisisStage: "complete" as const }, allowEarly);
   assert.equal(day16.day, 16);
   assert.equal(day16.ap, 5);
   assert.deepEqual(day16.patients, day15.patients);
@@ -105,14 +105,14 @@ test("Day 14→15 歸零 AP，危機期間禁止通用行動，後端危機未�
 
 test("Day 15 可設定在危機前或後結算，兩者都不重扣", () => {
   const day15 = { ...createInitialV2GameState(), day: 15, ap: 0 };
-  const crisisComplete = { ...day15, day15CrisisCompleted: true };
+  const crisisComplete = { ...day15, day15CrisisCompleted: true, crisisStage: "complete" as const };
   const beforePolicy = { ...allowEarly, day15Night: "beforeCrisis" } as const;
   const afterPolicy = { ...allowEarly, day15Night: "afterCrisis" } as const;
   assert.throws(() => settleV2Night(day15, afterPolicy), /不是所選/);
   assert.throws(() => settleV2Night(crisisComplete, beforePolicy), /不是所選/);
   assert.throws(() => advanceV2Day(crisisComplete, beforePolicy), /危機前完成/);
   const preSettled = settleV2Night(day15, beforePolicy);
-  const preResult = advanceV2Day({ ...preSettled, day15CrisisCompleted: true }, beforePolicy);
+  const preResult = advanceV2Day({ ...preSettled, day15CrisisCompleted: true, crisisStage: "complete" }, beforePolicy);
   const postResult = advanceV2Day(crisisComplete, afterPolicy);
   assert.deepEqual(preResult, postResult);
   assert.equal(postResult.patients.A.R, 33);
