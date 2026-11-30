@@ -12,6 +12,11 @@ test("V2 初始值符合企劃，證據與核心標記均未取得", () => {
       B: { H: 15, T: 30, R: 30, D: 0 },
       C: { H: 10, T: 5, R: 40, D: 0 }
     },
+    earlyEvents: {
+      choices: {}, hasRecords: false, hasTransferDevice: false, externalBackupBooked: false,
+      earlyArchiveRestriction: false, tapeExposed: false, westWingInquiry: false, nightWarningHeard: false,
+      sisterDisclosed: false, needsTrustFollowup: false, practicedIndependence: false, tapeExplanationHeard: false
+    },
     evidence: { E1: false, E2: false, E3: false, E4: false, E5: false },
     cores: { K1: false, K2: false, K3: false }
   });

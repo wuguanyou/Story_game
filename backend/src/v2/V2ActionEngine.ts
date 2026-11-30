@@ -9,15 +9,9 @@ type V2ActionRequest =
   | { readonly id: "forcedPruning"; readonly patientId: PatientId; readonly isViolation: boolean }
   | { readonly id: Exclude<V2ActionId, "forcedPruning">; readonly patientId: PatientId };
 
-interface V2ActionContext {
-  readonly hasRecords?: boolean;
-  readonly hasTransferDevice?: boolean;
-}
-
 export function executeV2Action(
   state: V2GameState,
-  request: V2ActionRequest,
-  context: V2ActionContext = {}
+  request: V2ActionRequest
 ): V2GameState {
   if (state.day === 15) throw new Error("第 15 天不能執行通用行動");
   if (state.nightSettled) throw new Error("今日已結算，不能執行通用行動");
@@ -30,13 +24,13 @@ export function executeV2Action(
 
   const action: V2ActionDefinition = V2_ACTIONS[id];
   const requirements = action.prerequisites;
-  if (requirements?.records && context.hasRecords !== true) {
+  if (requirements?.records && state.earlyEvents.hasRecords !== true) {
     throw new Error("專業治療需要病歷");
   }
   if (requirements?.minTrust !== undefined && state.patients[patientId].T < requirements.minTrust) {
     throw new Error(`專業治療需要 T≥${requirements.minTrust}`);
   }
-  if (requirements?.transferDevice && context.hasTransferDevice !== true) {
+  if (requirements?.transferDevice && state.earlyEvents.hasTransferDevice !== true) {
     throw new Error("轉移療法需要已解鎖設備");
   }
 

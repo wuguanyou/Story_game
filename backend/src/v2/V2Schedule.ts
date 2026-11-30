@@ -58,14 +58,30 @@ export function settleV2Night(state: V2GameState, policy: V2SchedulePolicy): V2G
   }
 
   const resonance = state.M >= 60 ? 5 : 0;
+  const { promiseMode, day2RespectfulChoice } = state.earlyEvents;
+  const resolvePromise = state.day === 4 && promiseMode !== undefined;
+  const missedPromise = resolvePromise && !state.visitedToday.includes("B");
   let updated = state;
   for (const id of ["A", "B", "C"] as const) {
-    const delta = state.visitedToday.includes(id)
+    const replaceNeglect = id === "B" && missedPromise && promiseMode === "replaceNeglect";
+    const delta = state.visitedToday.includes(id) || replaceNeglect
       ? { R: resonance }
       : { H: -4, T: -3, R: 8 + resonance };
     updated = applyV2NumericEffect(updated, { patient: { id, delta } });
   }
-  return { ...updated, nightSettled: true };
+  if (missedPromise) {
+    updated = applyV2NumericEffect(updated, { patient: { id: "B", delta: { T: -10, D: 10 } } });
+  }
+  return {
+    ...updated,
+    nightSettled: true,
+    earlyEvents: {
+      ...updated.earlyEvents,
+      ...(resolvePromise ? { promiseOutcome: missedPromise ? "missed" : "kept" } : {}),
+      ...(state.day === 2 && day2RespectfulChoice !== undefined
+        ? { day2NightOutcome: day2RespectfulChoice ? "askedForHelp" : "nurseIntervened" } : {})
+    }
+  };
 }
 
 // 危機狀態由後端進度提供。此模組沒有將危機標為完成的動作。
