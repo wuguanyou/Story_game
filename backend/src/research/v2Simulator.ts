@@ -105,6 +105,8 @@ export interface V2Assumptions {
   settleNightOnDay21: boolean;
   /** 第 15 天滿月不可逆傷害檢查時點：after_mother（母株方案後）或 before_mother（救援後、母株方案前） */
   crisisInjuryCheckTiming: "after_mother" | "before_mother";
+  /** 第 15 天「公開並疏散」是否必須先於序章或第 14 天預約外援（企 p.20 僅列 E1–E4+L，預設 false） */
+  evacuateRequiresPriorBackup: boolean;
   /** 第 4 天設備路線與專業治療病歷是否互斥（企 p.10 預設 true） */
   day4EquipmentAndRecordsExclusive: boolean;
   /** 核心事件補做次數限制：global_once（全局僅一次，嚴格）或 per_patient_once（每人一次） */
@@ -135,6 +137,7 @@ export const STRICT_BASELINE_ASSUMPTIONS: V2Assumptions = {
   requireFullApSpendOnDay21: false,
   settleNightOnDay21: false,
   crisisInjuryCheckTiming: "after_mother",
+  evacuateRequiresPriorBackup: false,
   day4EquipmentAndRecordsExclusive: true,
   coreMakeupLimitMode: "global_once",
   coreMakeupRequiresAfterMainDay: true,
@@ -689,6 +692,15 @@ function applyDayAction(state: V2State, action: DayAction, assumptions: V2Assump
     case "event_day17":
       if (state.day !== 17) throw new Error("event_day17 僅限第 17 天");
       if (action.choice === "pro_treatment") {
+        const countKey = `${action.patient}:pro_treatment`;
+        const used = state.actionCountToday.get(countKey) ?? 0;
+        const patch = assumptions.balancePatch;
+        if (!assumptions.allowUnlimitedRepeatActions && used >= assumptions.maxSameActionPerPatientPerDay) {
+          throw new Error(`Day 17: ${action.patient} 當日重複執行 pro_treatment 超過上限 ${assumptions.maxSameActionPerPatientPerDay}`);
+        }
+        if (patch.proTreatmentMaxPerPatientPerDay !== null && used >= patch.proTreatmentMaxPerPatientPerDay) {
+          throw new Error(`Day 17: ${action.patient} 專業治療超過當日上限 ${patch.proTreatmentMaxPerPatientPerDay}`);
+        }
         if (!state.hasRecords) throw new Error("Day 17: 個別專業治療需先取得第 4 天病歷");
         if (state.patients[action.patient].T < 25) {
           throw new Error(`Day 17: ${action.patient} 個別專業治療需 T>=25（目前 ${state.patients[action.patient].T}）`);
@@ -702,6 +714,8 @@ function applyDayAction(state: V2State, action: DayAction, assumptions: V2Assump
           markEventVisit(id);
         }
       } else if (action.choice === "pro_treatment") {
+        const countKey = `${action.patient}:pro_treatment`;
+        state.actionCountToday.set(countKey, (state.actionCountToday.get(countKey) ?? 0) + 1);
         markEventVisit(action.patient);
         adjustPatient(state, action.patient, { H: 15, T: 3, R: -10 });
         state.proTreatmentUseCount++;
@@ -861,6 +875,9 @@ function resolveCrisis(
     case "evacuate":
       if (!(state.evidence.E1 && state.evidence.E2 && state.evidence.E3 && state.evidence.E4 && state.L)) {
         throw new Error("Day 15: 公開並疏散需 E1–E4 + L");
+      }
+      if (assumptions.evacuateRequiresPriorBackup && !state.hasBackup) {
+        throw new Error("Day 15: 公開並疏散需先預約外援");
       }
       for (const id of ["A", "B", "C"] as const) adjustPatient(state, id, { R: -25 });
       adjustM(state, -30, assumptions);

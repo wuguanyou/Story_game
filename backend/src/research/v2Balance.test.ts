@@ -231,6 +231,74 @@ test("V2 模擬：四大候選平衡方案（聆聽門檻、專業上限、好�
     }),
     /公開並疏散後已停用轉移療法/
   );
+
+  // 5. 四項候選平衡方案組合套用：正常 06 破曉之門與 01 共生之花皆維持可達（95 AP 滿額）
+  const combinedPatch: V2BalancePatch = {
+    listenMemoryMinTrust: 20,
+    proTreatmentMaxPerPatientPerDay: 1,
+    goodEndingMaxD: 59,
+    goodEndingMaxM: 59,
+    disableTransferAfterEvacuate: true
+  };
+  const combinedDawn = runV2Simulation(
+    buildDawnGatePlan({ fullDailyAp: true, respectListenTrust20: true }),
+    { ...STRICT_BASELINE_ASSUMPTIONS, balancePatch: combinedPatch }
+  );
+  assert.equal(combinedDawn.ending, "06_dawn_gate");
+
+  const combinedSymbiotic = runV2Simulation(
+    buildDawnGatePlan({ fullDailyAp: true, respectListenTrust20: true, motherPlan: "shutdown" }),
+    { ...STRICT_BASELINE_ASSUMPTIONS, balancePatch: combinedPatch }
+  );
+  assert.equal(combinedSymbiotic.ending, "01_symbiotic_flower");
+});
+
+test("V2 模擬：第 17 天專屬專業治療與通用專業治療共用每日上限（防繞過）及撤離外援假設對照", () => {
+  const proCapAssumptions: V2Assumptions = {
+    ...EARLY_ADVANCE_ASSUMPTIONS,
+    balancePatch: { ...NO_BALANCE_PATCH, proTreatmentMaxPerPatientPerDay: 1 }
+  };
+
+  // 先執行第 17 天專屬專業治療，再執行通用專業治療 -> 拒絕
+  const eventThenUniversal = buildDawnGatePlan({ fullDailyAp: false });
+  eventThenUniversal.days[17] = [
+    { kind: "event_day17", choice: "pro_treatment", patient: "A" },
+    { kind: "universal", patient: "A", action: "pro_treatment" }
+  ];
+  assert.throws(() => runV2Simulation(eventThenUniversal, proCapAssumptions), /專業治療超過當日上限/);
+
+  // 先執行通用專業治療，再執行第 17 天專屬專業治療 -> 同樣拒絕
+  const universalThenEvent = buildDawnGatePlan({ fullDailyAp: false });
+  universalThenEvent.days[17] = [
+    { kind: "universal", patient: "A", action: "pro_treatment" },
+    { kind: "event_day17", choice: "pro_treatment", patient: "A" }
+  ];
+  assert.throws(() => runV2Simulation(universalThenEvent, proCapAssumptions), /專業治療超過當日上限/);
+
+  // 撤離是否必須先預約外援（evacuateRequiresPriorBackup: false vs true）
+  const noBackupDawn = buildDawnGatePlan({ fullDailyAp: false });
+  noBackupDawn.days[14] = [
+    { kind: "prep_isolation_day14" },
+    { kind: "universal", patient: "A", action: "co_plan" },
+    { kind: "universal", patient: "B", action: "co_plan" },
+    { kind: "universal", patient: "C", action: "co_plan" }
+  ];
+  assert.equal(
+    runV2Simulation(noBackupDawn, { ...EARLY_ADVANCE_ASSUMPTIONS, evacuateRequiresPriorBackup: false }).ending,
+    "06_dawn_gate"
+  );
+  assert.throws(
+    () => runV2Simulation(noBackupDawn, { ...EARLY_ADVANCE_ASSUMPTIONS, evacuateRequiresPriorBackup: true }),
+    /公開並疏散需先預約外援/
+  );
+  // 有預約外援（第 14 天 book_backup_day14）時，即使 evacuateRequiresPriorBackup=true 仍可達破曉之門
+  assert.equal(
+    runV2Simulation(buildDawnGatePlan({ fullDailyAp: true }), {
+      ...STRICT_BASELINE_ASSUMPTIONS,
+      evacuateRequiresPriorBackup: true
+    }).ending,
+    "06_dawn_gate"
+  );
 });
 
 test("V2 模擬：漏洞驗證——免費對話計入探訪造成 57 次忽略懲罰差距", () => {

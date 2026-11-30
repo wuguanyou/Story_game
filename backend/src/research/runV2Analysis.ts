@@ -62,7 +62,7 @@ const fullApResults = [
 ];
 console.log(JSON.stringify(fullApResults.map(summarize), null, 2));
 
-console.log("\n=== 2. EARLY ADVANCE ALLOWED (requireFullApSpendToAdvanceDay=false, Min Required AP) ===");
+console.log("\n=== 2. EARLY ADVANCE ALLOWED (requireFullApSpendToAdvanceDay=false, Sample Reachable AP) ===");
 const earlyResults = [
   runV2Simulation(buildDawnGatePlan({ fullDailyAp: false }), EARLY_ADVANCE_ASSUMPTIONS),
   runV2Simulation(buildDawnGatePlan({ prologue: "photo_only", fullDailyAp: false, name: "06 破曉之門（序章只帶照片補 E1）" }), EARLY_ADVANCE_ASSUMPTIONS),
