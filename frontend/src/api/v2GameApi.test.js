@@ -6,7 +6,17 @@ const json = (status, body) => new Response(JSON.stringify(body), {
 });
 
 function view(revision, state = {}) {
-  return { id: 'g1', revision, profile: 'acceptance', careMode: 'direct', state: { day: 1, ap: 5 - revision, ...state } };
+  const stats = { H: 20, T: 10, R: 25, D: 0 };
+  return {
+    id: 'g1', revision, profile: 'acceptance', careMode: 'direct',
+    state: {
+      day: 1, ap: 5 - revision, M: 20, W: 0, nightSettled: false, crisisStage: 'inactive',
+      patients: { A: stats, B: stats, C: stats }, visitedToday: [],
+      evidence: { E1: false, E2: false, E3: false, E4: false, E5: false },
+      cores: { K1: false, K2: false, K3: false },
+      ...state,
+    },
+  };
 }
 
 /** 依序回應的假 fetch。項目可為 Response、Error（模擬斷線）或回傳 Promise 的函式。 */
@@ -34,7 +44,7 @@ function session(fetch, options = {}) {
 
 describe('createV2Client', () => {
   it('呼叫三個 V2 端點，指令以 JSON 送出', async () => {
-    const { fetch, calls } = scriptedFetch(json(201, view(0)), json(200, view(0)), json(200, view(1)));
+    const { fetch, calls } = scriptedFetch(json(201, view(0)), json(200, { ...view(0), id: 'a/b' }), json(200, view(1)));
     const client = createV2Client({ fetch });
     await client.createGame();
     await client.getGame('a/b');
@@ -60,6 +70,27 @@ describe('createV2Client', () => {
       init.signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
     }));
     await expect(createV2Client({ fetch: hanging, timeoutMs: 5 }).getGame('g1')).rejects.toMatchObject({ code: 'timeout' });
+  });
+  it('共用同一個逾時期限等待 HTTP 回應和 JSON，即使讀取端未處理 abort', async () => {
+    vi.useFakeTimers();
+    try {
+      let signal;
+      const parse = vi.fn(() => new Promise(() => {}));
+      const { fetch } = scriptedFetch(init => new Promise(resolve => {
+        signal = init.signal;
+        setTimeout(() => resolve({ status: 200, ok: true, json: parse }), 7);
+      }));
+      const pending = expect(createV2Client({ fetch, timeoutMs: 10 }).getGame('g1'))
+        .rejects.toMatchObject({ code: 'timeout' });
+      await vi.advanceTimersByTimeAsync(7);
+      expect(parse).toHaveBeenCalledOnce();
+      expect(signal.aborted).toBe(false);
+      await vi.advanceTimersByTimeAsync(3);
+      await pending;
+      expect(signal.aborted).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
@@ -99,11 +130,74 @@ describe('createV2Session', () => {
     );
     const game = session(fetch, { retries: 2 });
     await game.start();
-    await expect(game.send({ type: 'advanceDay' })).rejects.toMatchObject({ code: 'network_error' });
+    await expect(game.send({ type: 'advanceDay' })).rejects.toMatchObject({ code: 'command_sync_required' });
     expect(calls).toHaveLength(4);
     await expect(game.send({ type: 'action', id: 'professionalTreatment', patientId: 'A' })).rejects.toMatchObject({ code: 'command_rejected' });
     expect(calls).toHaveLength(5);
     expect(game.game.revision).toBe(0);
+  });
+
+
+  it.each([
+    { ...view(0), id: '' },
+    { ...view(0), profile: undefined },
+    { ...view(0), careMode: 'unknown' },
+    view(1),
+    view(0, { patients: {} }),
+    view(0, { ap: '5' }),
+    view(0, { finalReport: { ending: 'example' } }),
+  ])('拒絕建立遊戲時無效的成功回應 %#', async invalidView => {
+    const { fetch, calls } = scriptedFetch(json(201, invalidView));
+    const game = session(fetch);
+    await expect(game.start()).rejects.toMatchObject({ code: 'invalid_response' });
+    expect(game.game).toBeNull();
+    expect(calls).toHaveLength(1);
+  });
+
+  it('讀取回應須屬於指定遊戲，同一局的 revision 不可倒退', async () => {
+    const { fetch } = scriptedFetch(
+      json(200, view(3)), json(200, view(2)), json(200, view(4)),
+      json(200, { ...view(0), id: 'g2' }),
+    );
+    const game = session(fetch);
+    const original = await game.load('g1');
+    await expect(game.refresh()).rejects.toMatchObject({ code: 'invalid_response' });
+    await expect(game.load('g2')).rejects.toMatchObject({ code: 'invalid_response' });
+    expect(game.game).toBe(original);
+    await expect(game.load('g2')).resolves.toMatchObject({ id: 'g2', revision: 0 });
+  });
+
+  it('JSON 損壞或成功回應的遊戲 ID 錯誤時沿用同一指令重試，接受較新版本的重送回應', async () => {
+    const { fetch, calls } = scriptedFetch(
+      json(201, view(0)), new Response('{', { status: 200 }),
+      json(200, { ...view(1), id: 'other' }), json(200, { ...view(3), replayed: true }),
+    );
+    const game = session(fetch);
+    await game.start();
+    await expect(game.send({ type: 'advanceDay' })).resolves.toMatchObject({ revision: 3, replayed: true });
+    expect(calls.slice(1).map(call => call.body)).toEqual(Array(3).fill({
+      revision: 0, commandId: 'id-1', command: { type: 'advanceDay' },
+    }));
+  });
+
+  it('指令版本不符時保留狀態，重試用盡後提示重新讀取', async () => {
+    const { fetch, calls } = scriptedFetch(
+      json(200, view(2)), json(200, view(2)), json(200, view(4)),
+      json(200, { ...view(1), replayed: true }), json(200, view(3)),
+      json(200, { ...view(3), changed: false }),
+    );
+    const game = session(fetch);
+    const original = await game.load('g1');
+    const command = { type: 'advanceDay' };
+    const error = await game.send(command).catch(error => error);
+    expect(error).toMatchObject({ code: 'command_sync_required' });
+    expect(describeV2ApiError(error)).toMatch(/操作可能已完成。請先重新讀取狀態/);
+    expect(calls.slice(1).map(call => call.body)).toEqual(Array(3).fill({
+      revision: 2, commandId: 'id-1', command,
+    }));
+    expect(game.game).toBe(original);
+    await expect(game.refresh()).resolves.toMatchObject({ revision: 3 });
+    await expect(game.send({ type: 'submitReport' })).resolves.toMatchObject({ revision: 3, changed: false });
   });
 
   it('處理中再次送出會立即以 busy 拒絕，不會發出第二個請求', async () => {
