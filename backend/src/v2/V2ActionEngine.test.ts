@@ -24,7 +24,7 @@ for (const [request, [H, T, R, D], M, W] of cases) {
     const state = applyV2NumericEffect(base, { patient: { id: "B", delta: { D: 10 } } });
     const updated = executeV2Action(state, request, { hasRecords: true, hasTransferDevice: true });
     assert.deepEqual(updated, {
-      ...state, ap: 4, M, W, patients: { ...state.patients, B: { H, T, R, D } }
+      ...state, ap: 4, visitedToday: ["B"], M, W, patients: { ...state.patients, B: { H, T, R, D } }
     });
     assert.deepEqual(state, { ...base, patients: { ...base.patients, B: { H: 15, T: 30, R: 30, D: 10 } } });
   });
