@@ -1,0 +1,50 @@
+{
+  "start": "entry",
+  "nodes": [
+    {
+      "id": "entry",
+      "text": "請先在這裡稍候。",
+      "presentation": {
+        "speaker": "值班人員",
+        "scene": "會客室",
+        "avatarAssetId": "sample-attendant",
+        "backgroundAssetId": "sample-lobby"
+      },
+      "choices": [
+        {
+          "id": "wait",
+          "label": "稍候",
+          "next": "quiet",
+          "action": "dialogue",
+          "effect": { "patient": { "id": "A", "trust": 1 } }
+        },
+        {
+          "id": "ask",
+          "label": "詢問",
+          "next": "quiet",
+          "action": "dialogue"
+        },
+        {
+          "id": "restricted",
+          "label": "確認另一項安排",
+          "next": "later",
+          "action": "dialogue",
+          "condition": { "type": "day", "value": 2 }
+        }
+      ]
+    },
+    {
+      "id": "quiet",
+      "text": "走廊安靜下來。",
+      "choices": [
+        { "id": "wait", "label": "返回", "next": "entry", "action": "dialogue" }
+      ]
+    },
+    {
+      "id": "later",
+      "text": "另一項安排已準備好。",
+      "presentation": { "scene": "候場區", "portraitAssetId": "sample-unrevealed" },
+      "choices": []
+    }
+  ]
+}
