@@ -1,4 +1,5 @@
 import type { PatientId } from "../game/GameState.js";
+import { createV2Personality, type V2PersonalityState } from "./V2Personality.js";
 
 export type V2EvidenceId = "E1" | "E2" | "E3" | "E4" | "E5";
 export type V2CoreId = "K1" | "K2" | "K3";
@@ -48,6 +49,9 @@ export interface V2GameState {
   readonly visitedToday: readonly PatientId[];
   readonly nightSettled: boolean;
   readonly day15CrisisCompleted: boolean;
+  readonly crisisStage: "inactive" | "rescue" | "motherPlant";
+  readonly personalitySkillUsed: boolean;
+  readonly personality: V2PersonalityState;
   readonly patients: Readonly<Record<PatientId, V2PatientStats>>;
   readonly M: number;
   readonly W: number;
@@ -76,6 +80,9 @@ export function createInitialV2GameState(): V2GameState {
     visitedToday: [],
     nightSettled: false,
     day15CrisisCompleted: false,
+    crisisStage: "inactive",
+    personalitySkillUsed: false,
+    personality: createV2Personality(),
     patients: {
       A: { H: 20, T: 10, R: 25, D: 0 },
       B: { H: 15, T: 30, R: 30, D: 0 },

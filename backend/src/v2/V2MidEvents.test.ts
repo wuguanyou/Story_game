@@ -19,7 +19,7 @@ const earlyPolicy: V2EarlyEventPolicy = {
 };
 
 const schedule: V2SchedulePolicy = {
-  advanceWithRemainingAP: "allow", freeDialogueCountsAsVisit: false, day15Night: "skip", day21Night: "skip"
+  advanceWithRemainingAP: "allow", freeDialogueCountsAsVisit: false, day15Night: "skip", day21Night: "skip", personalityTies: "unresolved"
 };
 
 function withTrust(day: number, T: number): V2GameState {

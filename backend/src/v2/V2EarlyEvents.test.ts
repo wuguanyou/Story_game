@@ -13,7 +13,7 @@ const policy: V2EarlyEventPolicy = {
 };
 const schedule: V2SchedulePolicy = {
   advanceWithRemainingAP: "allow", freeDialogueCountsAsVisit: false,
-  day15Night: "skip", day21Night: "skip"
+  day15Night: "skip", day21Night: "skip", personalityTies: "unresolved"
 };
 
 test("序章三路只選一次，寄副本的 E1 由候選設定決定，錄影帶曝光才增加警戒", () => {

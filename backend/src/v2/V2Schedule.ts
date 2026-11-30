@@ -1,10 +1,12 @@
 import type { PatientId } from "../game/GameState.js";
 import { applyV2NumericEffect, getV2DailyAP, type V2GameState } from "./V2GameState.js";
+import { lockV2Personality, type V2PersonalityTiePolicy } from "./V2Personality.js";
 
 export interface V2SchedulePolicy {
   readonly advanceWithRemainingAP: "requireEmpty" | "allow";
   readonly freeDialogueCountsAsVisit: boolean;
   readonly day15Night: "skip" | "beforeCrisis" | "afterCrisis";
+  readonly personalityTies: V2PersonalityTiePolicy;
   readonly day21Night: "skip" | "beforeReport";
 }
 
@@ -12,6 +14,7 @@ function validatePolicy(policy: V2SchedulePolicy): void {
   if (!policy || !["requireEmpty", "allow"].includes(policy.advanceWithRemainingAP)
     || typeof policy.freeDialogueCountsAsVisit !== "boolean"
     || !["skip", "beforeCrisis", "afterCrisis"].includes(policy.day15Night)
+    || !["unresolved", "lastRelatedChoice"].includes(policy.personalityTies)
     || !["skip", "beforeReport"].includes(policy.day21Night)) {
     throw new Error("須明確提供完整的 V2 日程候選設定");
   }
@@ -97,5 +100,6 @@ export function advanceV2Day(state: V2GameState, policy: V2SchedulePolicy): V2Ga
   const skipNight = state.day === 15 && policy.day15Night === "skip";
   const settled = state.nightSettled || skipNight ? state : settleV2Night(state, policy);
   const day = state.day + 1;
-  return { ...settled, day, ap: getV2DailyAP(day), visitedToday: [], nightSettled: false };
+  const next = { ...settled, day, ap: getV2DailyAP(day), visitedToday: [], nightSettled: false };
+  return day === 15 ? lockV2Personality(next, policy.personalityTies) : next;
 }
