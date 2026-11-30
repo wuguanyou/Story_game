@@ -3,6 +3,8 @@ import { createV2Personality, type V2PersonalityState } from "./V2Personality.js
 
 import type { V2CrisisProgress } from "./V2Crisis.js";
 
+import type { V2FinalReport } from "./V2FinalReport.js";
+
 export type V2EvidenceId = "E1" | "E2" | "E3" | "E4" | "E5";
 export type V2CoreId = "K1" | "K2" | "K3";
 
@@ -59,6 +61,8 @@ export interface V2PostCrisisState {
 export interface V2GameState {
   readonly day: number;
   readonly ap: number;
+  readonly finalDay?: Readonly<{ evidenceOrganized: boolean; farewells: readonly PatientId[] }>;
+  readonly finalReport?: V2FinalReport;
   readonly visitedToday: readonly PatientId[];
   readonly nightSettled: boolean;
   readonly day15CrisisCompleted: boolean;
@@ -137,7 +141,12 @@ export function createInitialV2GameState(): V2GameState {
   };
 }
 
+export function requireV2GameActive(state: V2GameState): void {
+  if (state.finalReport) throw new Error("報告已提交，遊戲狀態已鎖定");
+}
+
 export function spendV2AP(state: V2GameState, cost: number): V2GameState {
+  requireV2GameActive(state);
   if (!Number.isSafeInteger(cost) || cost < 0) {
     throw new Error("AP 成本必須是非負安全整數");
   }
@@ -155,6 +164,7 @@ function addDelta(value: number, delta: number | undefined, field: string, max?:
 }
 
 export function applyV2NumericEffect(state: V2GameState, effect: V2NumericEffect): V2GameState {
+  requireV2GameActive(state);
   const M = addDelta(state.M, effect.M, "M");
   const W = addDelta(state.W, effect.W, "W", 5);
   const { patient } = effect;

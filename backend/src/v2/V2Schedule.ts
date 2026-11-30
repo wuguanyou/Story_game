@@ -1,5 +1,5 @@
 import type { PatientId } from "../game/GameState.js";
-import { applyV2NumericEffect, getV2DailyAP, type V2GameState } from "./V2GameState.js";
+import { applyV2NumericEffect, getV2DailyAP, requireV2GameActive, type V2GameState } from "./V2GameState.js";
 import { lockV2Personality, type V2PersonalityTiePolicy } from "./V2Personality.js";
 
 export interface V2SchedulePolicy {
@@ -21,6 +21,7 @@ function validatePolicy(policy: V2SchedulePolicy): void {
 }
 
 function updateVisit(state: V2GameState, patientId: PatientId, countsAsVisit: boolean): V2GameState {
+  requireV2GameActive(state);
   if (state.nightSettled) throw new Error("今日已結算，不能新增探訪");
   if (!Object.hasOwn(state.patients, patientId)) throw new Error(`未知的病患：${patientId}`);
   if (!countsAsVisit || state.visitedToday.includes(patientId)) return state;
@@ -47,6 +48,7 @@ function requireEmptyAP(state: V2GameState, policy: V2SchedulePolicy): void {
 }
 
 export function settleV2Night(state: V2GameState, policy: V2SchedulePolicy): V2GameState {
+  requireV2GameActive(state);
   validatePolicy(policy);
   if (state.nightSettled) throw new Error("今日夜間已結算");
   if (state.day === 15) {
@@ -93,6 +95,7 @@ export function settleV2Night(state: V2GameState, policy: V2SchedulePolicy): V2G
 
 // 危機狀態由後端進度提供。此模組沒有將危機標為完成的動作。
 export function advanceV2Day(state: V2GameState, policy: V2SchedulePolicy): V2GameState {
+  requireV2GameActive(state);
   validatePolicy(policy);
   if (state.day >= 21) throw new Error("第 21 天是最後一天");
   if (state.day === 15 && (!state.day15CrisisCompleted || state.crisisStage !== "complete")) {

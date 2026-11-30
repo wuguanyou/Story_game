@@ -1,6 +1,6 @@
 import type { PatientId } from "../game/GameState.js";
 import { V2_ACTIONS } from "./V2Actions.js";
-import type { V2GameState } from "./V2GameState.js";
+import { requireV2GameActive, type V2GameState } from "./V2GameState.js";
 
 export interface V2CarePolicy {
   readonly professionalTreatmentDailyLimit: number | null;
@@ -48,6 +48,7 @@ export function requireV2ProfessionalTreatment(
 export function recordV2Care(
   state: V2GameState, patients: readonly PatientId[], context: V2CareContext, professionalPatient?: PatientId
 ): V2GameState {
+  requireV2GameActive(state);
   if (state.day <= 15) return state;
   let progress = state.postCrisis;
   if (professionalPatient) {
