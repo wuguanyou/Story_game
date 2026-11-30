@@ -1,6 +1,6 @@
 # V2 後端基礎模組
 
-本模組位於 [backend/src/v2](../backend/src/v2)，尚未接入前端與存檔。開發試玩可透過預設停用的 [V2 HTTP API](V2_HTTP_API.md) 操作。數值依《植心溫室 2.0 完整修訂企劃》p.7 及 [V2_SPEC](V2_SPEC.md)，規則狀態依 [V2_MIGRATION](V2_MIGRATION.md) 和 [決策討論](V2_RULES_DECISION_CASES.md)。
+本模組位於 [backend/src/v2](../backend/src/v2)。開發試玩可透過預設停用的 [V2 HTTP API](V2_HTTP_API.md) 與 [V2 開發測試台](V2_FRONTEND_INTEGRATION.md#在本機啟動)操作。正式畫面串接與持久化需求見[交接清單](NEXT_STEPS.md)。數值依《植心溫室 2.0 完整修訂企劃》p.7 及 [V2_SPEC](V2_SPEC.md)，規則狀態依 [V2_MIGRATION](V2_MIGRATION.md) 和 [決策討論](V2_RULES_DECISION_CASES.md)。
 
 - `createInitialV2GameState` 建立第 1 天、5 AP 的狀態。A/B/C 的 H/T/R/D 分別為 20/10/25/0、15/30/30/0、10/5/40/0。M=20、W=0，E1–E5 與 K1–K3 從未取得開始。
 - `applyV2NumericEffect` 可更新一位病患及全局 M/W，回傳新狀態。H/T/R/D 截在 0～100，W 截在 0～5。M 只做有限數值加減與溢位檢查，基礎函式可回傳區間外的暫時計算結果；它的正式上下限與結算階段仍待團隊決定。

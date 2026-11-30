@@ -54,3 +54,9 @@
 | 條件式新增 | 確認規則後最多先拆三張後端實作單：① 狀態、AP、延遲事件與新版劇情格式（依 #24、#26、#28）；② 人格技能與滿月危機（依 #25、#27、①）；③ 報告、結局與終態回應（依 #29、①、②）。測試與對應 API 契約隨各單驗收。正式資料、前端、端到端驗收繼續使用 #33、#35、#36。若已有等價 PR 或 Issue，擴充其驗收條件 |
 | 條件式關閉或沿用 | [#7](https://github.com/wuguanyou/Story_game/issues/7) 與 [Draft PR #8](https://github.com/wuguanyou/Story_game/pull/8) 先比對 [PR #42](https://github.com/wuguanyou/Story_game/pull/42) 已合併內容，補桌面／手機試用及未交的 NPC、天數、AP 處置後，由團隊記錄採用或結束原型，再考慮關閉。若確認新版完全取代舊排程，#26 記決議與實作接手連結後可關。其餘待決單在決議與承接俱備時才關閉 |
 | 保留歷史與平行工作 | #9、#11、#13、#14、#17、#18、#21、#32、#39、#44 保持已結案歷史，可作基準；新版差異由上述工作追蹤。[#46](https://github.com/wuguanyou/Story_game/issues/46)／[PR #47](https://github.com/wuguanyou/Story_game/pull/47) 繼續追蹤舊基線覆蓋。部署 [PR #43](https://github.com/wuguanyou/Story_game/pull/43) 維持獨立 |
+
+## 2026-11-30｜main c0f4b0f 進展
+
+PR #53、#55～#64 已交付候選引擎與驗收基準，PR #65／#66 已提供 V2 HTTP API、前端 client 與開發測試台。現有 HTTP 驗收覆蓋七條結局路線，前端 client 另包含三條真實 HTTP 路線。#32 已結案，其 V1 劇情驗收指南可供正式資料交付參考。
+
+下一階段依 #24～#31 確認正式規則、資料與演出契約，由 #33、#34、#35 交資料、資產與畫面，再以 #36 驗收。最新依賴與待決事項集中於[交接清單](NEXT_STEPS.md)，技術入口見[前端交接](V2_FRONTEND_INTEGRATION.md)。
