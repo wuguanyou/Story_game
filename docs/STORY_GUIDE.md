@@ -244,6 +244,27 @@ npm run story:validate --workspace backend -- "$deliveryStory"
 if ($LASTEXITCODE -ne 0) { throw 'Story validation failed' }
 ```
 
+### 產出劇情驗收報告
+
+在專案根目錄執行。相對路徑以 `backend/` 為基準，也可傳入上一步取得的絕對路徑。
+
+```powershell
+npm run story:audit --workspace backend -- ./stories/day-1-21.fixture.json
+npm run --silent story:audit --workspace backend -- ./stories/depth.example.json --json
+```
+
+交付檔可以用 `npm run --silent story:audit --workspace backend -- "$deliveryStory" --json` 取得 JSON。保留 `--silent` 可省略 npm 的執行標題，讓標準輸出可直接交給 JSON 解析器。若要留存或附在 PR，將標準輸出另存為 `story-audit.json`，並先確認退出碼為 0。合法劇情即使有警告仍退出 0。錯誤劇情、找不到檔案或參數有誤時退出 1，錯誤寫到標準錯誤，標準輸出留空。
+
+| 報告欄位 | 判讀方式 |
+| --- | --- |
+| `nodeCount`、`choiceCount` | 計入全部已載入節點與選項，包含無法抵達的部分 |
+| `dayEntries` | 第 1～21 天各一列。來源 `start` 為第 1 天的入口，`dayStarts` 為明確設定，`carryOver` 為換日成功後沿用原節點，此時 `nodeId` 為 `null`。省略設定屬現有合法行為 |
+| `structuralReachability` | 列出 A、B、C 的入口及各自沿選項連線可達的節點 ID。未設定者的 `nodeId` 為 `null`，清單為空。另列 `unreachableNodeIds`，即所有起始、每日與深度入口皆無連線可抵達的節點 |
+| `staticWarnings` | 沿用驗證器的警告代碼與訊息，另依 `structural`（結構）、`ap`（行動點）和 `crisis`（第 15 天危機）分類 |
+| `gameplayReachability` | 固定為 `not_evaluated`。報告未執行實際遊戲，仍需依下方步驟試跑 |
+
+先用入口與節點清單核對交付範圍，再逐條處理靜態警告。結構可達性只沿選項連線，包含有條件的選項，且每個設定入口都當作圖的起點。靜態可玩性依現行驗證器檢查 AP、日期與條件的部分情境。實際能否從第 1 天走到指定日期、觸發深度劇情或完成危機，請用同一份 JSON 在後端測試模式確認，並把選擇順序和結果記入 PR。
+
 ### 試跑步驟
 
 每次從專案根目錄指定一份 JSON、重新啟動服務並開新局。先以 `day-1-21.fixture.json` 試跑，再按 `Ctrl+C` 停止服務，把下方檔名改成 `depth.example.json` 或改用上一步取得的 `$deliveryStory`，重跑對應案例。試跑結束後可用 `Remove-Item Env:GAME_STORY_FILE` 清除設定。
