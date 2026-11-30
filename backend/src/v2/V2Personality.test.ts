@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { MBTIScores } from "../game/GameState.js";
+import { beginV2Crisis, type V2CrisisPolicy } from "./V2Crisis.js";
 import { createInitialV2GameState } from "./V2GameState.js";
 import { lockV2Personality, recordV2PersonalityChoice, type V2PersonalityType } from "./V2Personality.js";
 import { useV2PersonalitySkill, V2_PERSONALITY_SKILLS } from "./V2PersonalitySkills.js";
@@ -11,12 +12,17 @@ const policy: V2SchedulePolicy = {
   day15Night: "skip", day21Night: "skip", personalityTies: "lastRelatedChoice"
 };
 
+const crisisPolicy: V2CrisisPolicy = {
+  injuryTiming: "afterMother", evacuationRequiresBackup: false,
+  entryClamping: "combined", skillWindow: "anyRescue", motherLoadBounds: null
+};
+
 function lockedType(type: V2PersonalityType) {
   const scores = Object.fromEntries([...type].map(dimension => [dimension, 1])) as Partial<MBTIScores>;
   const game = recordV2PersonalityChoice({ ...createInitialV2GameState(), day: 14 }, {
     choiceId: "neutral", weight: "ordinary", scores
   });
-  return advanceV2Day(game, policy);
+  return beginV2Crisis(advanceV2Day(game, policy), crisisPolicy, policy);
 }
 
 test("普通／重大選項累積 1／2～3 分，保留獨立的選擇紀錄", () => {
@@ -59,7 +65,7 @@ test("人格只在 Day 15 鎖定，之後無法累積或更換同分方案重新
   assert.throws(() => recordV2PersonalityChoice(day15, input), /人格已鎖定/);
   assert.throws(() => recordV2PersonalityChoice({ ...day14, day: 15 }, input), /人格已鎖定/);
   assert.equal(lockV2Personality(day15, "unresolved"), day15);
-  const day16 = advanceV2Day({ ...day15, day15CrisisCompleted: true }, policy);
+  const day16 = advanceV2Day({ ...day15, day15CrisisCompleted: true, crisisStage: "complete" as const }, policy);
   assert.equal(day16.personality, day15.personality);
   assert.throws(() => recordV2PersonalityChoice(day16, input), /人格已鎖定/);
 });
@@ -126,7 +132,7 @@ test("技能目標、階段、人格與一次性限制失敗時保持原狀，�
     { ...single, day15CrisisCompleted: true }
   ]) assert.throws(() => useV2PersonalitySkill(invalid, "A"), /危機救援期間/);
   const noType = advanceV2Day({ ...createInitialV2GameState(), day: 14 }, policy);
-  assert.throws(() => useV2PersonalitySkill({ ...noType, crisisStage: "rescue" }, "A"), /完整人格/);
+  assert.throws(() => useV2PersonalitySkill(beginV2Crisis(noType, crisisPolicy, policy), "A"), /完整人格/);
   const done = useV2PersonalitySkill(single, "A");
   assert.throws(() => useV2PersonalitySkill(done, "B"), /已使用/);
   assert.deepEqual(single, before);

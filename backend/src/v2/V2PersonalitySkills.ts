@@ -1,5 +1,6 @@
 import type { PatientId } from "../game/GameState.js";
 import { applyV2NumericEffect, type V2GameState, type V2PatientDelta } from "./V2GameState.js";
+import { allV2RescuesComplete } from "./V2Crisis.js";
 import type { V2PersonalityType } from "./V2Personality.js";
 
 interface Skill {
@@ -27,15 +28,18 @@ export const V2_PERSONALITY_SKILLS = {
   ESFP: { name: "情緒轉化", target: "one", delta: { T: 12, R: -18 } }
 } as const satisfies Record<V2PersonalityType, Skill>;
 
-// 未來危機模組負責開啟救援階段。技能由鎖定人格決定。
+// 技能由鎖定人格決定，使用窗口由入場時的危機候選設定控制。
 export function useV2PersonalitySkill(state: V2GameState, target?: PatientId): V2GameState {
-  if (state.day !== 15 || state.crisisStage !== "rescue" || state.day15CrisisCompleted) {
+  if (state.day !== 15 || state.crisisStage !== "rescue" || !state.crisis || state.day15CrisisCompleted) {
     throw new Error("人格技能僅能在第 15 天危機救援期間使用");
   }
   const type = state.personality.locked?.type;
   if (!type) throw new Error("沒有已鎖定的完整人格");
   if (state.personalitySkillUsed) throw new Error("本次危機已使用人格技能");
 
+  if (state.crisis.policy.skillWindow === "afterAllRescues" && !allV2RescuesComplete(state.crisis)) {
+    throw new Error("須完成三位病患的救援才可使用人格技能");
+  }
   const skill = V2_PERSONALITY_SKILLS[type];
   let result = state;
   if (skill.target === "all") {
