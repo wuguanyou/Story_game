@@ -7,29 +7,25 @@
 在專案根目錄執行：
 
 ```powershell
-npm install
+npm ci
 npm run dev --workspace frontend
 ```
 
-開啟終端顯示的 Local 網址並加上 `?prototype=greenhouse-ui`，預設為：
-
-[開啟模板](http://127.0.0.1:5173/?prototype=greenhouse-ui)
-
-模板的本機互動不需要後端。網址沒有此參數時維持原首頁及原有模式。
+開啟終端顯示的 Local 網址，預設為[本機首頁](http://127.0.0.1:5173/)。拉繩開燈後可開始本機示範，僅需前端開發伺服器。
 
 ## 修改位置
 
 | 檔案 | 用途 |
 | --- | --- |
-| `PrototypeApp.jsx` | 畫面切換、獨立本機存檔與設定 |
+| `../../App.jsx` | 畫面切換、本機存檔與設定 |
 | `TitleScreen.jsx` | 拉繩、光源、主選單與設定 |
 | `StoryGame.jsx` | 頭像、逐字對話、選項、紀錄及暫停 |
 | `GreenhouseScene.jsx` | 既有背景場景 |
 | `styles/` | 模板樣式 |
-| `demo-story.js` | 假資料及圖片路徑 |
-| `../../../public/assets/prototypes/greenhouse-ui/` | 圖片與生成記錄 |
+| `../../stories/` | 本機示範劇情 |
+| `../../../public/assets/` | 預覽素材 |
 
-詳細交接與圖片欄位見 [前端交接說明](../../../../docs/FRONTEND_UI_HANDOFF.md)。
+現行 V2 串接見[前端交接說明](../../../../docs/V2_FRONTEND_INTEGRATION.md)。獨立模板的歷史說明保存在[原型分支](https://github.com/wuguanyou/Story_game/blob/prototype/greenhouse-ui/docs/FRONTEND_UI_HANDOFF.md)。
 
 ## 驗證
 
@@ -38,4 +34,4 @@ npm run build
 npm test --workspace frontend
 ```
 
-這份模板尚未接入正式後端，不包含正式病患狀態、AP、MBTI 或結局。討論請使用 [Issue #7](https://github.com/wuguanyou/Story_game/issues/7)，採用前先透過 Draft PR 審查。
+本機示範以靜態分支劇情運作。畫面試用與採用決議由 [Issue #7](https://github.com/wuguanyou/Story_game/issues/7) 追蹤，正式 API 整合由 [Issue #35](https://github.com/wuguanyou/Story_game/issues/35) 追蹤。
