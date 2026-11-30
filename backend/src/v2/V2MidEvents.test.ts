@@ -6,6 +6,7 @@ import { executeV2MidEvent, type V2MidEventPolicy, type V2MidEventRequest } from
 import { advanceV2Day, type V2SchedulePolicy } from "./V2Schedule.js";
 
 const policy: V2MidEventPolicy = {
+  trustGateScope: "wholeEvent", basementAccess: "sameVisit",
   treatmentInvestigationCost: 1, patientEventCountsAsVisit: true,
   day9AllDayCost: 3, coreMakeupLimit: "globalOnce", coreMakeupWindow: "afterMainDay",
   k2MakeupRequiresPractice: true, cutRootsBlocksE3Backup: true, bookBackupCost: 0
@@ -158,4 +159,39 @@ test("Day 14 隔離與外援分開驗證，換日保留準備而無危機效果"
   assert.equal(day15.midEvents.externalBackupBooked, true);
   assert.equal(day15.day15CrisisCompleted, false);
   assert.throws(() => advanceV2Day(day15, schedule), /危機尚未完成/);
+});
+
+test("Day 8／10 非核心選項是否受 T≥50 限制由候選設定明確決定", () => {
+  for (const [day, request] of [
+    [8, { id: "day8", choice: "keepSecret" }],
+    [10, { id: "day10", choice: "analyze" }]
+  ] as const) {
+    assert.throws(() => executeV2MidEvent(withTrust(day, 49), request, policy), /T≥50/);
+    assert.equal(executeV2MidEvent(withTrust(day, 50), request, policy).ap, 4);
+    assert.equal(executeV2MidEvent(withTrust(day, 49), request, { ...policy, trustGateScope: "coreChoice" }).ap, 4);
+  }
+});
+
+test("Day 5 追問未達門檻時，Day 10 仍標示補信任前置，不補造效果", () => {
+  const missed = executeV2EarlyEvent(withTrust(5, 10), { id: "day5", choice: "askPhoto" }, earlyPolicy);
+  assert.equal(missed.earlyEvents.needsTrustFollowup, true);
+  const day10 = { ...withTrust(10, 50), earlyEvents: missed.earlyEvents };
+  const before = structuredClone(day10);
+  assert.throws(() => executeV2MidEvent(day10, { id: "day10", choice: "writeLetter" }, policy), /需要先完成補信任事件/);
+  assert.deepEqual(day10, before);
+});
+
+test("Day 13 E4 使 W 從 2 升到 3 時，E3 補查依入場候選口徑處理", () => {
+  const state = { ...withTrust(13, 50), W: 2 };
+  const e4 = { id: "day13", choice: "backupE4" } as const;
+  const e3 = { id: "backupE3", choice: "backup" } as const;
+  const afterE4 = executeV2MidEvent(state, e4, policy);
+  assert.equal(afterE4.W, 3);
+  assert.equal(executeV2MidEvent(afterE4, e3, policy).evidence.E3, true);
+  const recheck = { ...policy, basementAccess: "recheck" } as const;
+  const before = structuredClone(afterE4);
+  assert.throws(() => executeV2MidEvent(afterE4, e3, recheck), /鑰匙或 W<3/);
+  assert.deepEqual(afterE4, before);
+  const reverse = executeV2MidEvent(executeV2MidEvent(state, e3, recheck), e4, recheck);
+  assert.equal(reverse.evidence.E3 && reverse.evidence.E4, true);
 });

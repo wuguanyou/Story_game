@@ -60,6 +60,8 @@ export type V2MidEventRequest = DailyChoice
   | { readonly id: "bookBackup" };
 
 export interface V2MidEventPolicy {
+  readonly trustGateScope: "coreChoice" | "wholeEvent";
+  readonly basementAccess: "recheck" | "sameVisit";
   readonly treatmentInvestigationCost: 0 | 1;
   readonly patientEventCountsAsVisit: boolean;
   readonly day9AllDayCost: 2 | 3;
@@ -71,7 +73,9 @@ export interface V2MidEventPolicy {
 }
 
 function validatePolicy(policy: V2MidEventPolicy): void {
-  if (!policy || ![0, 1].includes(policy.treatmentInvestigationCost)
+  if (!policy || !["coreChoice", "wholeEvent"].includes(policy.trustGateScope)
+    || !["recheck", "sameVisit"].includes(policy.basementAccess)
+    || ![0, 1].includes(policy.treatmentInvestigationCost)
     || ![2, 3].includes(policy.day9AllDayCost) || ![0, 1].includes(policy.bookBackupCost)
     || typeof policy.patientEventCountsAsVisit !== "boolean"
     || !["globalOnce", "perCoreOnce"].includes(policy.coreMakeupLimit)
@@ -134,7 +138,11 @@ export function executeV2MidEvent(state: V2GameState, request: V2MidEventRequest
   if (!Object.hasOwn(event.choices, choice)) throw new Error(`未知選項：${id}/${choice}`);
   if (state.day !== event.day) throw new Error(`事件 ${id} 僅限第 ${event.day} 天`);
   if (Object.hasOwn(progress.choices, id)) throw new Error(`事件 ${id} 已選擇`);
-  if ((id === "day13" || id === "backupE3") && !progress.basementKey && state.W >= 3) {
+  if (id === "day10" && state.earlyEvents.needsTrustFollowup) {
+    throw new Error("第 10 天主事件前需要先完成補信任事件");
+  }
+  const alreadyInside = policy.basementAccess === "sameVisit" && (progress.choices.day13 || progress.choices.backupE3);
+  if ((id === "day13" || id === "backupE3") && !alreadyInside && !progress.basementKey && state.W >= 3) {
     throw new Error("進入地下室需有鑰匙或 W<3");
   }
   if (choice === "askTestimony" && !state.evidence.E1 && !state.evidence.E2) {
@@ -156,7 +164,10 @@ export function executeV2MidEvent(state: V2GameState, request: V2MidEventRequest
   const core = option.core;
   if (core && state.cores[core]) throw new Error("核心已完成");
   const meetsTrust = patientId !== undefined && state.patients[patientId].T >= 50;
-  if ((core === "K1" || core === "K3") && !meetsTrust) throw new Error(`${core} 需要 T≥50`);
+  const gatedScene = (id === "day8" || id === "day10") && policy.trustGateScope === "wholeEvent";
+  if ((gatedScene || core === "K1" || core === "K3") && !meetsTrust) {
+    throw new Error(`${id} 需要 T≥50`);
+  }
   const earnsCore = core && meetsTrust && (core !== "K2" || state.earlyEvents.practicedIndependence);
   const cost = option.ap === "candidate" ? policy.treatmentInvestigationCost
     : option.ap === "allDay" ? policy.day9AllDayCost : option.ap;
