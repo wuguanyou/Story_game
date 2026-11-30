@@ -6,6 +6,7 @@ import { applyV2NumericEffect, createInitialV2GameState, spendV2AP } from "./V2G
 test("V2 初始值符合企劃，證據與核心標記均未取得", () => {
   assert.deepEqual(createInitialV2GameState(), {
     day: 1, ap: 5, M: 20, W: 0,
+    visitedToday: [], nightSettled: false, day15CrisisCompleted: false,
     patients: {
       A: { H: 20, T: 10, R: 25, D: 0 },
       B: { H: 15, T: 30, R: 30, D: 0 },

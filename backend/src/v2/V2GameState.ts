@@ -13,6 +13,9 @@ export interface V2PatientStats {
 export interface V2GameState {
   readonly day: number;
   readonly ap: number;
+  readonly visitedToday: readonly PatientId[];
+  readonly nightSettled: boolean;
+  readonly day15CrisisCompleted: boolean;
   readonly patients: Readonly<Record<PatientId, V2PatientStats>>;
   readonly M: number;
   readonly W: number;
@@ -28,10 +31,17 @@ export interface V2NumericEffect {
   readonly W?: number;
 }
 
+export function getV2DailyAP(day: number): number {
+  return day === 15 ? 0 : 5;
+}
+
 export function createInitialV2GameState(): V2GameState {
   return {
     day: 1,
-    ap: 5,
+    ap: getV2DailyAP(1),
+    visitedToday: [],
+    nightSettled: false,
+    day15CrisisCompleted: false,
     patients: {
       A: { H: 20, T: 10, R: 25, D: 0 },
       B: { H: 15, T: 30, R: 30, D: 0 },

@@ -1,0 +1,81 @@
+import type { PatientId } from "../game/GameState.js";
+import { applyV2NumericEffect, getV2DailyAP, type V2GameState } from "./V2GameState.js";
+
+export interface V2SchedulePolicy {
+  readonly advanceWithRemainingAP: "requireEmpty" | "allow";
+  readonly freeDialogueCountsAsVisit: boolean;
+  readonly day15Night: "skip" | "beforeCrisis" | "afterCrisis";
+  readonly day21Night: "skip" | "beforeReport";
+}
+
+function validatePolicy(policy: V2SchedulePolicy): void {
+  if (!policy || !["requireEmpty", "allow"].includes(policy.advanceWithRemainingAP)
+    || typeof policy.freeDialogueCountsAsVisit !== "boolean"
+    || !["skip", "beforeCrisis", "afterCrisis"].includes(policy.day15Night)
+    || !["skip", "beforeReport"].includes(policy.day21Night)) {
+    throw new Error("須明確提供完整的 V2 日程候選設定");
+  }
+}
+
+export function recordV2Visit(state: V2GameState, patientId: PatientId): V2GameState {
+  if (state.nightSettled) throw new Error("今日已結算，不能新增探訪");
+  if (!Object.hasOwn(state.patients, patientId)) throw new Error(`未知的病患：${patientId}`);
+  if (state.visitedToday.includes(patientId)) return state;
+  return { ...state, visitedToday: [...state.visitedToday, patientId] };
+}
+
+export function recordV2FreeDialogue(
+  state: V2GameState,
+  patientId: PatientId,
+  policy: V2SchedulePolicy
+): V2GameState {
+  validatePolicy(policy);
+  return policy.freeDialogueCountsAsVisit ? recordV2Visit(state, patientId) : state;
+}
+
+function requireEmptyAP(state: V2GameState, policy: V2SchedulePolicy): void {
+  if (policy.advanceWithRemainingAP === "requireEmpty" && state.ap > 0) {
+    throw new Error("尚有 AP，依日程設定須先用完");
+  }
+}
+
+export function settleV2Night(state: V2GameState, policy: V2SchedulePolicy): V2GameState {
+  validatePolicy(policy);
+  if (state.nightSettled) throw new Error("今日夜間已結算");
+  if (state.day === 15) {
+    if (policy.day15Night === "skip") throw new Error("日程設定略過第 15 天夜間結算");
+    if ((policy.day15Night === "afterCrisis") !== state.day15CrisisCompleted) {
+      throw new Error("目前不是所選的第 15 天夜間結算時機");
+    }
+  } else if (state.day === 21) {
+    if (policy.day21Night === "skip") throw new Error("日程設定略過第 21 天夜間結算");
+  } else {
+    requireEmptyAP(state, policy);
+  }
+
+  const resonance = state.M >= 60 ? 5 : 0;
+  let updated = state;
+  for (const id of ["A", "B", "C"] as const) {
+    const delta = state.visitedToday.includes(id)
+      ? { R: resonance }
+      : { H: -4, T: -3, R: 8 + resonance };
+    updated = applyV2NumericEffect(updated, { patient: { id, delta } });
+  }
+  return { ...updated, nightSettled: true };
+}
+
+// 危機狀態由後端進度提供。此模組沒有將危機標為完成的動作。
+export function advanceV2Day(state: V2GameState, policy: V2SchedulePolicy): V2GameState {
+  validatePolicy(policy);
+  if (state.day >= 21) throw new Error("第 21 天是最後一天");
+  if (state.day === 15 && !state.day15CrisisCompleted) throw new Error("第 15 天危機尚未完成");
+  requireEmptyAP(state, policy);
+
+  if (state.day === 15 && policy.day15Night === "beforeCrisis" && !state.nightSettled) {
+    throw new Error("所選日程要求在危機前完成夜間結算");
+  }
+  const skipNight = state.day === 15 && policy.day15Night === "skip";
+  const settled = state.nightSettled || skipNight ? state : settleV2Night(state, policy);
+  const day = state.day + 1;
+  return { ...settled, day, ap: getV2DailyAP(day), visitedToday: [], nightSettled: false };
+}
