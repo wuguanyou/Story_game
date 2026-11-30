@@ -45,6 +45,17 @@ export interface V2MidEventState {
   readonly originExplained: boolean;
 }
 
+export interface V2PostCrisisState {
+  readonly choices: Readonly<Partial<Record<"day16" | "day17" | "day18" | "day19" | "day20", string>>>;
+  readonly referralArranged: boolean;
+  readonly referredPatient?: PatientId;
+  readonly alternateCarePatient?: PatientId;
+  readonly stay: boolean;
+  readonly publish: boolean;
+  readonly professionalTreatment?: { readonly day: number; readonly counts: Readonly<Partial<Record<PatientId, number>>> };
+  readonly proxyCare?: { readonly day: number; readonly patients: readonly PatientId[] };
+}
+
 export interface V2GameState {
   readonly day: number;
   readonly ap: number;
@@ -61,6 +72,7 @@ export interface V2GameState {
   readonly W: number;
   readonly earlyEvents: V2EarlyEventState;
   readonly midEvents: V2MidEventState;
+  readonly postCrisis: V2PostCrisisState;
   readonly evidence: Readonly<Record<V2EvidenceId, boolean>>;
   readonly cores: Readonly<Record<V2CoreId, boolean>>;
 }
@@ -119,6 +131,7 @@ export function createInitialV2GameState(): V2GameState {
       childhoodFlashback: false,
       originExplained: false
     },
+    postCrisis: { choices: {}, referralArranged: false, stay: false, publish: false },
     evidence: { E1: false, E2: false, E3: false, E4: false, E5: false },
     cores: { K1: false, K2: false, K3: false }
   };

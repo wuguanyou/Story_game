@@ -33,6 +33,7 @@ test("V2 初始值符合企劃，證據與核心標記均未取得", () => {
       childhoodFlashback: false,
       originExplained: false
     },
+    postCrisis: { choices: {}, referralArranged: false, stay: false, publish: false },
     evidence: { E1: false, E2: false, E3: false, E4: false, E5: false },
     cores: { K1: false, K2: false, K3: false }
   });
