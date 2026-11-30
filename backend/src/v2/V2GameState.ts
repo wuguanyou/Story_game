@@ -1,0 +1,87 @@
+import type { PatientId } from "../game/GameState.js";
+
+export type V2EvidenceId = "E1" | "E2" | "E3" | "E4" | "E5";
+export type V2CoreId = "K1" | "K2" | "K3";
+
+export interface V2PatientStats {
+  readonly H: number;
+  readonly T: number;
+  readonly R: number;
+  readonly D: number;
+}
+
+export interface V2GameState {
+  readonly day: number;
+  readonly ap: number;
+  readonly patients: Readonly<Record<PatientId, V2PatientStats>>;
+  readonly M: number;
+  readonly W: number;
+  readonly evidence: Readonly<Record<V2EvidenceId, boolean>>;
+  readonly cores: Readonly<Record<V2CoreId, boolean>>;
+}
+
+export type V2PatientDelta = Partial<V2PatientStats>;
+
+export interface V2NumericEffect {
+  readonly patient?: { readonly id: PatientId; readonly delta: V2PatientDelta };
+  readonly M?: number;
+  readonly W?: number;
+}
+
+export function createInitialV2GameState(): V2GameState {
+  return {
+    day: 1,
+    ap: 5,
+    patients: {
+      A: { H: 20, T: 10, R: 25, D: 0 },
+      B: { H: 15, T: 30, R: 30, D: 0 },
+      C: { H: 10, T: 5, R: 40, D: 0 }
+    },
+    M: 20,
+    W: 0,
+    evidence: { E1: false, E2: false, E3: false, E4: false, E5: false },
+    cores: { K1: false, K2: false, K3: false }
+  };
+}
+
+export function spendV2AP(state: V2GameState, cost: number): V2GameState {
+  if (!Number.isSafeInteger(cost) || cost < 0) {
+    throw new Error("AP 成本必須是非負安全整數");
+  }
+  if (state.ap < cost) throw new Error("AP 不足");
+  return { ...state, ap: state.ap - cost };
+}
+
+function addDelta(value: number, delta: number | undefined, field: string, max?: number): number {
+  if (delta === undefined) return value;
+  if (!Number.isFinite(delta)) throw new Error(`${field} 的變化量必須是有限數字`);
+
+  const result = value + delta;
+  if (!Number.isFinite(result)) throw new Error(`${field} 的結果必須是有限數字`);
+  return max === undefined ? result : Math.max(0, Math.min(max, result));
+}
+
+export function applyV2NumericEffect(state: V2GameState, effect: V2NumericEffect): V2GameState {
+  const M = addDelta(state.M, effect.M, "M");
+  const W = addDelta(state.W, effect.W, "W", 5);
+  const { patient } = effect;
+  if (!patient) return { ...state, M, W };
+
+  const { id, delta } = patient;
+  if (!Object.hasOwn(state.patients, id)) throw new Error(`未知的病患：${id}`);
+  const current = state.patients[id];
+  return {
+    ...state,
+    M,
+    W,
+    patients: {
+      ...state.patients,
+      [id]: {
+        H: addDelta(current.H, delta.H, "H", 100),
+        T: addDelta(current.T, delta.T, "T", 100),
+        R: addDelta(current.R, delta.R, "R", 100),
+        D: addDelta(current.D, delta.D, "D", 100)
+      }
+    }
+  };
+}
