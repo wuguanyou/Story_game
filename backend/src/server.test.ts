@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { createV2Client, createV2Session } from "../../frontend/src/api/v2GameApi.js";
 
 const backendDir = fileURLToPath(new URL("../", import.meta.url));
 const serverScript = fileURLToPath(new URL("./server.js", import.meta.url));
@@ -39,6 +40,7 @@ function buildEnv(overrides: Record<string, string>): NodeJS.ProcessEnv {
     GAME_STORY_FILE: "",
     ENABLE_GAME_DEMO: "",
     V2_CANDIDATE_PROFILE: "",
+    V2_STORY_FILE: "",
     ...overrides
   };
 }
@@ -416,4 +418,52 @@ test("server.js：未知的 V2_CANDIDATE_PROFILE 於啟動階段失敗退出", (
   assert.ifError(result.error);
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /未知的 V2_CANDIDATE_PROFILE/);
+});
+
+test("server.js：前端 client 透過 V2_STORY_FILE 取得首批劇情，選完後依後端清單更新", async () => {
+  const storyFile = fileURLToPath(new URL("../stories/v2-prologue-day02.json", import.meta.url));
+  await withRunningServer({
+    V2_CANDIDATE_PROFILE: "acceptance", V2_STORY_FILE: storyFile, GAME_STORY_FILE: fixtureStory
+  }, async baseUrl => {
+    const client = createV2Client({ baseUrl: `${baseUrl}/api/v2/games` });
+    const game = createV2Session({ client });
+    const first = await game.start();
+    assert.deepEqual(first.story?.events.map(event => event.id), ["prologue", "day1"]);
+    const prologue = first.story!.events[0];
+    assert.deepEqual(prologue.sourcePages, [4]);
+    assert.equal(prologue.dialogueStatus, "pending");
+    assert.equal(prologue.scenes[0].assetStatus, "pending");
+    assert.deepEqual(prologue.options.map(option => option.label), ["保存錄影帶", "寄副本給外部聯絡人", "只帶照片"]);
+    assert.deepEqual(await client.getGame(first.id), first);
+    const chosePrologue = await game.send(prologue.options[0].command);
+    assert.deepEqual(chosePrologue.story?.events.map(event => event.id), ["day1"]);
+
+    await game.send(chosePrologue.story!.events[0].options[0].command);
+    for (let i = 0; i < 5; i++) await game.send({ type: "action", id: "coPlan", patientId: "A" });
+    const day2 = await game.send({ type: "advanceDay" });
+    assert.deepEqual(day2.story?.events.map(event => event.id), ["day2"]);
+    const encounter = day2.story!.events[0];
+    assert.equal(encounter.scenes[0].lines[0].text, "上一個醫生說不會碰我，結果呢？");
+    assert.ok(encounter.options.every(option => day2.availableCommands?.some(command =>
+      command.type === option.command.type && "choice" in command && "choice" in option.command
+        && command.choice === option.command.choice)));
+    const result = await game.send(encounter.options[2].command);
+    assert.equal(result.state.ap, 4);
+    assert.deepEqual(result.story?.events, []);
+
+    const v1 = await fetchWithTimeout(`${baseUrl}/api/games`, { method: "POST" });
+    assert.equal(v1.status, 201);
+    assert.ok(!Object.hasOwn(await v1.json() as object, "story"));
+  });
+});
+
+test("server.js：啟用 V2 時，無效劇情檔讓伺服器在啟動階段失敗", () => {
+  const result = spawnSync(process.execPath, ["--import", "tsx", serverScript], {
+    cwd: backendDir,
+    env: buildEnv({ V2_CANDIDATE_PROFILE: "acceptance", V2_STORY_FILE: fixtureStory, PORT: "0" }),
+    encoding: "utf8",
+    timeout: STARTUP_TIMEOUT_MS
+  });
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /V2 劇情檔.*story\.schemaVersion: 缺少欄位/);
 });

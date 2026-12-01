@@ -6,6 +6,7 @@ import { compileStory } from './game/StorySystem.js';
 import { demoStory } from './game/DemoStory.js';
 import { V2_CANDIDATE_PROFILES } from './v2/V2CandidateProfiles.js';
 import { v2GameRoutes } from './v2/V2Routes.js';
+import { loadV2Story } from './v2/V2Story.js';
 
 const app = express();
 const port = Number(process.env.PORT || 3001);
@@ -25,8 +26,12 @@ const v2Profile = process.env.V2_CANDIDATE_PROFILE;
 if (v2Profile && !Object.hasOwn(V2_CANDIDATE_PROFILES, v2Profile)) {
   throw new Error(`未知的 V2_CANDIDATE_PROFILE：${v2Profile}`);
 }
+const v2StoryFile = process.env.V2_STORY_FILE;
 app.use('/api/v2/games', v2GameRoutes(v2Profile
-  ? { profile: v2Profile, candidates: V2_CANDIDATE_PROFILES[v2Profile] }
+  ? {
+    profile: v2Profile, candidates: V2_CANDIDATE_PROFILES[v2Profile],
+    story: v2StoryFile ? loadV2Story(v2StoryFile) : undefined
+  }
   : undefined));
 app.use('/api', (_req, res) => res.status(404).json({ error: 'API route not found' }));
 app.use((error, _req, res, _next) => {

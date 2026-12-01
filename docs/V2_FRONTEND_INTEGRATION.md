@@ -76,6 +76,8 @@ if (command && !session.busy) {
 
 畫面可依指令類型、ID 和參數對應按鈕、文案或動畫。送出時直接使用清單中的完整物件，無須用 AP、日期、信任或證據重算合法性。缺少某個操作時可隱藏或停用對應按鈕。`availableCommands` 缺省表示後端版本早於此功能；空陣列表示這一版狀態沒有可用操作。
 
+若伺服器已設定劇情檔，從 `game.story?.events` 取得當前場景、說話者、台詞及合法選項，並將 `option.command` 交給 `session.send`。載入方式及對接範圍見 [V2 劇情資料交付指南](V2_STORY_GUIDE.md)。
+
 ### React 範例
 
 ```jsx
