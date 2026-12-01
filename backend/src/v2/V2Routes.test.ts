@@ -90,17 +90,26 @@ function assertListed(view: View, command: V2ClientCommand) {
 }
 
 /** 只用 HTTP 指令重播路線。前端不送 actor、人格分數或違規判定，路線中的這些欄位由後端自行決定。 */
-async function playOverHttp(api: Api, route: V2Route) {
+async function reachFinalDay(api: Api, route: V2Route) {
   const created = await api.create();
   assert.equal(created.status, 201);
   const player = new Player(api, created.body);
-  for (let day = 1; day <= 21; day++) {
+  for (let day = 1; day < 21; day++) {
     assert.equal(player.view.state.day, day, route.name);
     if (day === 15) await player.command({ type: "beginCrisis" });
     for (const step of route.days[day] ?? []) {
       for (const command of clientCommands(step)) await player.command(command);
     }
-    if (day < 21) await player.command({ type: "advanceDay" });
+    await player.command({ type: "advanceDay" });
+  }
+  return player;
+}
+
+async function playOverHttp(api: Api, route: V2Route) {
+  const player = await reachFinalDay(api, route);
+  assert.equal(player.view.state.day, 21, route.name);
+  for (const step of route.days[21] ?? []) {
+    for (const command of clientCommands(step)) await player.command(command);
   }
   await player.command({ type: "submitReport" });
   return player;
@@ -352,12 +361,91 @@ test("V2 API：人格分數只由後端映射，重送同一指令不重複計�
   await withApi(acceptance, async api => {
     const { body: game } = await api.create();
     const command = { type: "earlyEvent", id: "day1", choice: "acceptRules" };
+    assertListed(game, command);
+    assert.equal(game.revision, 0);
+    assert.deepEqual(Object.values(game.state.personality.scores), Array(8).fill(0));
+    assert.deepEqual(game.state.personality.history, []);
+    assert.deepEqual((await api.get(game.id)).body, game);
+    assert.deepEqual((await api.get(game.id)).body, game);
     const first = await api.send(game.id, { revision: 0, commandId: "e1", command });
     const again = await api.send(game.id, { revision: 1, commandId: "e1", command });
     assert.equal(again.body.replayed, true);
     assert.deepEqual(again.body.state.personality.scores, first.body.state.personality.scores);
     assert.deepEqual(first.body.state.personality.scores, { E: 0, I: 1, S: 1, N: 0, T: 0, F: 1, J: 1, P: 0 });
     assert.deepEqual(first.body.state.personality.history.map((entry: { commandId: string }) => entry.commandId), ["e1"]);
+  });
+});
+
+test("V2 API：嚴格報告規則下第 21 天必須用完 AP 才能結夜", async () => {
+  await withApi(acceptance, async api => {
+    const player = await reachFinalDay(api, dawnGateRoute);
+    const before = player.view;
+    const settleNight = { type: "settleNight" };
+    assert.equal(before.state.day, 21);
+    assert.equal(before.state.ap, 5);
+    assert.deepEqual((await api.get(before.id)).body, before);
+
+    const early = await api.send(before.id, { revision: before.revision, commandId: "final-night", command: settleNight });
+    assert.equal(early.status, 409, JSON.stringify({
+      advertised: before.availableCommands.some(option => option.type === "settleNight"),
+      ap: early.body.state?.ap, nightSettled: early.body.state?.nightSettled
+    }));
+    assert.equal(early.body.error, "command_rejected");
+    assert.match(early.body.message, /尚有 AP/);
+    assert.ok(!before.availableCommands.some(option => option.type === "settleNight" || option.type === "submitReport"));
+    assert.deepEqual((await api.get(before.id)).body, before);
+
+    for (const step of dawnGateRoute.days[21] ?? []) {
+      for (const command of clientCommands(step)) await player.command(command);
+    }
+    assert.equal(player.view.state.ap, 0);
+    assertListed(player.view, settleNight);
+
+    // The rejected ID was not recorded. Reuse it for the same command at the new revision.
+    const settled = await api.send(before.id, { revision: player.view.revision, commandId: "final-night", command: settleNight });
+    assert.equal(settled.status, 200);
+    assert.equal(settled.body.revision, player.view.revision + 1);
+    assert.equal(settled.body.state.nightSettled, true);
+    assert.equal(settled.body.replayed, undefined);
+    player.view = settled.body;
+    await player.command({ type: "submitReport" });
+    assert.equal(player.view.state.finalReport.ending, "06_dawn_gate");
+    assert.deepEqual(player.view.availableCommands, []);
+  });
+});
+
+test("V2 API：允許保留 AP 提交或略過第 21 天夜間的候選行為維持不變", async () => {
+  await withApi({
+    ...acceptance,
+    candidates: { ...acceptance.candidates, report: { ...acceptance.candidates.report, requireEmptyAP: false } }
+  }, async api => {
+    const player = await reachFinalDay(api, dawnGateRoute);
+    assert.equal(player.view.state.ap, 5);
+    await player.command({ type: "settleNight" });
+    assert.equal(player.view.state.nightSettled, true);
+    assert.equal(player.view.state.ap, 5);
+    await player.command({ type: "submitReport" });
+    assert.ok(player.view.state.finalReport.ending);
+  });
+
+  await withApi({
+    ...acceptance,
+    candidates: { ...acceptance.candidates, schedule: { ...acceptance.candidates.schedule, day21Night: "skip" } }
+  }, async api => {
+    const player = await reachFinalDay(api, dawnGateRoute);
+    for (const step of dawnGateRoute.days[21] ?? []) {
+      for (const command of clientCommands(step)) await player.command(command);
+    }
+    const { id, revision, availableCommands, state } = player.view;
+    assert.equal(state.ap, 0);
+    assert.ok(!availableCommands.some(command => command.type === "settleNight"));
+    const rejected = await api.send(id, { revision, commandId: "skip-night", command: { type: "settleNight" } });
+    assert.equal(rejected.status, 409);
+    assert.match(rejected.body.message, /略過第 21 天/);
+    assert.deepEqual((await api.get(id)).body, player.view);
+    await player.command({ type: "submitReport" });
+    assert.equal(player.view.state.nightSettled, false);
+    assert.ok(player.view.state.finalReport.ending);
   });
 });
 

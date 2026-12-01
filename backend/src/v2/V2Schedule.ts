@@ -76,6 +76,10 @@ export function settleV2Night(state: V2GameState, policy: V2SchedulePolicy): V2G
     }
   } else if (state.day === 21) {
     if (policy.day21Night === "skip") throw new Error("日程設定略過第 21 天夜間結算");
+    // Settling locks the day's actions, so a report that requires empty AP must be reachable first.
+    if (state.candidates?.report.requireEmptyAP && state.ap > 0) {
+      throw new Error("第 21 天尚有 AP，須用完才能夜間結算");
+    }
   } else {
     requireEmptyAP(state, policy);
   }
