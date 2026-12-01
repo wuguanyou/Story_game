@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { createV2Client, createV2Session } from '../../api/v2GameApi.js';
+import { createV2Client, createV2PresentationTracker, createV2Session } from '../../api/v2GameApi.js';
 import V2DevConsole from './V2DevConsole.jsx';
 
 const json = (status, body) => new Response(JSON.stringify(body), {
@@ -32,7 +32,10 @@ function setup(...replies) {
   return calls;
 }
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  globalThis.localStorage?.clear?.();
+});
 
 describe('V2DevConsole', () => {
   it('建立遊戲後顯示日期、AP 與病患，送出行動後更新狀態與紀錄', async () => {
@@ -90,5 +93,181 @@ describe('V2DevConsole', () => {
     setup(json(201, view(0, { day: 21, ap: 0, finalReport: { ending: '06_dawn_gate', achievementId: 'ending_06' } })));
     await act(async () => fireEvent.click(screen.getByRole('button', { name: '建立遊戲' })));
     expect(screen.getByTestId('ending').textContent).toBe('06_dawn_gate');
+  });
+
+  it('顯示劇情事件、選後演出段落並支援標記已播放', async () => {
+    const prologueOption = { type: 'earlyEvent', id: 'prologue', choice: 'keepTape' };
+    const initialWithStory = {
+      ...view(0),
+      availableCommands: [prologueOption],
+      story: {
+        source: 'test.pdf',
+        revision: 0,
+        events: [{
+          id: 'prologue', day: 1, title: '被刪除的錄影帶', summary: '序章摘要', sourcePages: [4], dialogueStatus: 'pending',
+          scenes: [{ id: 'newsBroadcast', name: '新聞畫面', assetStatus: 'pending', background: null, audio: [], lines: [] }],
+          options: [{ id: 'keepTape', label: '保存錄影帶', command: prologueOption }],
+        }],
+        presentation: { id: 'rev-0:initial', revision: 0, commandId: null, outcomeEventIds: [], beats: [] },
+      },
+    };
+    const afterPrologue = {
+      ...view(1),
+      availableCommands: [],
+      story: {
+        source: 'test.pdf',
+        revision: 1,
+        events: [],
+        presentation: {
+          id: 'rev-1:id-1', revision: 1, commandId: 'id-1', outcomeEventIds: [],
+          beats: [{
+            id: 'rev-1:choice:prologue:keepTape', kind: 'choice', sourceId: 'prologue/keepTape',
+            title: '被刪除的錄影帶', summary: '選後轉場', sourcePages: [4], dialogueStatus: 'pending',
+            scenes: [{ id: 'busTransition', name: '轉場：巴士駛入森林', assetStatus: 'pending', background: null, audio: [], lines: [] }],
+          }],
+        },
+      },
+    };
+    setup(json(201, initialWithStory), json(200, afterPrologue));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '建立遊戲' })));
+    expect(screen.getByTestId('story-event-prologue')).toBeTruthy();
+
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '保存錄影帶' })));
+    expect(screen.getByTestId('presentation-beats').textContent).toContain('轉場：巴士駛入森林');
+    expect(screen.getByTestId('presentation-id').textContent).toContain('待播放');
+
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '標記本次演出已播放' })));
+    expect(screen.getByTestId('presentation-id').textContent).toContain('無新段落或已播放');
+  });
+
+  it('支援多段未播演出佇列依序播放，並透過 localStorage 與 storage 事件跨分頁同步', async () => {
+    const p1 = {
+      id: 'rev-1:id-1', revision: 1, commandId: 'id-1', outcomeEventIds: [],
+      beats: [{
+        id: 'rev-1:choice:prologue:keepTape', kind: 'choice', sourceId: 'prologue/keepTape',
+        title: '被刪除的錄影帶', summary: '選後轉場', sourcePages: [4], dialogueStatus: 'pending',
+        scenes: [{ id: 'busTransition', name: '轉場：巴士駛入森林', assetStatus: 'pending', background: null, audio: [], lines: [] }],
+      }],
+    };
+    const p2 = {
+      id: 'rev-2:id-2', revision: 2, commandId: 'id-2', outcomeEventIds: [],
+      beats: [{
+        id: 'rev-2:choice:day1:acceptRules', kind: 'choice', sourceId: 'day1/acceptRules',
+        title: '森林深處的療養院', summary: '入院選後', sourcePages: [9], dialogueStatus: 'pending',
+        scenes: [{ id: 'day1AfterAcceptRules', name: '入院考核選後：接受規章', assetStatus: 'pending', background: null, audio: [], lines: [] }],
+      }],
+    };
+    // 最新指令 (rev 3) 為無演出行動，但後端 presentations 仍保留 rev 1 與 rev 2
+    const loadedView = {
+      ...view(3, { ap: 4 }),
+      story: {
+        source: 'test.pdf',
+        revision: 3,
+        events: [],
+        presentation: { id: 'rev-3:id-3', revision: 3, commandId: 'id-3', outcomeEventIds: [], beats: [] },
+        presentations: [p1, p2],
+      },
+    };
+    setup(json(200, loadedView));
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('遊戲 ID'), { target: { value: 'g1' } });
+    });
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '讀取遊戲' })));
+
+    expect(screen.getByTestId('presentation-id').textContent).toContain('待播放（共 2 段）');
+    expect(screen.getByTestId('presentation-queue').textContent).toContain('轉場：巴士駛入森林');
+    expect(screen.getByTestId('presentation-queue').textContent).toContain('入院考核選後：接受規章');
+    expect(screen.getByTestId('presentation-beats').textContent).toContain('轉場：巴士駛入森林');
+
+    // 標記第一段已播放後，寫入 localStorage 且自動顯示第二段
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '標記本次演出已播放' })));
+    expect(JSON.parse(globalThis.localStorage.getItem('v2-story-progress:g1'))).toEqual({
+      lastPresentationId: 'rev-1:id-1', lastRevision: 1,
+    });
+    expect(screen.getByTestId('presentation-id').textContent).toContain('待播放（共 1 段）');
+    expect(screen.getByTestId('presentation-beats').textContent).toContain('入院考核選後：接受規章');
+
+    // 模擬另一分頁寫入 localStorage 並觸發 storage 事件，本分頁立即同步為已播完
+    const otherTabTracker = createV2PresentationTracker({ storage: globalThis.localStorage });
+    otherTabTracker.markPlayed(loadedView, p2);
+    await act(async () => {
+      const evt = new StorageEvent('storage', { key: 'v2-story-progress:g1', storageArea: globalThis.localStorage });
+      globalThis.window.dispatchEvent(evt);
+    });
+    expect(screen.getByTestId('presentation-id').textContent).toContain('無新段落或已播放');
+    expect(screen.getByTestId('presentation-id').textContent).toContain('已播版本：2');
+    expect(screen.queryByTestId('presentation-beats')).toBeNull();
+  });
+
+  it('危機與結局僅從 story.presentations 播放一次，story.crisis 與 story.ending 僅供唯讀查閱不重複播放', async () => {
+    const crisisBeat = {
+      id: 'rev-15:outcome:crisis_complete', kind: 'outcome', sourceId: 'crisis_complete',
+      title: '危機結算完成', summary: '已記錄救援、母株方案與不可逆傷害。', sourcePages: [20], dialogueStatus: 'pending',
+      scenes: [{ id: 'crisisStageComplete', name: '危機階段：滿月結算', assetStatus: 'pending', background: null, audio: [], lines: [] }],
+    };
+    const endingBeat = {
+      id: 'rev-30:outcome:ending_01_symbiotic_flower', kind: 'outcome', sourceId: 'ending_01_symbiotic_flower',
+      title: '01 共生之花', summary: '三人自主離院、寄信。', sourcePages: [22, 25], dialogueStatus: 'pending',
+      scenes: [{ id: 'ending01Scene', name: 'Ending 01：共生之花', assetStatus: 'pending', background: null, audio: [], lines: [] }],
+    };
+    const p15 = { id: 'rev-15:c15', revision: 15, commandId: 'c15', outcomeEventIds: ['crisis_complete'], beats: [crisisBeat] };
+    const p30 = { id: 'rev-30:c30', revision: 30, commandId: 'c30', outcomeEventIds: ['ending_01_symbiotic_flower'], beats: [endingBeat] };
+
+    const finalView = {
+      ...view(30, {
+        day: 21, ap: 0, crisisStage: 'complete',
+        finalReport: { ending: '01_symbiotic_flower', achievementId: 'ending_01' },
+      }),
+      availableCommands: [],
+      story: {
+        source: 'test.pdf',
+        revision: 30,
+        events: [],
+        presentation: p30,
+        presentations: [p15, p30],
+        crisis: {
+          stage: 'complete',
+          stagePresentation: { title: '危機結算完成', summary: '唯讀危機狀態', sourcePages: [20], dialogueStatus: 'pending', scenes: [], stage: 'complete' },
+          patients: {
+            A: { rescued: true, choice: 'openWithConsent', irreversibleInjury: false, presentation: null },
+            B: { rescued: true, choice: 'releaseIndependently', irreversibleInjury: false, presentation: null },
+            C: { rescued: true, choice: 'returnPhoto', irreversibleInjury: false, presentation: null },
+          },
+          motherPlant: { plan: 'shutdown', presentation: { title: '關閉裝置', summary: '關閉', sourcePages: [20], dialogueStatus: 'pending', scenes: [], plan: 'shutdown' } },
+        },
+        ending: {
+          id: '01_symbiotic_flower',
+          achievementId: 'ending_01',
+          confinedToGreenhouse: false,
+          presentation: { id: '01_symbiotic_flower', title: '01 共生之花', summary: '三人自主離院、寄信。', sourcePages: [22, 25], dialogueStatus: 'pending', scenes: [] },
+          epilogues: {
+            A: [{ id: 'autonomous_recovery', presentation: { patientId: 'A', epilogueId: 'autonomous_recovery', title: '沈霧：自主康復', summary: '自主康復', sourcePages: [25], dialogueStatus: 'pending', scenes: [] } }],
+            B: [{ id: 'autonomous_recovery', presentation: { patientId: 'B', epilogueId: 'autonomous_recovery', title: '夏藤：自主康復', summary: '自主康復', sourcePages: [25], dialogueStatus: 'pending', scenes: [] } }],
+            C: [{ id: 'autonomous_recovery', presentation: { patientId: 'C', epilogueId: 'autonomous_recovery', title: '赤野：自主康復', summary: '自主康復', sourcePages: [25], dialogueStatus: 'pending', scenes: [] } }],
+          },
+        },
+      },
+    };
+
+    setup(json(200, finalView));
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('遊戲 ID'), { target: { value: 'g1' } });
+    });
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '讀取遊戲' })));
+
+    // 查閱區塊同步存在且標示非自動播放；待播佇列先播 rev-15 危機完成，再播 rev-30 結局
+    expect(screen.getByTestId('story-crisis').textContent).toContain('危機狀態查閱（非自動播放）');
+    expect(screen.getByTestId('story-ending').textContent).toContain('結局結果查閱（非自動播放）');
+    expect(screen.getByTestId('presentation-beats').textContent).toContain('危機階段：滿月結算');
+
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '標記本次演出已播放' })));
+    expect(screen.getByTestId('presentation-beats').textContent).toContain('Ending 01：共生之花');
+
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '標記本次演出已播放' })));
+    expect(screen.queryByTestId('presentation-beats')).toBeNull();
+    expect(screen.getByTestId('presentation-id').textContent).toContain('無新段落或已播放');
+    // 唯讀查閱區仍保留
+    expect(screen.getByTestId('story-crisis')).toBeTruthy();
+    expect(screen.getByTestId('story-ending')).toBeTruthy();
   });
 });

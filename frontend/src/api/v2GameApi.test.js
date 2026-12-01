@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { V2ApiError, createV2Client, createV2Session, describeV2ApiError } from './v2GameApi.js';
+import { V2ApiError, createV2Client, createV2PresentationTracker, createV2Session, describeV2ApiError } from './v2GameApi.js';
 
 const json = (status, body) => new Response(JSON.stringify(body), {
   status, headers: { 'Content-Type': 'application/json' },
@@ -247,5 +247,111 @@ describe('describeV2ApiError', () => {
     expect(describeV2ApiError(new V2ApiError('busy', 0))).toBe('上一個操作還在處理中，請稍候。');
     expect(describeV2ApiError(new V2ApiError('v2_unconfigured', 503))).toMatch(/V2_CANDIDATE_PROFILE/);
     expect(describeV2ApiError(new Error('x'))).toBe('發生未預期的錯誤。');
+  });
+});
+
+describe('createV2PresentationTracker', () => {
+  function memoryStorage() {
+    const map = new Map();
+    return {
+      getItem: key => map.get(key) ?? null,
+      setItem: (key, value) => map.set(key, String(value)),
+      removeItem: key => map.delete(key),
+    };
+  }
+
+  function storyView(revision, commandId, beatIds, presentations) {
+    const presentation = {
+      id: commandId ? `rev-${revision}:${commandId}` : `rev-${revision}:initial`,
+      revision,
+      commandId,
+      outcomeEventIds: [],
+      beats: beatIds.map(id => ({ id, kind: 'choice', sourceId: id, title: id, summary: id, sourcePages: [4], dialogueStatus: 'pending', scenes: [] })),
+    };
+    return {
+      ...view(revision),
+      story: {
+        source: 'test.pdf',
+        revision,
+        events: [],
+        presentation,
+        ...(presentations ? { presentations } : {}),
+      },
+    };
+  }
+
+  it('避免冪等重送、頁面重新整理與跨分頁造成重複播放，並依序保留未播演出', () => {
+    const storage = memoryStorage();
+    const bus = new EventTarget();
+    const tabA = createV2PresentationTracker({ storage, eventTarget: bus });
+    const tabB = createV2PresentationTracker({ storage, eventTarget: bus });
+    const rev0 = storyView(0, null, []);
+    const rev1 = storyView(1, 'cmd-1', ['busTransition']);
+    const rev2 = storyView(2, 'cmd-2', ['day1AfterAcceptRules'], [rev1.story.presentation, storyView(2, 'cmd-2', ['day1AfterAcceptRules']).story.presentation]);
+    // rev-3 為無演出指令，但 story.presentations 仍保留 rev-1 與 rev-2
+    const rev3 = storyView(3, 'cmd-3', [], rev2.story.presentations);
+
+    expect(tabA.shouldPlay(rev0)).toBe(false);
+    expect(tabA.getPendingPresentations(rev3).map(p => p.id)).toEqual(['rev-1:cmd-1', 'rev-2:cmd-2']);
+
+    // Tab A 標記第一段已播放，只前進到 rev-1，不跳過 rev-2
+    const tabBUpdates = [];
+    const unsubscribe = tabB.subscribe(() => tabBUpdates.push(tabB.getProgress('g1')));
+    tabA.markPlayed(rev3);
+    expect(tabA.getPendingPresentations(rev3).map(p => p.id)).toEqual(['rev-2:cmd-2']);
+
+    // 模擬瀏覽器跨分頁 storage 事件通知 Tab B
+    const storageEvent = new Event('storage');
+    storageEvent.key = 'v2-story-progress:g1';
+    storageEvent.storageArea = storage;
+    bus.dispatchEvent(storageEvent);
+
+    expect(tabBUpdates).toEqual([{ lastPresentationId: 'rev-1:cmd-1', lastRevision: 1 }]);
+    expect(tabB.getPendingPresentations(rev3).map(p => p.id)).toEqual(['rev-2:cmd-2']);
+    expect(tabB.shouldPlay({ ...rev1, replayed: true })).toBe(false);
+
+    // 重新整理建立新 tracker，從 storage 讀回進度，不重複播放 rev-1，只剩 rev-2
+    const refreshed = createV2PresentationTracker({ storage, eventTarget: bus });
+    expect(refreshed.shouldPlay(rev1)).toBe(false);
+    expect(refreshed.getPendingPresentations(rev3).map(p => p.id)).toEqual(['rev-2:cmd-2']);
+
+    // 標記第二段後全數播畢，不會變更任何 API 狀態
+    refreshed.markPlayed(rev3);
+    expect(refreshed.shouldPlay(rev3)).toBe(false);
+    expect(refreshed.getProgress('g1')).toEqual({ lastPresentationId: 'rev-2:cmd-2', lastRevision: 2 });
+
+    // 取消訂閱後不再收到後續 storage 事件
+    unsubscribe();
+    bus.dispatchEvent(storageEvent);
+    expect(tabBUpdates).toHaveLength(1);
+  });
+
+  it('驗證 story.revision 與回應 revision 不符或 presentations 順序錯誤時拒絕為 invalid_response', async () => {
+    const bad = {
+      ...view(1),
+      story: {
+        source: 'test.pdf',
+        revision: 0,
+        events: [],
+        presentation: { id: 'rev-0:initial', revision: 0, commandId: null, outcomeEventIds: [], beats: [] },
+      },
+    };
+    const badQueue = {
+      ...view(2),
+      story: {
+        source: 'test.pdf',
+        revision: 2,
+        events: [],
+        presentation: { id: 'rev-2:c2', revision: 2, commandId: 'c2', outcomeEventIds: [], beats: [] },
+        presentations: [
+          { id: 'rev-2:c2', revision: 2, commandId: 'c2', outcomeEventIds: [], beats: [] },
+          { id: 'rev-1:c1', revision: 1, commandId: 'c1', outcomeEventIds: [], beats: [] },
+        ],
+      },
+    };
+    const { fetch } = scriptedFetch(json(200, bad), json(200, badQueue));
+    const client = createV2Client({ fetch });
+    await expect(client.getGame('g1')).rejects.toMatchObject({ code: 'invalid_response' });
+    await expect(client.getGame('g1')).rejects.toMatchObject({ code: 'invalid_response' });
   });
 });

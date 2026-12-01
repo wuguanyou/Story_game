@@ -78,6 +78,12 @@ if (command && !session.busy) {
 
 若伺服器已設定劇情檔，從 `game.story?.events` 取得當前場景、說話者、台詞及合法選項，並將 `option.command` 交給 `session.send`。載入方式及對接範圍見 [V2 劇情資料交付指南](V2_STORY_GUIDE.md)。
 
+### 劇情演出串接與播放規則
+
+- **唯一自動播放來源**：所有一次性演出（選後場景、夜間結果、延遲後果、危機入場、病患救援、人格技能、母株準備／方案、永久傷害、危機完成、結局與個人後日談）統一經由 `game.story.presentations` 按 `revision` 遞增順序提供。前端應搭配 `createV2PresentationTracker({ storage: window.localStorage })` 的 `getPendingPresentations(game)`、`markPlayed(game, next)` 與 `subscribe(...)` 依序消費，不可重複播放同一 `presentation.id`。
+- **唯讀查閱快照**：`game.story.crisis` 與 `game.story.ending` 僅作為危機進度面板、結局報告與回顧畫面的狀態／結果查閱資料，**不得**被前端當成第二個自動播放來源，否則會與 `story.presentations` 重複播放危機或結局演出。
+- **重送、重整與跨分頁同步**：冪等重送（`replayed: true`）、`GET` 重新整理與無演出指令皆會保留 `story.presentations` 且不重複新增；同瀏覽器同源分頁透過 `localStorage` 與 `storage` 事件共享已播放進度（未設伺服器端鎖，若兩分頁在標記前同時開啟同一段演出，會各自顯示直到任一方標記完成）。播放進度完全不影響 AP、人格計分或遊戲規則。
+
 ### React 範例
 
 ```jsx

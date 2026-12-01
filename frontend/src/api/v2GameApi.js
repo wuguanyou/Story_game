@@ -50,6 +50,27 @@ function isGameState(state) {
       && (finalReport.achievementId === null || typeof finalReport.achievementId === 'string')));
 }
 
+function isPresentation(p) {
+  return isRecord(p) && isNonEmptyString(p.id) && Number.isSafeInteger(p.revision) && p.revision >= 0
+    && (p.commandId === null || isNonEmptyString(p.commandId))
+    && Array.isArray(p.outcomeEventIds) && Array.isArray(p.beats);
+}
+
+function isStoryView(story, revision) {
+  if (!isRecord(story) || !isNonEmptyString(story.source) || !Array.isArray(story.events)) return false;
+  if (story.revision !== undefined && (!Number.isSafeInteger(story.revision) || story.revision !== revision)) return false;
+  if (story.presentation !== undefined && !isPresentation(story.presentation)) return false;
+  if (story.presentations !== undefined) {
+    if (!Array.isArray(story.presentations)) return false;
+    for (let i = 0; i < story.presentations.length; i += 1) {
+      const item = story.presentations[i];
+      if (!isPresentation(item) || item.revision > revision) return false;
+      if (i > 0 && item.revision <= story.presentations[i - 1].revision) return false;
+    }
+  }
+  return true;
+}
+
 function validateView(view, status, { id, initial = false, commandRevision } = {}) {
   if (!isRecord(view) || !isNonEmptyString(view.id) || (id !== undefined && view.id !== id)
     || !isNonEmptyString(view.profile) || !['direct', 'nurseProxy'].includes(view.careMode)
@@ -58,6 +79,7 @@ function validateView(view, status, { id, initial = false, commandRevision } = {
     || (view.changed !== undefined && typeof view.changed !== 'boolean')
     || (view.availableCommands !== undefined && (!Array.isArray(view.availableCommands)
       || !view.availableCommands.every(isAvailableCommand)))
+    || (view.story !== undefined && !isStoryView(view.story, view.revision))
     || !isGameState(view.state)) {
     throw new V2ApiError('invalid_response', status);
   }
@@ -274,4 +296,112 @@ export function describeV2ApiError(error) {
   const text = MESSAGES[error.code] ?? '後端回傳無法處理的錯誤。';
   const detail = error.serverMessage ? `：${error.serverMessage}` : '';
   return error.status ? `${text}${detail}（HTTP ${error.status} ${error.code}）` : `${text}${detail}`;
+}
+
+/**
+ * 演出播放進度追蹤器：以遊戲 ID 與後端回傳的 presentations 佇列 / presentation.id / revision 辨識是否已播放，
+ * 避免冪等重送、頁面重新整理或跨分頁同步時重複播放同一段演出，亦避免後續無演出指令覆蓋尚未播放的演出。
+ * 搭配共享 storage（例如 localStorage）與 storage 事件可在同源分頁間即時同步播放進度。
+ * @param {{ storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>, storageKeyPrefix?: string, eventTarget?: Pick<EventTarget, 'addEventListener' | 'removeEventListener'> }} [options]
+ */
+export function createV2PresentationTracker({
+  storage,
+  storageKeyPrefix = 'v2-story-progress:',
+  eventTarget = globalThis.window,
+} = {}) {
+  const memory = new Map();
+  const listeners = new Set();
+
+  function read(gameId) {
+    if (storage) {
+      try {
+        const raw = storage.getItem(storageKeyPrefix + gameId);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (isRecord(parsed) && Number.isSafeInteger(parsed.lastRevision)
+            && (parsed.lastPresentationId === null || typeof parsed.lastPresentationId === 'string')) {
+            return { lastPresentationId: parsed.lastPresentationId, lastRevision: parsed.lastRevision };
+          }
+        }
+      } catch {
+        // 忽略受損的本機進度紀錄，退回記憶體狀態
+      }
+    }
+    return memory.get(gameId) ?? { lastPresentationId: null, lastRevision: -1 };
+  }
+
+  function emit() {
+    for (const listener of listeners) listener();
+  }
+
+  function onStorage(event) {
+    if (!storage) return;
+    if (event.storageArea && event.storageArea !== storage) return;
+    if (event.key !== null && event.key !== undefined && !event.key.startsWith(storageKeyPrefix)) return;
+    emit();
+  }
+
+  function write(gameId, progress) {
+    memory.set(gameId, progress);
+    if (storage) {
+      try {
+        storage.setItem(storageKeyPrefix + gameId, JSON.stringify(progress));
+      } catch {
+        // 儲存空間受限時維持記憶體追蹤
+      }
+    }
+    emit();
+  }
+
+  function getPendingPresentations(view) {
+    const story = view?.story;
+    if (!view?.id || !story) return [];
+    const queue = Array.isArray(story.presentations)
+      ? story.presentations
+      : (story.presentation ? [story.presentation] : []);
+    const { lastPresentationId, lastRevision } = read(view.id);
+    return queue.filter(item =>
+      Array.isArray(item?.beats) && item.beats.length > 0
+      && Number.isSafeInteger(item.revision)
+      && item.revision > lastRevision
+      && item.id !== lastPresentationId);
+  }
+
+  return {
+    getProgress: gameId => read(gameId),
+    getPendingPresentations,
+    shouldPlay: view => getPendingPresentations(view).length > 0,
+    markPlayed(view, targetPresentation) {
+      if (!view?.id) return;
+      const presentation = targetPresentation ?? getPendingPresentations(view)[0] ?? view?.story?.presentation;
+      if (!presentation || !Number.isSafeInteger(presentation.revision) || !isNonEmptyString(presentation.id)) return;
+      const current = read(view.id);
+      if (presentation.revision < current.lastRevision) return;
+      if (presentation.revision === current.lastRevision && presentation.id === current.lastPresentationId) return;
+      write(view.id, { lastPresentationId: presentation.id, lastRevision: presentation.revision });
+    },
+    subscribe(listener) {
+      if (listeners.size === 0 && storage && eventTarget?.addEventListener) {
+        eventTarget.addEventListener('storage', onStorage);
+      }
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+        if (listeners.size === 0 && storage && eventTarget?.removeEventListener) {
+          eventTarget.removeEventListener('storage', onStorage);
+        }
+      };
+    },
+    reset(gameId) {
+      memory.delete(gameId);
+      if (storage) {
+        try {
+          storage.removeItem(storageKeyPrefix + gameId);
+        } catch {
+          // 忽略清除錯誤
+        }
+      }
+      emit();
+    },
+  };
 }

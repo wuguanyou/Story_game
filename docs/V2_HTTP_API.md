@@ -51,7 +51,7 @@ npm run dev
 
 ### 選用的劇情資料
 
-設定 `V2_STORY_FILE` 並啟用 V2 後，成功回應另含 `story: { source, events }`。事件提供標題、來源頁、場景、臺詞及選項。後端以當天的 `availableCommands` 篩選，並解析說話者和素材引用。已消耗或目前不可用的選項不會出現在劇情中。沒有適用事件時回傳 `events: []`。未設定劇情檔時省略此欄位。
+設定 `V2_STORY_FILE` 並啟用 V2 後，成功回應另含 `story: { source, revision, events, presentation, presentations, crisis?, ending? }`。後端以當天的 `availableCommands` 與同日 `after` 順序篩選 `events`，並解析說話者和素材引用；選後場景（`afterScenes`）只在實際送出選項後經由 `story.presentation.beats` 及 `story.presentations` 提供，未選前不外洩。夜間結算、延遲後果、危機各階段／救援／技能／母株方案／永久傷害／危機完成、結局與個人後日談由引擎輸出 `outcomeEventIds`，並統一解析為 `story.presentations` 的一次性自動播放段落（依 `revision` 遞增）；`story.crisis`（第 15 天）與 `story.ending`（提交報告後即使 `availableCommands` 為 `[]` 仍提供）僅供唯讀狀態／結果查閱，不得作為第二個自動播放來源。後續無演出指令或連續劇情指令皆不會覆蓋尚未播放的演出；`GET`、成功 `POST` 與冪等重送回傳一致的 `story.presentation.id` 與 `story.presentations`（冪等重送不重複新增項目），避免重新整理或重送造成遺失或錯誤重播。未設定劇情檔時省略 `story`。
 
 使用 `story.events[].options[].command` 可直接送出劇情選項。資料格式、待交付標記及啟動指令見 [V2 劇情交付指南](V2_STORY_GUIDE.md)。
 

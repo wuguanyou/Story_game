@@ -19,8 +19,15 @@ const achievements = {
   fallback_ordinary: null
 } as const;
 
-type EndingId = keyof typeof achievements;
-type EpilogueId = "autonomous_recovery" | "estranged_recovery" | "dependent_care" | "long_term_care" | "ongoing_treatment";
+export type V2EndingId = keyof typeof achievements;
+export type V2EpilogueId = "autonomous_recovery" | "estranged_recovery" | "dependent_care" | "long_term_care" | "ongoing_treatment";
+export const V2_ENDING_IDS = Object.keys(achievements) as readonly V2EndingId[];
+export const V2_EPILOGUE_IDS: readonly V2EpilogueId[] = [
+  "autonomous_recovery", "estranged_recovery", "dependent_care", "long_term_care", "ongoing_treatment"
+];
+
+type EndingId = V2EndingId;
+type EpilogueId = V2EpilogueId;
 
 export interface V2FinalDayPolicy {
   readonly organizeEvidenceCost: 0 | 1;

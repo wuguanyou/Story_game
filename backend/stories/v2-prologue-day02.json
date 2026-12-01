@@ -87,6 +87,14 @@
       ]
     },
     {
+      "id": "busTransition",
+      "name": "轉場：巴士駛入森林",
+      "assetStatus": "pending",
+      "background": null,
+      "audio": [],
+      "lines": []
+    },
+    {
       "id": "hospitalArrival",
       "name": "封閉西翼與入院考核",
       "assetStatus": "pending",
@@ -102,6 +110,38 @@
       ]
     },
     {
+      "id": "day1AfterAcceptRules",
+      "name": "入院考核選後：接受規章",
+      "assetStatus": "pending",
+      "background": null,
+      "audio": [],
+      "lines": []
+    },
+    {
+      "id": "day1AfterAskWestWing",
+      "name": "入院考核選後：追問西翼",
+      "assetStatus": "pending",
+      "background": null,
+      "audio": [],
+      "lines": []
+    },
+    {
+      "id": "day1AfterAskNurse",
+      "name": "入院考核選後：詢問葉眠",
+      "assetStatus": "pending",
+      "background": null,
+      "audio": [],
+      "lines": []
+    },
+    {
+      "id": "day1NightWhiteFlower",
+      "name": "第 1 天深夜：窗邊白花",
+      "assetStatus": "pending",
+      "background": null,
+      "audio": [],
+      "lines": []
+    },
+    {
       "id": "shenWuRoom",
       "name": "沈霧病房",
       "assetStatus": "pending",
@@ -115,6 +155,54 @@
           "audio": null
         }
       ]
+    },
+    {
+      "id": "day2AfterInspect",
+      "name": "沈霧病房選後：直接檢查",
+      "assetStatus": "pending",
+      "background": null,
+      "audio": [],
+      "lines": []
+    },
+    {
+      "id": "day2AfterAccompany",
+      "name": "沈霧病房選後：遠處陪伴",
+      "assetStatus": "pending",
+      "background": null,
+      "audio": [],
+      "lines": []
+    },
+    {
+      "id": "day2AfterCoPlan",
+      "name": "沈霧病房選後：共同制定療程",
+      "assetStatus": "pending",
+      "background": null,
+      "audio": [],
+      "lines": []
+    },
+    {
+      "id": "day2NightAskedForHelp",
+      "name": "第 2 天夜間：玻璃破裂與主動求助",
+      "assetStatus": "pending",
+      "background": null,
+      "audio": [],
+      "lines": []
+    },
+    {
+      "id": "day2NightNurseIntervened",
+      "name": "第 2 天夜間：玻璃破裂與葉眠代處置",
+      "assetStatus": "pending",
+      "background": null,
+      "audio": [],
+      "lines": []
+    },
+    {
+      "id": "prologueTapeExposedScene",
+      "name": "延遲後果：白衡發現序章錄影帶",
+      "assetStatus": "pending",
+      "background": null,
+      "audio": [],
+      "lines": []
     }
   ],
   "events": [
@@ -140,7 +228,10 @@
             "type": "earlyEvent",
             "id": "prologue",
             "choice": "keepTape"
-          }
+          },
+          "afterScenes": [
+            "busTransition"
+          ]
         },
         {
           "id": "sendCopy",
@@ -149,7 +240,10 @@
             "type": "earlyEvent",
             "id": "prologue",
             "choice": "sendCopy"
-          }
+          },
+          "afterScenes": [
+            "busTransition"
+          ]
         },
         {
           "id": "photoOnly",
@@ -158,13 +252,19 @@
             "type": "earlyEvent",
             "id": "prologue",
             "choice": "photoOnly"
-          }
+          },
+          "afterScenes": [
+            "busTransition"
+          ]
         }
       ]
     },
     {
       "id": "day1",
       "day": 1,
+      "after": [
+        "prologue"
+      ],
       "title": "森林深處的療養院",
       "summary": "葉眠帶林序經過封閉西翼，白衡交付 21 天考核，林序發現識別證背面的 P-000 刮痕。",
       "sourcePages": [
@@ -182,7 +282,10 @@
             "type": "earlyEvent",
             "id": "day1",
             "choice": "acceptRules"
-          }
+          },
+          "afterScenes": [
+            "day1AfterAcceptRules"
+          ]
         },
         {
           "id": "askWestWing",
@@ -191,7 +294,10 @@
             "type": "earlyEvent",
             "id": "day1",
             "choice": "askWestWing"
-          }
+          },
+          "afterScenes": [
+            "day1AfterAskWestWing"
+          ]
         },
         {
           "id": "askNurse",
@@ -200,7 +306,10 @@
             "type": "earlyEvent",
             "id": "day1",
             "choice": "askNurse"
-          }
+          },
+          "afterScenes": [
+            "day1AfterAskNurse"
+          ]
         }
       ]
     },
@@ -224,7 +333,10 @@
             "type": "earlyEvent",
             "id": "day2",
             "choice": "inspect"
-          }
+          },
+          "afterScenes": [
+            "day2AfterInspect"
+          ]
         },
         {
           "id": "accompany",
@@ -233,7 +345,10 @@
             "type": "earlyEvent",
             "id": "day2",
             "choice": "accompany"
-          }
+          },
+          "afterScenes": [
+            "day2AfterAccompany"
+          ]
         },
         {
           "id": "coPlan",
@@ -242,8 +357,61 @@
             "type": "earlyEvent",
             "id": "day2",
             "choice": "coPlan"
-          }
+          },
+          "afterScenes": [
+            "day2AfterCoPlan"
+          ]
         }
+      ]
+    }
+  ],
+  "outcomes": [
+    {
+      "id": "night_day1",
+      "title": "第 1 天深夜：窗邊白花",
+      "summary": "深夜窗邊白花隨林序心跳開合，呼應錄影帶。",
+      "sourcePages": [
+        9
+      ],
+      "dialogueStatus": "pending",
+      "scenes": [
+        "day1NightWhiteFlower"
+      ]
+    },
+    {
+      "id": "night_day2_askedForHelp",
+      "title": "第 2 天夜間：沈霧主動求助",
+      "summary": "夜間玻璃破裂，沈霧自行拔刺。若曾尊重拒絕，他會主動求助。",
+      "sourcePages": [
+        9
+      ],
+      "dialogueStatus": "pending",
+      "scenes": [
+        "day2NightAskedForHelp"
+      ]
+    },
+    {
+      "id": "night_day2_nurseIntervened",
+      "title": "第 2 天夜間：葉眠代為處置",
+      "summary": "夜間玻璃破裂，沈霧自行拔刺。否則由葉眠代為處置。",
+      "sourcePages": [
+        9
+      ],
+      "dialogueStatus": "pending",
+      "scenes": [
+        "day2NightNurseIntervened"
+      ]
+    },
+    {
+      "id": "prologue_tapeExposed",
+      "title": "序章錄影帶曝光",
+      "summary": "白衡日後發現序章保留的錄影帶，警戒 +1。",
+      "sourcePages": [
+        4
+      ],
+      "dialogueStatus": "pending",
+      "scenes": [
+        "prologueTapeExposedScene"
       ]
     }
   ]

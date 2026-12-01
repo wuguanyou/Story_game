@@ -1,25 +1,37 @@
 // V2 開發測試台：直接送出 V2 指令並檢視後端狀態，供開發與驗收使用，不是正式遊戲畫面。
 // 不包含美術、正式劇情或規則判斷；可用的事件與選項由後端決定，送錯時會顯示後端的拒絕原因。
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { createV2Session, describeV2ApiError } from '../../api/v2GameApi.js';
+import { createV2PresentationTracker, createV2Session, describeV2ApiError } from '../../api/v2GameApi.js';
 
 const PATIENTS = ['A', 'B', 'C'];
 const PATIENT_NAMES = { A: '沈霧', B: '夏藤', C: '赤野' };
-export default function V2DevConsole({ session: injected }) {
+export default function V2DevConsole({ session: injected, tracker: injectedTracker }) {
   const session = useMemo(() => injected ?? createV2Session(), [injected]);
+  const tracker = useMemo(
+    () => injectedTracker ?? createV2PresentationTracker({ storage: globalThis.localStorage }),
+    [injectedTracker],
+  );
   const [snapshot, setSnapshot] = useState({ game: session.game, busy: session.busy });
   const [log, setLog] = useState([]);
   const [loadId, setLoadId] = useState('');
   const [selectedCommand, setSelectedCommand] = useState('');
   const [raw, setRaw] = useState('{ "type": "freeDialogue", "patientId": "A" }');
+  const [, setTrackerTick] = useState(0);
 
   useEffect(() => session.subscribe(setSnapshot), [session]);
+  useEffect(() => tracker.subscribe(() => setTrackerTick(tick => tick + 1)), [tracker]);
 
   const { game, busy } = snapshot;
   const state = game?.state;
+  const story = game?.story;
   const disabled = busy || !game;
   const commands = game?.availableCommands ?? [];
   const selected = commands.find(command => JSON.stringify(command) === selectedCommand) ?? commands[0];
+  const pendingPresentations = tracker.getPendingPresentations(game);
+  const nextPending = pendingPresentations[0] ?? null;
+  const shouldPlayPresentation = pendingPresentations.length > 0;
+  const displayPresentation = nextPending;
+  const progress = game ? tracker.getProgress(game.id) : null;
 
   const nextLogId = useRef(0);
   function addLog(ok, label, text) {
@@ -92,6 +104,105 @@ export default function V2DevConsole({ session: injected }) {
               ))}
             </tbody>
           </table>
+        </section>
+      )}
+
+      {story && (
+        <section aria-label="劇情演出">
+          <h2>劇情演出</h2>
+          <p data-testid="presentation-id">
+            演出識別：<code>{nextPending?.id ?? story.presentation.id}</code>（{shouldPlayPresentation ? `待播放（共 ${pendingPresentations.length} 段）` : '無新段落或已播放'}，已播版本：{progress?.lastRevision ?? -1}）
+          </p>
+          {pendingPresentations.length > 0 && (
+            <ol data-testid="presentation-queue">
+              {pendingPresentations.map(item => (
+                <li key={item.id}>
+                  <code>{item.id}</code>：{item.beats.map(beat => beat.scenes.map(scene => scene.name).join(' → ')).join(' / ')}
+                </li>
+              ))}
+            </ol>
+          )}
+          {story.presentation.outcomeEventIds.length > 0 && (
+            <p data-testid="outcome-events">引擎結果事件：{story.presentation.outcomeEventIds.join('、')}</p>
+          )}
+          {displayPresentation && (
+            <div data-testid="presentation-beats">
+              {displayPresentation.beats.map(beat => (
+                <article key={beat.id}>
+                  <h3>[{beat.kind}] {beat.title}（{beat.dialogueStatus}）</h3>
+                  <p>{beat.summary}</p>
+                  {beat.scenes.map(scene => (
+                    <div key={scene.id}>
+                      <strong>{scene.name}</strong>（素材：{scene.assetStatus}）
+                      {scene.lines.map((line, index) => (
+                        <p key={index}>{line.speaker.name}：{line.text}</p>
+                      ))}
+                    </div>
+                  ))}
+                </article>
+              ))}
+              {shouldPlayPresentation && (
+                <button type="button" onClick={() => tracker.markPlayed(game, nextPending)}>
+                  標記本次演出已播放
+                </button>
+              )}
+            </div>
+          )}
+          {story.events.length > 0 && (
+            <div data-testid="story-events">
+              {story.events.map(event => (
+                <article key={event.id} data-testid={`story-event-${event.id}`}>
+                  <h3>{event.title}（第 {event.day} 天，{event.dialogueStatus}）</h3>
+                  <p>{event.summary}</p>
+                  {event.scenes.map(scene => (
+                    <div key={scene.id}>
+                      <strong>{scene.name}</strong>
+                      {scene.lines.map((line, index) => (
+                        <p key={index}>{line.speaker.name}：{line.text}</p>
+                      ))}
+                    </div>
+                  ))}
+                  <div>
+                    {event.options.map(option => (
+                      <button key={option.id} type="button" disabled={disabled} onClick={() => send(option.command)}>
+                        {option.label}
+                      </button>
+                    ))}
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+          {story.crisis && (
+            <div data-testid="story-crisis">
+              <h3>危機狀態查閱（非自動播放）：{story.crisis.stagePresentation?.title ?? story.crisis.stage}</h3>
+              <p>
+                階段：{story.crisis.stage}
+                {story.crisis.motherPlant ? `｜母株方案：${story.crisis.motherPlant.presentation?.title ?? story.crisis.motherPlant.plan}` : ''}
+              </p>
+              <ul>
+                {PATIENTS.map(pid => (
+                  <li key={pid}>
+                    {pid} {PATIENT_NAMES[pid]}：{story.crisis.patients[pid].choice ?? '未救援'}
+                    {story.crisis.patients[pid].irreversibleInjury ? '（不可逆傷害）' : ''}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {story.ending && (
+            <div data-testid="story-ending">
+              <h3>結局結果查閱（非自動播放）：{story.ending.presentation?.title ?? story.ending.id}</h3>
+              {story.ending.presentation && <p>{story.ending.presentation.summary}</p>}
+              <ul>
+                {PATIENTS.map(pid => (
+                  <li key={pid}>
+                    {pid} {PATIENT_NAMES[pid]}：{story.ending.epilogues[pid].map(entry => entry.presentation?.title ?? entry.id).join('、')}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </section>
       )}
 

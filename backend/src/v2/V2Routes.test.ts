@@ -9,7 +9,9 @@ import {
   dawnGateRoute, entangledRoute, ordinaryFallbackRoute, sterileGreenhouseRoute,
   symbioticFlowerRoute, whiteGardenRoute, witheredAllRoute
 } from "./V2PlaythroughRoutes.js";
+import { fileURLToPath } from "node:url";
 import { v2GameRoutes, type V2ClientCommand, type V2RouteOptions } from "./V2Routes.js";
+import { loadV2Story } from "./V2Story.js";
 
 // 測試用的暫定人格映射（非正式「選項 → 軸向」表），與驗收路線的 ISFJ 映射相同。
 const PROVISIONAL_PERSONALITY: V2RouteOptions["personality"] = command => {
@@ -29,6 +31,7 @@ type View = {
   id: string; revision: number; profile: string; careMode: string; replayed?: boolean; changed?: boolean;
   state: Record<string, any>;
   availableCommands: V2ClientCommand[];
+  story?: Record<string, any>;
 };
 
 async function withApi(options: V2RouteOptions | undefined, run: (api: Api) => Promise<void>) {
@@ -473,5 +476,261 @@ test("V2 API：未設定候選設定檔時回傳 503，並有遊戲數量上限"
     assert.equal((await api.create()).status, 201);
     assert.equal((await api.create()).status, 201);
     assert.deepEqual(await api.create(), { status: 503, body: { error: "session_limit" } });
+  });
+});
+
+test("V2 API 劇情契約：序章至第 2 天同日順序、巴士轉場、選後演出、兩種夜間結果與重送一致", async () => {
+  const story = loadV2Story(fileURLToPath(new URL("../../stories/v2-prologue-day02.json", import.meta.url)));
+  await withApi({ ...acceptance, story }, async api => {
+    const created = await api.create();
+    assert.equal(created.status, 201);
+    // 同日順序：畫面只先露出序章，但 acceptance 引擎規則未改動（availableCommands 仍含 day1）。
+    assert.deepEqual(created.body.story.events.map((e: { id: string }) => e.id), ["prologue"]);
+    assert.equal(created.body.story.presentation.id, "rev-0:initial");
+    assertListed(created.body, { type: "earlyEvent", id: "day1", choice: "acceptRules" });
+
+    // 選序章 -> 巴士轉場 -> 露出 day1；重送同一 commandId 回傳完全一致的 presentation.id 且不重複計分。
+    const p1 = await api.send(created.body.id, {
+      revision: 0, commandId: "pro-1", command: { type: "earlyEvent", id: "prologue", choice: "keepTape" }
+    });
+    assert.equal(p1.status, 200);
+    assert.equal(p1.body.story.presentation.id, "rev-1:pro-1");
+    assert.deepEqual(p1.body.story.presentation.beats[0].scenes.map((s: { id: string }) => s.id), ["busTransition"]);
+    assert.deepEqual(p1.body.story.events.map((e: { id: string }) => e.id), ["day1"]);
+
+    const replay = await api.send(created.body.id, {
+      revision: 0, commandId: "pro-1", command: { type: "earlyEvent", id: "prologue", choice: "keepTape" }
+    });
+    assert.equal(replay.body.replayed, true);
+    assert.deepEqual(replay.body.story, p1.body.story);
+    assert.deepEqual((await api.get(created.body.id)).body.story, p1.body.story);
+
+    // 第 2 天兩種夜間結果：coPlan -> askedForHelp；inspect -> nurseIntervened（settleNight 後再 advanceDay 不重複觸發）。
+    const playerA = new Player(api, p1.body);
+    await playerA.command({ type: "earlyEvent", id: "day1", choice: "acceptRules" });
+    for (let i = 0; i < 5; i++) await playerA.command({ type: "action", id: "coPlan", patientId: "A" });
+    await playerA.command({ type: "advanceDay" });
+    assert.ok(playerA.view.state.day === 2);
+    await playerA.command({ type: "earlyEvent", id: "day2", choice: "coPlan" });
+    for (let i = 0; i < 4; i++) await playerA.command({ type: "action", id: "coPlan", patientId: "A" });
+    await playerA.command({ type: "advanceDay" });
+    const storyA = (playerA.view as unknown as { story: { presentation: { outcomeEventIds: string[]; beats: { sourceId: string }[] } } }).story;
+    assert.ok(storyA.presentation.outcomeEventIds.includes("night_day2_askedForHelp"));
+    assert.ok(storyA.presentation.beats.some(beat => beat.sourceId === "night_day2_askedForHelp"));
+
+    const playerB = new Player(api, (await api.create()).body);
+    await playerB.command({ type: "earlyEvent", id: "prologue", choice: "photoOnly" });
+    await playerB.command({ type: "earlyEvent", id: "day1", choice: "acceptRules" });
+    for (let i = 0; i < 5; i++) await playerB.command({ type: "action", id: "coPlan", patientId: "A" });
+    await playerB.command({ type: "advanceDay" });
+    await playerB.command({ type: "earlyEvent", id: "day2", choice: "inspect" });
+    for (let i = 0; i < 4; i++) await playerB.command({ type: "action", id: "coPlan", patientId: "A" });
+    await playerB.command({ type: "settleNight" });
+    const settledStory = (playerB.view as unknown as {
+      story: { presentation: { outcomeEventIds: string[]; beats: { sourceId: string }[] }; presentations: { id: string; outcomeEventIds: string[] }[] };
+    }).story;
+    assert.ok(settledStory.presentation.outcomeEventIds.includes("night_day2_nurseIntervened"));
+    assert.ok(settledStory.presentation.beats.some(beat => beat.sourceId === "night_day2_nurseIntervened"));
+    assert.ok(settledStory.presentations.some(item => item.outcomeEventIds.includes("night_day2_nurseIntervened")));
+    await playerB.command({ type: "advanceDay" });
+    const afterAdvance = (playerB.view as unknown as {
+      story: { presentation: { outcomeEventIds: string[] }; presentations: { id: string; outcomeEventIds: string[] }[] };
+    }).story;
+    assert.deepEqual(afterAdvance.presentation.outcomeEventIds, []);
+    assert.ok(afterAdvance.presentations.some(item => item.outcomeEventIds.includes("night_day2_nurseIntervened")));
+  });
+});
+
+test("V2 API 劇情契約 P1 回歸：後續無演出或連續指令不覆蓋未播演出，冪等重送不重複新增", async () => {
+  const story = loadV2Story(fileURLToPath(new URL("../../stories/v2-prologue-day02.json", import.meta.url)));
+  await withApi({ ...acceptance, story }, async api => {
+    const created = await api.create();
+    const id = created.body.id as string;
+
+    // 1. 選序章產生巴士轉場 (rev 1)，再用冪等重送確認不重複新增
+    const r1 = await api.send(id, {
+      revision: 0, commandId: "p1-pro", command: { type: "earlyEvent", id: "prologue", choice: "keepTape" }
+    });
+    assert.equal(r1.status, 200);
+    assert.deepEqual(r1.body.story.presentations.map((p: { id: string }) => p.id), ["rev-1:p1-pro"]);
+
+    const replay = await api.send(id, {
+      revision: 0, commandId: "p1-pro", command: { type: "earlyEvent", id: "prologue", choice: "keepTape" }
+    });
+    assert.equal(replay.body.replayed, true);
+    assert.deepEqual(replay.body.story.presentations.map((p: { id: string }) => p.id), ["rev-1:p1-pro"]);
+
+    // 2. 接著送出無演出指令（coPlan 與 freeDialogue），先前未播的巴士轉場不得遺失
+    const r2 = await api.send(id, {
+      revision: 1, commandId: "p1-act", command: { type: "action", id: "coPlan", patientId: "A" }
+    });
+    assert.equal(r2.status, 200);
+    assert.deepEqual(r2.body.story.presentation.beats, []);
+    assert.deepEqual(r2.body.story.presentations.map((p: { id: string }) => p.id), ["rev-1:p1-pro"]);
+
+    const r3 = await api.send(id, {
+      revision: 2, commandId: "p1-free", command: { type: "freeDialogue", patientId: "A" }
+    });
+    assert.equal(r3.status, 200);
+    assert.deepEqual(r3.body.story.presentation.beats, []);
+    assert.deepEqual(r3.body.story.presentations.map((p: { id: string }) => p.id), ["rev-1:p1-pro"]);
+
+    // 3. 連續送出第 1 天事件 (rev 4)，再送無演出行動 (rev 5)，確認 GET 依正確順序保留全部未播演出
+    const r4 = await api.send(id, {
+      revision: 3, commandId: "p1-day1", command: { type: "earlyEvent", id: "day1", choice: "acceptRules" }
+    });
+    assert.equal(r4.status, 200);
+    const r5 = await api.send(id, {
+      revision: 4, commandId: "p1-act2", command: { type: "action", id: "coPlan", patientId: "A" }
+    });
+    assert.equal(r5.status, 200);
+
+    const fetched = await api.get(id);
+    assert.equal(fetched.status, 200);
+    assert.deepEqual(fetched.body, r5.body);
+    assert.deepEqual(
+      fetched.body.story.presentations.map((p: { id: string; revision: number; beats: { scenes: { id: string }[] }[] }) => ({
+        id: p.id,
+        revision: p.revision,
+        scenes: p.beats.flatMap(b => b.scenes.map(s => s.id))
+      })),
+      [
+        { id: "rev-1:p1-pro", revision: 1, scenes: ["busTransition"] },
+        { id: "rev-4:p1-day1", revision: 4, scenes: ["day1AfterAcceptRules"] }
+      ]
+    );
+  });
+});
+
+test("V2 API 劇情契約：七條路線全程驗證第 15 天危機演出與第 21 天六結局＋普通後備＋個人後日談不漏播且不重複", async () => {
+  const story = loadV2Story(fileURLToPath(new URL("../../stories/v2-crisis-ending.fixture.json", import.meta.url)));
+  await withApi({ ...acceptance, story }, async api => {
+    for (const [route, ending] of routes) {
+      const player = await playOverHttp(api, route);
+      const view = player.view as View & {
+        story: {
+          events: unknown[];
+          presentation: { id: string; outcomeEventIds: string[] };
+          presentations: { id: string; revision: number; outcomeEventIds: string[]; beats: { sourceId: string; scenes: { id: string }[] }[] }[];
+          ending?: {
+            id: string;
+            achievementId: string | null;
+            presentation: { id: string; scenes: { id: string }[] } | null;
+            epilogues: Record<"A" | "B" | "C", { id: string; presentation: { scenes: { id: string }[] } | null }[]>;
+          };
+        };
+      };
+      assert.deepEqual(view.availableCommands, [], route.name);
+      assert.deepEqual(view.story.events, [], route.name);
+      assert.equal(view.story.ending?.id, ending, route.name);
+      assert.ok(view.story.ending?.presentation, route.name);
+      assert.ok(view.story.presentation.outcomeEventIds.includes(`ending_${ending}`), route.name);
+      for (const pid of ["A", "B", "C"] as const) {
+        assert.ok(view.story.ending!.epilogues[pid].length > 0, `${route.name}:${pid}`);
+        assert.ok(view.story.ending!.epilogues[pid].every(entry => entry.presentation !== null), `${route.name}:${pid}`);
+      }
+
+      // 唯一自動播放來源驗證：每個一次性的危機、結局與後日談事件在 story.presentations 恰好出現 1 次
+      const beatSourceIds = view.story.presentations.flatMap(item => item.beats.map(beat => beat.sourceId));
+      const countOf = (sourceId: string) => beatSourceIds.filter(id => id === sourceId).length;
+      assert.equal(countOf("crisis_begin"), 1, route.name);
+      assert.equal(countOf("crisis_motherPlant_ready"), 1, route.name);
+      assert.equal(countOf("crisis_complete"), 1, route.name);
+      assert.equal(countOf(`ending_${ending}`), 1, route.name);
+      assert.equal(beatSourceIds.filter(id => id.startsWith("crisis_rescue_")).length, 3, route.name);
+      assert.equal(beatSourceIds.filter(id => /^crisis_motherPlant_(?!ready$)/.test(id)).length, 1, route.name);
+      for (const pid of ["A", "B", "C"] as const) {
+        for (const entry of view.story.ending!.epilogues[pid]) {
+          assert.equal(countOf(`epilogue_${pid}_${entry.id}`), 1, `${route.name}:${pid}:${entry.id}`);
+        }
+      }
+
+      if (route === symbioticFlowerRoute) {
+        assert.equal(countOf("crisis_skill_ISFJ"), 1);
+      }
+      for (const pid of ["A", "B", "C"] as const) {
+        if (view.state.irreversibleInjuries[pid]) {
+          assert.equal(countOf(`crisis_injury_${pid}`), 1, `${route.name}:${pid}`);
+        }
+      }
+
+      // 冪等重送與重新整理不重複新增演出，亦不更動 AP / 人格 / revision
+      const resubmit = await api.send(view.id, {
+        revision: view.revision, commandId: "resubmit-final", command: { type: "submitReport" }
+      });
+      assert.equal(resubmit.status, 200);
+      assert.equal(resubmit.body.changed, false);
+      assert.deepEqual(resubmit.body.story, view.story, route.name);
+      assert.deepEqual((await api.get(view.id)).body, view, route.name);
+    }
+  });
+});
+
+test("V2 API 劇情契約：第 15 天危機各階段、冪等重送與重新讀取維持單一不重複演出佇列", async () => {
+  const story = loadV2Story(fileURLToPath(new URL("../../stories/v2-crisis-ending.fixture.json", import.meta.url)));
+  await withApi({ ...acceptance, story }, async api => {
+    const created = await api.create();
+    const player = new Player(api, created.body);
+    for (let day = 1; day < 15; day++) {
+      for (const step of symbioticFlowerRoute.days[day] ?? []) {
+        for (const command of clientCommands(step)) await player.command(command);
+      }
+      await player.command({ type: "advanceDay" });
+    }
+    assert.equal(player.view.state.day, 15);
+    await player.command({ type: "beginCrisis" });
+    await player.command({ type: "rescue", patientId: "A", choice: "openWithConsent" });
+    // 冪等重送 rescue，確認不重複新增演出
+    const replayRescue = await api.send(player.view.id, {
+      revision: player.view.revision - 1,
+      commandId: `cmd-${(player as unknown as { count: number }).count}`,
+      command: { type: "rescue", patientId: "A", choice: "openWithConsent" }
+    });
+    assert.equal(replayRescue.body.replayed, true);
+    assert.deepEqual(replayRescue.body.story, (player.view as unknown as { story: unknown }).story);
+
+    await player.command({ type: "rescue", patientId: "B", choice: "releaseIndependently" });
+    await player.command({ type: "rescue", patientId: "C", choice: "returnPhoto" });
+    await player.command({ type: "personalitySkill", target: "C" });
+    await player.command({ type: "finishRescues" });
+    await player.command({ type: "resolveMotherPlant", plan: "shutdown" });
+
+    const fetched = await api.get(player.view.id);
+    assert.equal(fetched.status, 200);
+    assert.deepEqual(fetched.body, player.view);
+    const orderedSources = fetched.body.story!.presentations.flatMap((item: { beats: { sourceId: string }[] }) =>
+      item.beats.map(beat => beat.sourceId));
+    assert.deepEqual(orderedSources, [
+      "crisis_begin",
+      "crisis_rescue_A_openWithConsent",
+      "crisis_rescue_B_releaseIndependently",
+      "crisis_rescue_C_returnPhoto",
+      "crisis_skill_ISFJ",
+      "crisis_motherPlant_ready",
+      "crisis_motherPlant_shutdown",
+      "crisis_complete"
+    ]);
+    assert.equal(fetched.body.story!.crisis.stage, "complete");
+  });
+
+  // 高 M（轉移療法）＋高 R（wait + shutdown）觸發危機結算永久傷害 crisis_injury_A，確認納入 story.presentations
+  await withApi({ ...acceptance, story }, async api => {
+    const player = new Player(api, (await api.create()).body);
+    for (let day = 1; day < 15; day++) {
+      if (day === 4) await player.command({ type: "earlyEvent", id: "day4", choice: "acceptDevice" });
+      for (let ap = 0; ap < 5; ap++) {
+        await player.command(day >= 4 ? { type: "action", id: "transferTherapy", patientId: "B" } : { type: "action", id: "coPlan", patientId: "B" });
+      }
+      await player.command({ type: "advanceDay" });
+    }
+    await player.command({ type: "beginCrisis" });
+    await player.command({ type: "rescue", patientId: "A", choice: "wait" });
+    await player.command({ type: "rescue", patientId: "B", choice: "acceptClinging" });
+    await player.command({ type: "rescue", patientId: "C", choice: "accompany" });
+    await player.command({ type: "finishRescues" });
+    await player.command({ type: "resolveMotherPlant", plan: "shutdown" });
+    assert.equal(player.view.state.irreversibleInjuries.A, true);
+    const ids = player.view.story!.presentations.flatMap((p: { beats: { sourceId: string }[] }) => p.beats.map(b => b.sourceId));
+    assert.equal(ids.filter((id: string) => id === "crisis_injury_A").length, 1);
   });
 });

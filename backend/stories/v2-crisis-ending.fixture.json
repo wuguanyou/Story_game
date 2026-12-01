@@ -1,0 +1,255 @@
+{
+  "schemaVersion": 1,
+  "source": "植心溫室_2.0_完整修訂企劃_字體與文字校正版.pdf（危機與結局契約測試資料）",
+  "speakers": [
+    { "id": "linXu", "name": "林序" },
+    { "id": "baiHeng", "name": "白衡" },
+    { "id": "shenWu", "name": "沈霧" },
+    { "id": "xiaTeng", "name": "夏藤" },
+    { "id": "chiYe", "name": "赤野" }
+  ],
+  "assets": [],
+  "scenes": [
+    {
+      "id": "crisisAlarm",
+      "name": "第 15 天滿月警報",
+      "assetStatus": "pending",
+      "background": null,
+      "audio": [],
+      "lines": [
+        { "speaker": "chiYe", "text": "我不值得被救", "portrait": null, "audio": null }
+      ]
+    },
+    { "id": "crisisStageRescue", "name": "危機階段：個別救援", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "crisisStageMotherPlant", "name": "危機階段：母株最終選擇", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "crisisMotherPlantPrompt", "name": "母株最終選擇現場", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "crisisStageComplete", "name": "危機階段：滿月結算", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "crisisSkillISFJ", "name": "人格技能：安全庇護", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "crisisRescueAPrompt", "name": "沈霧救援現場", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "crisisRescueBPrompt", "name": "夏藤救援現場", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "crisisRescueCPrompt", "name": "赤野救援現場", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "crisisRescueAOpen", "name": "沈霧救援結果：自主開門", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "crisisRescueAForce", "name": "沈霧救援結果：強制開門", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "crisisRescueAWait", "name": "沈霧救援結果：等待", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "crisisRescueBRelease", "name": "夏藤救援結果：自行鬆開", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "crisisRescueBCut", "name": "夏藤救援結果：切斷", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "crisisRescueBAccept", "name": "夏藤救援結果：接受依附", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "crisisRescueCPhoto", "name": "赤野救援結果：交還照片", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "crisisRescueCSedate", "name": "赤野救援結果：鎮靜處置", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "crisisRescueCAccompany", "name": "赤野救援結果：陪伴", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "crisisMotherSupport", "name": "母株方案：支持實驗", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "crisisMotherShutdown", "name": "母株方案：關閉裝置", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "crisisMotherVessel", "name": "母株方案：成為容器", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "crisisMotherEvacuate", "name": "母株方案：公開並疏散", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "crisisInjuryA", "name": "不可逆傷害：沈霧", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "crisisInjuryB", "name": "不可逆傷害：夏藤", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "crisisInjuryC", "name": "不可逆傷害：赤野", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    {
+      "id": "ending01Scene",
+      "name": "Ending 01：共生之花",
+      "assetStatus": "pending",
+      "background": null,
+      "audio": [],
+      "lines": [
+        { "speaker": "shenWu", "text": "這一次，是我自己選擇相信你。", "portrait": null, "audio": null }
+      ]
+    },
+    {
+      "id": "ending02Scene",
+      "name": "Ending 02：無菌溫室",
+      "assetStatus": "pending",
+      "background": null,
+      "audio": [],
+      "lines": [
+        { "speaker": "shenWu", "text": "請問，你是誰？", "portrait": null, "audio": null }
+      ]
+    },
+    {
+      "id": "ending03Scene",
+      "name": "Ending 03：互相纏繞",
+      "assetStatus": "pending",
+      "background": null,
+      "audio": [],
+      "lines": [
+        { "speaker": "xiaTeng", "text": "你說過不會丟下我。", "portrait": null, "audio": null }
+      ]
+    },
+    {
+      "id": "ending04Scene",
+      "name": "Ending 04：枯萎殆盡",
+      "assetStatus": "pending",
+      "background": null,
+      "audio": [],
+      "lines": [
+        { "speaker": "baiHeng", "text": "這一次的實驗失敗了。", "portrait": null, "audio": null }
+      ]
+    },
+    {
+      "id": "ending05Scene",
+      "name": "Ending 05：白色花園",
+      "assetStatus": "pending",
+      "background": null,
+      "audio": [],
+      "lines": [
+        { "speaker": "shenWu", "text": "你不是說過，不該為別人失去自己嗎？", "portrait": null, "audio": null },
+        { "speaker": "linXu", "text": "這一次，我也想試著被幫助。", "portrait": null, "audio": null }
+      ]
+    },
+    {
+      "id": "ending06Scene",
+      "name": "Ending 06：破曉之門",
+      "assetStatus": "pending",
+      "background": null,
+      "audio": [],
+      "lines": [
+        { "speaker": "xiaTeng", "text": "接下來去哪裡？", "portrait": null, "audio": null },
+        { "speaker": "linXu", "text": "去任何我們自己想去的地方。", "portrait": null, "audio": null }
+      ]
+    },
+    {
+      "id": "endingFallbackScene",
+      "name": "普通後備：普通康復／留院觀察",
+      "assetStatus": "pending",
+      "background": null,
+      "audio": [],
+      "lines": []
+    },
+    { "id": "epilogueAutonomous", "name": "個人後日談：自主康復", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "epilogueEstranged", "name": "個人後日談：疏離康復", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "epilogueDependent", "name": "個人後日談：依附照護", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "epilogueLongTerm", "name": "個人後日談：長期照護", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "epilogueOngoing", "name": "個人後日談：持續療程", "assetStatus": "pending", "background": null, "audio": [], "lines": [] }
+  ],
+  "events": [
+    {
+      "id": "crisisBegin",
+      "day": 15,
+      "title": "滿月之下的盛放",
+      "summary": "警報響起，母株根系封住走廊。",
+      "sourcePages": [16, 20],
+      "dialogueStatus": "pending",
+      "scenes": ["crisisAlarm"],
+      "options": [
+        { "id": "begin", "label": "進入滿月危機", "command": { "type": "beginCrisis" } }
+      ]
+    },
+    {
+      "id": "crisisRescueA",
+      "day": 15,
+      "after": ["crisisBegin"],
+      "title": "滿月救援：沈霧",
+      "summary": "沈霧拒絕開門。",
+      "sourcePages": [16, 20],
+      "dialogueStatus": "pending",
+      "scenes": ["crisisRescueAPrompt"],
+      "options": [
+        { "id": "openWithConsent", "label": "由他決定開門", "command": { "type": "rescue", "patientId": "A", "choice": "openWithConsent" } },
+        { "id": "forceOpen", "label": "強制開門", "command": { "type": "rescue", "patientId": "A", "choice": "forceOpen" } },
+        { "id": "wait", "label": "等待", "command": { "type": "rescue", "patientId": "A", "choice": "wait" } }
+      ]
+    },
+    {
+      "id": "crisisRescueB",
+      "day": 15,
+      "after": ["crisisBegin"],
+      "title": "滿月救援：夏藤",
+      "summary": "夏藤試圖留住林序。",
+      "sourcePages": [16, 20],
+      "dialogueStatus": "pending",
+      "scenes": ["crisisRescueBPrompt"],
+      "options": [
+        { "id": "releaseIndependently", "label": "引導自行鬆開", "command": { "type": "rescue", "patientId": "B", "choice": "releaseIndependently" } },
+        { "id": "cutVine", "label": "切斷", "command": { "type": "rescue", "patientId": "B", "choice": "cutVine" } },
+        { "id": "acceptClinging", "label": "接受依附", "command": { "type": "rescue", "patientId": "B", "choice": "acceptClinging" } }
+      ]
+    },
+    {
+      "id": "crisisRescueC",
+      "day": 15,
+      "after": ["crisisBegin"],
+      "title": "滿月救援：赤野",
+      "summary": "赤野在危機中拒絕被救。",
+      "sourcePages": [16, 20],
+      "dialogueStatus": "pending",
+      "scenes": ["crisisRescueCPrompt"],
+      "options": [
+        { "id": "returnPhoto", "label": "交還照片並承認悲傷", "command": { "type": "rescue", "patientId": "C", "choice": "returnPhoto" } },
+        { "id": "sedate", "label": "鎮靜處置", "command": { "type": "rescue", "patientId": "C", "choice": "sedate" } },
+        { "id": "accompany", "label": "陪伴", "command": { "type": "rescue", "patientId": "C", "choice": "accompany" } }
+      ]
+    },
+    {
+      "id": "crisisMotherPlant",
+      "day": 15,
+      "after": ["crisisBegin", "crisisRescueA", "crisisRescueB", "crisisRescueC"],
+      "title": "母株最終選擇",
+      "summary": "三位病患救援完成後，決定母株處置方案。",
+      "sourcePages": [20],
+      "dialogueStatus": "pending",
+      "scenes": ["crisisMotherPlantPrompt"],
+      "options": [
+        { "id": "support", "label": "支持實驗", "command": { "type": "resolveMotherPlant", "plan": "support" } },
+        { "id": "shutdown", "label": "關閉裝置", "command": { "type": "resolveMotherPlant", "plan": "shutdown" } },
+        { "id": "vessel", "label": "成為容器", "command": { "type": "resolveMotherPlant", "plan": "vessel" } },
+        { "id": "evacuate", "label": "公開並疏散", "command": { "type": "resolveMotherPlant", "plan": "evacuate" } }
+      ]
+    }
+  ],
+  "outcomes": [
+    { "id": "crisis_skill_ISFJ", "title": "人格技能：安全庇護", "summary": "危機中發動 ISFJ 技能安全庇護。", "sourcePages": [8, 20], "dialogueStatus": "pending", "scenes": ["crisisSkillISFJ"] },
+    { "id": "crisis_injury_A", "title": "不可逆傷害：沈霧", "summary": "沈霧於危機結算標記不可逆傷害。", "sourcePages": [16, 20], "dialogueStatus": "pending", "scenes": ["crisisInjuryA"] },
+    { "id": "crisis_injury_B", "title": "不可逆傷害：夏藤", "summary": "夏藤於危機結算標記不可逆傷害。", "sourcePages": [16, 20], "dialogueStatus": "pending", "scenes": ["crisisInjuryB"] },
+    { "id": "crisis_injury_C", "title": "不可逆傷害：赤野", "summary": "赤野於危機結算標記不可逆傷害。", "sourcePages": [16, 20], "dialogueStatus": "pending", "scenes": ["crisisInjuryC"] }
+  ],
+  "crisis": {
+    "stages": [
+      { "stage": "inactive", "title": "危機前夕", "summary": "警報響起，尚未入場。", "sourcePages": [16], "dialogueStatus": "pending", "scenes": ["crisisAlarm"] },
+      { "stage": "rescue", "title": "個別救援階段", "summary": "三位病患各選一次救援，另可用一次人格技能。", "sourcePages": [20], "dialogueStatus": "pending", "scenes": ["crisisStageRescue"] },
+      { "stage": "motherPlant", "title": "母株方案階段", "summary": "選擇母株最終處置方案。", "sourcePages": [20], "dialogueStatus": "pending", "scenes": ["crisisStageMotherPlant"] },
+      { "stage": "complete", "title": "危機結算完成", "summary": "已記錄救援、母株方案與不可逆傷害。", "sourcePages": [20], "dialogueStatus": "pending", "scenes": ["crisisStageComplete"] }
+    ],
+    "rescues": [
+      { "patientId": "A", "choice": "openWithConsent", "title": "沈霧：自主開門", "summary": "由沈霧決定開門。", "sourcePages": [20], "dialogueStatus": "pending", "scenes": ["crisisRescueAOpen"] },
+      { "patientId": "A", "choice": "forceOpen", "title": "沈霧：強制開門", "summary": "強制開門處置。", "sourcePages": [20], "dialogueStatus": "pending", "scenes": ["crisisRescueAForce"] },
+      { "patientId": "A", "choice": "wait", "title": "沈霧：等待", "summary": "在門外等待。", "sourcePages": [20], "dialogueStatus": "pending", "scenes": ["crisisRescueAWait"] },
+      { "patientId": "B", "choice": "releaseIndependently", "title": "夏藤：自行鬆開", "summary": "引導夏藤自行鬆開。", "sourcePages": [20], "dialogueStatus": "pending", "scenes": ["crisisRescueBRelease"] },
+      { "patientId": "B", "choice": "cutVine", "title": "夏藤：切斷藤蔓", "summary": "切斷纏繞的藤蔓。", "sourcePages": [20], "dialogueStatus": "pending", "scenes": ["crisisRescueBCut"] },
+      { "patientId": "B", "choice": "acceptClinging", "title": "夏藤：接受依附", "summary": "接受夏藤依附。", "sourcePages": [20], "dialogueStatus": "pending", "scenes": ["crisisRescueBAccept"] },
+      { "patientId": "C", "choice": "returnPhoto", "title": "赤野：交還照片", "summary": "交還照片並承認悲傷。", "sourcePages": [20], "dialogueStatus": "pending", "scenes": ["crisisRescueCPhoto"] },
+      { "patientId": "C", "choice": "sedate", "title": "赤野：鎮靜處置", "summary": "對赤野施以鎮靜處置。", "sourcePages": [20], "dialogueStatus": "pending", "scenes": ["crisisRescueCSedate"] },
+      { "patientId": "C", "choice": "accompany", "title": "赤野：陪伴", "summary": "留在赤野身邊陪伴。", "sourcePages": [20], "dialogueStatus": "pending", "scenes": ["crisisRescueCAccompany"] }
+    ],
+    "motherPlants": [
+      { "plan": "support", "title": "支持實驗", "summary": "記錄 Support。", "sourcePages": [20], "dialogueStatus": "pending", "scenes": ["crisisMotherSupport"] },
+      { "plan": "shutdown", "title": "關閉裝置", "summary": "關閉轉移裝置。", "sourcePages": [20], "dialogueStatus": "pending", "scenes": ["crisisMotherShutdown"] },
+      { "plan": "vessel", "title": "成為容器", "summary": "記錄 Vessel，主角不可離院。", "sourcePages": [20], "dialogueStatus": "pending", "scenes": ["crisisMotherVessel"] },
+      { "plan": "evacuate", "title": "公開並疏散", "summary": "記錄 Evacuate 與 Publish。", "sourcePages": [20], "dialogueStatus": "pending", "scenes": ["crisisMotherEvacuate"] }
+    ]
+  },
+  "endings": [
+    { "id": "01_symbiotic_flower", "title": "01 共生之花", "summary": "三人自主離院、寄信。成就：讓心重新開花。", "sourcePages": [22, 25], "dialogueStatus": "pending", "scenes": ["ending01Scene"] },
+    { "id": "02_sterile_greenhouse", "title": "02 無菌溫室", "summary": "考核證書，過多轉移可伴隨記憶損失。成就：完美的治療數據。", "sourcePages": [22, 25], "dialogueStatus": "pending", "scenes": ["ending02Scene"] },
+    { "id": "03_entangled", "title": "03 互相纏繞", "summary": "留院與依附，各病患演出有別。成就：無法分離的根。", "sourcePages": [23, 25], "dialogueStatus": "pending", "scenes": ["ending03Scene"] },
+    { "id": "04_withered_all", "title": "04 枯萎殆盡", "summary": "空白報告，保留其他人後日談。成就：無聲的溫室。", "sourcePages": [23, 25], "dialogueStatus": "pending", "scenes": ["ending04Scene"] },
+    { "id": "05_white_garden", "title": "05 白色花園", "summary": "林序成為新容器無法離院，三人輪流探訪。成就：被守護的植心師。", "sourcePages": [24, 25], "dialogueStatus": "pending", "scenes": ["ending05Scene"] },
+    { "id": "06_dawn_gate", "title": "06 破曉之門", "summary": "公開研究、三人轉往獨立照護。成就：真正的自由。", "sourcePages": [24, 25], "dialogueStatus": "pending", "scenes": ["ending06Scene"] },
+    { "id": "fallback_ordinary", "title": "普通康復／留院觀察", "summary": "六種皆不符之普通後備結果，不新增正式結局成就。", "sourcePages": [25], "dialogueStatus": "pending", "scenes": ["endingFallbackScene"] }
+  ],
+  "epilogues": [
+    { "patientId": "A", "epilogueId": "autonomous_recovery", "title": "沈霧：自主康復", "summary": "H≥80、T≥80、R<30 且 K1 完成。", "sourcePages": [25], "dialogueStatus": "pending", "scenes": ["epilogueAutonomous"] },
+    { "patientId": "A", "epilogueId": "estranged_recovery", "title": "沈霧：疏離康復", "summary": "H≥80 但 T<60。", "sourcePages": [25], "dialogueStatus": "pending", "scenes": ["epilogueEstranged"] },
+    { "patientId": "A", "epilogueId": "dependent_care", "title": "沈霧：依附照護", "summary": "D≥60。", "sourcePages": [25], "dialogueStatus": "pending", "scenes": ["epilogueDependent"] },
+    { "patientId": "A", "epilogueId": "long_term_care", "title": "沈霧：長期照護", "summary": "具不可逆傷害。", "sourcePages": [25], "dialogueStatus": "pending", "scenes": ["epilogueLongTerm"] },
+    { "patientId": "A", "epilogueId": "ongoing_treatment", "title": "沈霧：持續療程", "summary": "其餘狀態。", "sourcePages": [25], "dialogueStatus": "pending", "scenes": ["epilogueOngoing"] },
+    { "patientId": "B", "epilogueId": "autonomous_recovery", "title": "夏藤：自主康復", "summary": "H≥80、T≥80、R<30 且 K2 完成。", "sourcePages": [25], "dialogueStatus": "pending", "scenes": ["epilogueAutonomous"] },
+    { "patientId": "B", "epilogueId": "estranged_recovery", "title": "夏藤：疏離康復", "summary": "H≥80 但 T<60。", "sourcePages": [25], "dialogueStatus": "pending", "scenes": ["epilogueEstranged"] },
+    { "patientId": "B", "epilogueId": "dependent_care", "title": "夏藤：依附照護", "summary": "D≥60。", "sourcePages": [25], "dialogueStatus": "pending", "scenes": ["epilogueDependent"] },
+    { "patientId": "B", "epilogueId": "long_term_care", "title": "夏藤：長期照護", "summary": "具不可逆傷害。", "sourcePages": [25], "dialogueStatus": "pending", "scenes": ["epilogueLongTerm"] },
+    { "patientId": "B", "epilogueId": "ongoing_treatment", "title": "夏藤：持續療程", "summary": "其餘狀態。", "sourcePages": [25], "dialogueStatus": "pending", "scenes": ["epilogueOngoing"] },
+    { "patientId": "C", "epilogueId": "autonomous_recovery", "title": "赤野：自主康復", "summary": "H≥80、T≥80、R<30 且 K3 完成。", "sourcePages": [25], "dialogueStatus": "pending", "scenes": ["epilogueAutonomous"] },
+    { "patientId": "C", "epilogueId": "estranged_recovery", "title": "赤野：疏離康復", "summary": "H≥80 但 T<60。", "sourcePages": [25], "dialogueStatus": "pending", "scenes": ["epilogueEstranged"] },
+    { "patientId": "C", "epilogueId": "dependent_care", "title": "赤野：依附照護", "summary": "D≥60。", "sourcePages": [25], "dialogueStatus": "pending", "scenes": ["epilogueDependent"] },
+    { "patientId": "C", "epilogueId": "long_term_care", "title": "赤野：長期照護", "summary": "具不可逆傷害。", "sourcePages": [25], "dialogueStatus": "pending", "scenes": ["epilogueLongTerm"] },
+    { "patientId": "C", "epilogueId": "ongoing_treatment", "title": "赤野：持續療程", "summary": "其餘狀態。", "sourcePages": [25], "dialogueStatus": "pending", "scenes": ["epilogueOngoing"] }
+  ]
+}
