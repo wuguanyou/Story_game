@@ -12,7 +12,7 @@ interface EventChoice {
   readonly M?: number;
 }
 
-const events = {
+export const V2_POST_CRISIS_EVENTS = {
   day16: { day: 16, choices: {
     treatInjured: { ap: "candidate", target: "one", delta: { R: -15, H: 8 } },
     repairEquipment: { ap: "candidate", M: -10 },
@@ -37,16 +37,16 @@ const events = {
   } }
 } as const satisfies Record<string, { day: number; choices: Record<string, EventChoice> }>;
 
-type EventId = keyof typeof events;
-type EventOption<Id extends EventId, Choice extends keyof typeof events[Id]["choices"]> =
+type EventId = keyof typeof V2_POST_CRISIS_EVENTS;
+type EventOption<Id extends EventId, Choice extends keyof typeof V2_POST_CRISIS_EVENTS[Id]["choices"]> =
   { readonly id: Id; readonly choice: Choice }
-  & (typeof events[Id]["choices"][Choice] extends { target: "one" }
+  & (typeof V2_POST_CRISIS_EVENTS[Id]["choices"][Choice] extends { target: "one" }
     ? { readonly patientId: PatientId } : { readonly patientId?: never });
 
 export type V2PostCrisisRequest = {
   [Id in EventId]: {
-    [Choice in keyof typeof events[Id]["choices"]]: EventOption<Id, Choice>;
-  }[keyof typeof events[Id]["choices"]];
+    [Choice in keyof typeof V2_POST_CRISIS_EVENTS[Id]["choices"]]: EventOption<Id, Choice>;
+  }[keyof typeof V2_POST_CRISIS_EVENTS[Id]["choices"]];
 }[EventId] | { readonly id: "makeupL" };
 
 export interface V2PostCrisisPolicy extends V2CarePolicy {
@@ -85,8 +85,8 @@ export function executeV2PostCrisisEvent(
   }
 
   const { id, choice, patientId } = request;
-  if (!Object.hasOwn(events, id)) throw new Error(`未知事件：${id}`);
-  const event: { day: number; choices: Readonly<Record<string, EventChoice>> } = events[id];
+  if (!Object.hasOwn(V2_POST_CRISIS_EVENTS, id)) throw new Error(`未知事件：${id}`);
+  const event: { day: number; choices: Readonly<Record<string, EventChoice>> } = V2_POST_CRISIS_EVENTS[id];
   if (!Object.hasOwn(event.choices, choice)) throw new Error(`未知選項：${id}/${choice}`);
   if (state.day !== event.day) throw new Error(`事件 ${id} 僅限第 ${event.day} 天`);
   if (Object.hasOwn(state.postCrisis.choices, id)) throw new Error(`事件 ${id} 已選擇`);

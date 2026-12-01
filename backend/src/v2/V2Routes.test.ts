@@ -28,6 +28,7 @@ const acceptance: V2RouteOptions = {
 type View = {
   id: string; revision: number; profile: string; careMode: string; replayed?: boolean; changed?: boolean;
   state: Record<string, any>;
+  availableCommands: V2ClientCommand[];
 };
 
 async function withApi(options: V2RouteOptions | undefined, run: (api: Api) => Promise<void>) {
@@ -69,6 +70,7 @@ class Player {
   totalAP = 0;
   constructor(private readonly api: Api, public view: View) {}
   async command(command: V2ClientCommand) {
+    assertListed(this.view, command);
     const { status, body } = await this.api.send(this.view.id, {
       revision: this.view.revision, commandId: `cmd-${++this.count}`, command
     });
@@ -77,6 +79,14 @@ class Player {
     assert.equal(body.revision, this.view.revision + 1);
     this.view = body;
   }
+}
+
+function assertListed(view: View, command: V2ClientCommand) {
+  assert.ok(
+    view.availableCommands.some(option => Object.keys(option).length === Object.keys(command).length
+      && Object.entries(command).every(([key, value]) => option[key as keyof V2ClientCommand] === value)),
+    `Day ${view.state.day}, revision ${view.revision} 缺少可用指令 ${JSON.stringify(command)}`
+  );
 }
 
 /** 只用 HTTP 指令重播路線。前端不送 actor、人格分數或違規判定，路線中的這些欄位由後端自行決定。 */
@@ -109,6 +119,7 @@ test("V2 API：七種結局都能只透過 HTTP 指令走完第 1～21 天，結
       const { state } = player.view;
       const expected = playV2Route(route).state;
       assert.equal(state.finalReport.ending, ending, route.name);
+      assert.deepEqual(player.view.availableCommands, []);
       assert.equal(player.totalAP, 100, route.name);
       assert.deepEqual(state.patients, expected.patients, route.name);
       assert.deepEqual([state.M, state.W, state.ap], [expected.M, expected.W, expected.ap], route.name);
@@ -163,6 +174,70 @@ test("V2 API：建立遊戲不接受前端參數，回應不含候選設定與�
   });
 });
 
+test("V2 API：可用清單只提供合法指令，GET 不寫入 AP、人格、revision 或指令紀錄", async () => {
+  await withApi(acceptance, async api => {
+    const { body: view } = await api.create();
+    const initial = view.availableCommands as V2ClientCommand[];
+    assert.ok(initial.length > 0);
+    assert.equal(new Set(initial.map(option => JSON.stringify(option))).size, initial.length);
+    assertListed(view, { type: "earlyEvent", id: "day1", choice: "acceptRules" });
+    assertListed(view, { type: "freeDialogue", patientId: "A" });
+    assert.ok(initial.every(command => !["advanceDay", "beginCrisis", "personalitySkill", "submitReport"].includes(command.type)));
+    assert.ok(initial.filter(command => command.type === "earlyEvent").every(command => ["prologue", "day1"].includes(command.id!)));
+    assert.ok(initial.every(command => !["transferTherapy", "professionalTreatment", "forcedPruning"].includes(command.id!)));
+
+    for (const command of initial) {
+      const { body: fresh } = await api.create();
+      const before = await api.get(fresh.id);
+      assert.deepEqual(before.body, fresh);
+      assert.deepEqual((await api.get(fresh.id)).body, fresh);
+      const applied = await api.send(fresh.id, { revision: 0, commandId: "first", command });
+      assert.equal(applied.status, 200, JSON.stringify(command));
+      assert.equal(applied.body.revision, 1);
+      const after = await api.get(fresh.id);
+      assert.deepEqual(after.body, applied.body);
+      if (command.type === "earlyEvent" && command.id === "day1") {
+        assert.ok(after.body.availableCommands.every((option: V2ClientCommand) => option.id !== "day1"));
+      }
+      assert.ok(after.body.state.personality.history.every((entry: { commandId: string }) => entry.commandId === "first"));
+      assert.equal((await api.send(fresh.id, { revision: 0, commandId: "first", command })).body.replayed, true);
+    }
+  });
+});
+
+test("V2 API：清單跟隨 AP 與信任門檻，補取證據和核心後移除重複選項", async () => {
+  await withApi(acceptance, async api => {
+    const player = new Player(api, (await api.create()).body);
+    for (let day = 1; day <= 6; day++) {
+      for (let ap = 0; ap < 5; ap++) await player.command({ type: "action", id: "coPlan", patientId: "C" });
+      await player.command({ type: "advanceDay" });
+    }
+    assert.equal(player.view.state.day, 7);
+    const backup = { type: "earlyEvent", id: "backupE1", choice: "backup" };
+    const showTape = { type: "earlyEvent", id: "day7", choice: "showTape" };
+    assert.ok(!player.view.availableCommands.some(option => option.choice === showTape.choice));
+    for (let ap = 0; ap < 4; ap++) await player.command({ type: "action", id: "gentleCompanion", patientId: "A" });
+    await player.command(backup);
+    assert.equal(player.view.state.evidence.E1, true);
+    assert.ok(!player.view.availableCommands.some(option => option.id === backup.id || option.type === "action"));
+    await player.command({ type: "advanceDay" });
+
+    const disclosure = { type: "midEvent", id: "day8", choice: "chooseDisclosure" };
+    const makeup = { type: "midEvent", id: "makeupCore", core: "K1" };
+    assert.equal(player.view.state.patients.A.T, 40);
+    for (const command of [disclosure, makeup]) {
+      assert.ok(!player.view.availableCommands.some(option => option.choice === "chooseDisclosure" || option.core === "K1"));
+      const result = await api.send(player.view.id, { revision: player.view.revision, commandId: "try-locked", command });
+      assert.equal(result.status, 409);
+    }
+    await player.command({ type: "action", id: "gentleCompanion", patientId: "A" });
+    assertListed(player.view, disclosure);
+    await player.command(makeup);
+    assert.equal(player.view.state.cores.K1, true);
+    assert.ok(!player.view.availableCommands.some(option => option.choice === "chooseDisclosure" || option.core === "K1"));
+  });
+});
+
 test("V2 API：revision 防護、指令重送與 ID 衝突", async () => {
   await withApi(acceptance, async api => {
     const { body: game } = await api.create();
@@ -179,6 +254,7 @@ test("V2 API：revision 防護、指令重送與 ID 衝突", async () => {
       assert.equal(replay.body.replayed, true);
       assert.equal(replay.body.revision, 1);
       assert.equal(replay.body.state.ap, 4);
+      assert.deepEqual(replay.body.availableCommands, first.body.availableCommands);
     }
     // 同一 ID、不同內容：衝突，狀態不變。
     const conflict = await api.send(game.id, { revision: 1, commandId: "c1", command: { ...coPlan, patientId: "B" } });

@@ -14,7 +14,7 @@ interface EventDefinition {
   readonly choices: Readonly<Record<string, EventChoice>>;
 }
 
-const events = {
+export const V2_EARLY_EVENTS = {
   prologue: { day: 1, choices: { keepTape: { ap: 0 }, sendCopy: { ap: 0 }, photoOnly: { ap: 0 } } },
   day1: { day: 1, choices: {
     acceptRules: { ap: 0, W: -1 }, askWestWing: { ap: "candidate", W: 1 }, askNurse: { ap: 0 }
@@ -50,10 +50,10 @@ const events = {
   backupE1: { day: 7, choices: { backup: { ap: 1 } } }
 } as const satisfies Record<V2EarlyEventId, EventDefinition>;
 
-type Day2Choice = keyof typeof events.day2.choices;
+type Day2Choice = keyof typeof V2_EARLY_EVENTS.day2.choices;
 
 export type V2EarlyEventRequest = {
-  [Id in V2EarlyEventId]: { readonly id: Id; readonly choice: keyof typeof events[Id]["choices"] };
+  [Id in V2EarlyEventId]: { readonly id: Id; readonly choice: keyof typeof V2_EARLY_EVENTS[Id]["choices"] };
 }[V2EarlyEventId];
 
 export interface V2EarlyEventPolicy {
@@ -72,7 +72,7 @@ export function validateV2EarlyEventPolicy(policy: V2EarlyEventPolicy): void {
     || typeof policy.patientEventCountsAsVisit !== "boolean" || typeof policy.sendCopyGrantsE1 !== "boolean"
     || !["recordOnly", "requireEscort"].includes(policy.earlyArchiveRestriction)
     || typeof policy.showTapeRequiresE1 !== "boolean" || !Array.isArray(policy.day2RespectfulChoices)
-    || !policy.day2RespectfulChoices.every(choice => Object.hasOwn(events.day2.choices, choice))
+    || !policy.day2RespectfulChoices.every(choice => Object.hasOwn(V2_EARLY_EVENTS.day2.choices, choice))
     || !["beforeChoice", "afterChoice"].includes(policy.day5TrustTiming)
     || !["stackWithNeglect", "replaceNeglect"].includes(policy.missedPromise)) {
     throw new Error("須明確提供完整的 V2 早期事件候選設定");
@@ -88,8 +88,8 @@ export function executeV2EarlyEvent(
   validateV2EarlyEventPolicy(policy);
   requireV2Candidate(state, "early", policy);
   const { id, choice } = request;
-  if (!Object.hasOwn(events, id)) throw new Error(`未知事件：${id}`);
-  const event: EventDefinition = events[id];
+  if (!Object.hasOwn(V2_EARLY_EVENTS, id)) throw new Error(`未知事件：${id}`);
+  const event: EventDefinition = V2_EARLY_EVENTS[id];
   if (!Object.hasOwn(event.choices, choice)) throw new Error(`未知選項：${id}/${choice}`);
   if (state.day !== event.day) throw new Error(`事件 ${id} 僅適用於第 ${event.day} 天`);
   if (state.nightSettled) throw new Error("今日已結算，不能執行事件");

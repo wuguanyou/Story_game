@@ -10,6 +10,7 @@ const json = (status, body) => new Response(JSON.stringify(body), {
 function view(revision, state = {}) {
   return {
     id: 'g1', revision, profile: 'acceptance', careMode: 'direct',
+    availableCommands: [{ type: 'action', id: 'coPlan', patientId: 'A' }],
     state: {
       day: 1, ap: 5, M: 20, W: 0, crisisStage: 'inactive', nightSettled: false, visitedToday: [],
       evidence: { E1: false, E2: false, E3: false, E4: false, E5: false }, cores: { K1: false, K2: false, K3: false },
@@ -36,13 +37,13 @@ afterEach(cleanup);
 describe('V2DevConsole', () => {
   it('建立遊戲後顯示日期、AP 與病患，送出行動後更新狀態與紀錄', async () => {
     const calls = setup(json(201, view(0)), json(200, view(1, { ap: 4, patients: { ...view(0).state.patients, A: { H: 27, T: 17, R: 17, D: 0 } } })));
-    expect(screen.getByRole('button', { name: '執行行動' }).disabled).toBe(true);
+    expect(screen.getByRole('button', { name: '執行可用指令' }).disabled).toBe(true);
     await act(async () => fireEvent.click(screen.getByRole('button', { name: '建立遊戲' })));
     expect(screen.getByTestId('day').textContent).toBe('第 1 天');
     expect(screen.getByTestId('ap').textContent).toBe('5');
     expect(screen.getByTestId('patient-A').textContent).toContain('沈霧');
 
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: '執行行動' })));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '執行可用指令' })));
     expect(calls[1]).toEqual({ revision: 0, commandId: 'id-1', command: { type: 'action', id: 'coPlan', patientId: 'A' } });
     expect(screen.getByTestId('ap').textContent).toBe('4');
     expect(screen.getByTestId('revision').textContent).toBe('1');
@@ -55,23 +56,29 @@ describe('V2DevConsole', () => {
     setup(json(201, view(0)), () => new Promise(resolve => { release = () => resolve(json(409, { error: 'command_rejected', message: '尚有 AP，依日程設定須先用完' })); }));
     await act(async () => fireEvent.click(screen.getByRole('button', { name: '建立遊戲' })));
 
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: '換日' })));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '送出原始指令' })));
     expect(screen.getByRole('status').textContent).toBe('處理中…');
-    for (const name of ['換日', '執行行動', '送出事件', '救援', '母株方案', '提交報告']) {
+    for (const name of ['執行可用指令', '送出原始指令']) {
       expect(screen.getByRole('button', { name }).disabled).toBe(true);
     }
     await act(async () => release());
     expect(screen.getByText(/尚有 AP，依日程設定須先用完/)).toBeTruthy();
     expect(screen.getByTestId('revision').textContent).toBe('0');
-    expect(screen.getByRole('button', { name: '換日' }).disabled).toBe(false);
+    expect(screen.getByRole('button', { name: '執行可用指令' }).disabled).toBe(false);
   });
 
-  it('事件只送出有填寫的欄位，原始指令 JSON 錯誤時不送出', async () => {
-    const calls = setup(json(201, view(0)), json(200, view(1)));
+  it('直接送出所選的可用指令，更新後移除舊選項，無效 JSON 不送出', async () => {
+    const event = { type: 'earlyEvent', id: 'day1', choice: 'acceptRules' };
+    const calls = setup(
+      json(201, { ...view(0), availableCommands: [...view(0).availableCommands, event] }),
+      json(200, { ...view(1), availableCommands: [] }),
+    );
     await act(async () => fireEvent.click(screen.getByRole('button', { name: '建立遊戲' })));
-    fireEvent.change(screen.getByLabelText('選項'), { target: { value: 'acceptRules' } });
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: '送出事件' })));
-    expect(calls[1].command).toEqual({ type: 'earlyEvent', id: 'day1', choice: 'acceptRules' });
+    fireEvent.change(screen.getByLabelText('可用指令'), { target: { value: JSON.stringify(event) } });
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '執行可用指令' })));
+    expect(calls[1].command).toEqual(event);
+    expect(screen.queryByLabelText('可用指令')).toBeNull();
+    expect(screen.getByRole('button', { name: '執行可用指令' }).disabled).toBe(true);
 
     fireEvent.change(screen.getByLabelText('原始指令 JSON'), { target: { value: '{ bad' } });
     await act(async () => fireEvent.click(screen.getByRole('button', { name: '送出原始指令' })));

@@ -30,6 +30,12 @@ const isRecord = value => value !== null && typeof value === 'object' && !Array.
 const isNonEmptyString = value => typeof value === 'string' && value.trim().length > 0;
 const hasBooleanFields = (value, fields) => isRecord(value) && fields.every(field => typeof value[field] === 'boolean');
 
+function isAvailableCommand(command) {
+  return isRecord(command) && isNonEmptyString(command.type)
+    && Object.entries(command).every(([field, value]) =>
+      ['type', 'id', 'choice', 'patientId', 'core', 'target', 'plan'].includes(field) && isNonEmptyString(value));
+}
+
 function isGameState(state) {
   if (!isRecord(state) || !isRecord(state.patients)) return false;
   const { finalReport } = state;
@@ -50,6 +56,8 @@ function validateView(view, status, { id, initial = false, commandRevision } = {
     || !Number.isSafeInteger(view.revision) || view.revision < 0
     || (view.replayed !== undefined && typeof view.replayed !== 'boolean')
     || (view.changed !== undefined && typeof view.changed !== 'boolean')
+    || (view.availableCommands !== undefined && (!Array.isArray(view.availableCommands)
+      || !view.availableCommands.every(isAvailableCommand)))
     || !isGameState(view.state)) {
     throw new V2ApiError('invalid_response', status);
   }

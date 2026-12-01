@@ -2,7 +2,7 @@ import type { PatientId } from "../game/GameState.js";
 import { applyV2NumericEffect, requireV2Candidate, spendV2AP, type V2CoreId, type V2GameState, type V2NumericEffect, type V2PatientDelta } from "./V2GameState.js";
 import { recordV2Visit } from "./V2Schedule.js";
 
-const coreDetails = {
+export const V2_CORE_DETAILS = {
   K1: { patientId: "A", day: 8, delta: { H: 8, T: 15, R: -8 } },
   K2: { patientId: "B", day: 9, delta: { H: 8, T: 8, R: -8, D: -20 } },
   K3: { patientId: "C", day: 10, delta: { H: 8, T: 12, R: -10 } }
@@ -12,28 +12,29 @@ interface Choice {
   readonly ap: 0 | 1 | "candidate" | "allDay";
   readonly delta?: V2PatientDelta;
   readonly core?: V2CoreId;
+  readonly target?: "one";
   readonly W?: number;
   readonly M?: number;
 }
 
-const events = {
+export const V2_MID_EVENTS = {
   day8: { day: 8, patientId: "A", choices: {
-    chooseDisclosure: { ap: "candidate", delta: coreDetails.K1.delta, core: "K1" },
+    chooseDisclosure: { ap: "candidate", delta: V2_CORE_DETAILS.K1.delta, core: "K1" },
     keepSecret: { ap: "candidate", delta: { T: 15, D: 15 } },
     forget: { ap: "candidate", delta: { H: 5, T: -10 } }
   } },
   day9: { day: 9, patientId: "B", choices: {
     stayAllDay: { ap: "allDay", delta: { T: 18, D: 25 } },
-    alone: { ap: "candidate", delta: coreDetails.K2.delta, core: "K2" },
+    alone: { ap: "candidate", delta: V2_CORE_DETAILS.K2.delta, core: "K2" },
     askNurse: { ap: "candidate", delta: { T: -3, D: -10, R: -5 } }
   } },
   day10: { day: 10, patientId: "C", choices: {
-    writeLetter: { ap: "candidate", delta: coreDetails.K3.delta, core: "K3" },
+    writeLetter: { ap: "candidate", delta: V2_CORE_DETAILS.K3.delta, core: "K3" },
     analyze: { ap: "candidate", delta: { H: 12, T: -3, R: -5 } },
     noBlame: { ap: "candidate", delta: { T: 5, R: 5 } }
   } },
   day11: { day: 11, choices: {
-    settlePatient: { ap: "candidate", delta: { R: -15 } },
+    settlePatient: { ap: "candidate", target: "one", delta: { R: -15 } },
     tracePower: { ap: "candidate" },
     touchFlower: { ap: "candidate", M: 10 }
   } },
@@ -48,9 +49,9 @@ const events = {
   backupE3: { day: 13, choices: { backup: { ap: 1 } } }
 } as const satisfies Record<string, { day: number; patientId?: PatientId; choices: Record<string, Choice> }>;
 
-type EventId = keyof typeof events;
+type EventId = keyof typeof V2_MID_EVENTS;
 type DailyChoice = {
-  [Id in EventId]: { readonly id: Id; readonly choice: Exclude<keyof typeof events[Id]["choices"], "settlePatient"> };
+  [Id in EventId]: { readonly id: Id; readonly choice: Exclude<keyof typeof V2_MID_EVENTS[Id]["choices"], "settlePatient"> };
 }[EventId];
 
 export type V2MidEventRequest = DailyChoice
@@ -94,8 +95,8 @@ function applyEventEffect(
 }
 
 function makeupCore(state: V2GameState, core: V2CoreId, policy: V2MidEventPolicy): V2GameState {
-  if (!Object.hasOwn(coreDetails, core)) throw new Error(`未知核心：${core}`);
-  const { patientId, day, delta } = coreDetails[core];
+  if (!Object.hasOwn(V2_CORE_DETAILS, core)) throw new Error(`未知核心：${core}`);
+  const { patientId, day, delta } = V2_CORE_DETAILS[core];
   if (policy.coreMakeupWindow === "afterMainDay" && state.day <= day) throw new Error("須在主事件日後補做");
   if (state.cores[core] || state.midEvents.coreMakeups.includes(core)) throw new Error("核心已完成或已補做");
   if (policy.coreMakeupLimit === "globalOnce" && state.midEvents.coreMakeups.length > 0) {
@@ -134,8 +135,8 @@ export function executeV2MidEvent(state: V2GameState, request: V2MidEventRequest
   }
 
   const { id, choice } = request;
-  if (!Object.hasOwn(events, id)) throw new Error(`未知事件：${id}`);
-  const event: { day: number; patientId?: PatientId; choices: Readonly<Record<string, Choice>> } = events[id];
+  if (!Object.hasOwn(V2_MID_EVENTS, id)) throw new Error(`未知事件：${id}`);
+  const event: { day: number; patientId?: PatientId; choices: Readonly<Record<string, Choice>> } = V2_MID_EVENTS[id];
   if (!Object.hasOwn(event.choices, choice)) throw new Error(`未知選項：${id}/${choice}`);
   if (state.day !== event.day) throw new Error(`事件 ${id} 僅限第 ${event.day} 天`);
   if (Object.hasOwn(progress.choices, id)) throw new Error(`事件 ${id} 已選擇`);
@@ -156,12 +157,12 @@ export function executeV2MidEvent(state: V2GameState, request: V2MidEventRequest
     }
   }
 
+  const option = event.choices[choice];
   let patientId = event.patientId;
-  if (choice === "settlePatient") {
+  if (option.target === "one") {
     patientId = "patientId" in request ? request.patientId : undefined;
     if (!patientId || !Object.hasOwn(state.patients, patientId)) throw new Error("安置需指定有效病患");
   }
-  const option = event.choices[choice];
   const core = option.core;
   if (core && state.cores[core]) throw new Error("核心已完成");
   const meetsTrust = patientId !== undefined && state.patients[patientId].T >= 50;
