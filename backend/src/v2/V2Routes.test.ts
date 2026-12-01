@@ -734,3 +734,164 @@ test("V2 API 劇情契約：第 15 天危機各階段、冪等重送與重新讀
     assert.equal(ids.filter((id: string) => id === "crisis_injury_A").length, 1);
   });
 });
+
+test("V2 API 正式累積劇情 v2-story.json：序章至第 7 天主分支、延遲後果、證據、共振／警報與檔案室限制", async () => {
+  const story = loadV2Story(fileURLToPath(new URL("../../stories/v2-story.json", import.meta.url)));
+
+  // 路線 A：保留錄影帶 E1 -> 守約 -> 協商病歷 -> 赤野 T>=25 透露妹妹 -> 第 6 天獨立練習 -> 第 7 天記下編號 E2
+  await withApi({ ...acceptance, story }, async api => {
+    const player = new Player(api, (await api.create()).body);
+    assert.deepEqual(player.view.story!.events.map((e: { id: string }) => e.id), ["prologue"]);
+    await player.command({ type: "earlyEvent", id: "prologue", choice: "keepTape" });
+    assert.deepEqual(player.view.story!.events.map((e: { id: string }) => e.id), ["day1"]);
+    await player.command({ type: "earlyEvent", id: "day1", choice: "acceptRules" });
+    for (let i = 0; i < 5; i++) await player.command({ type: "action", id: "coPlan", patientId: "A" });
+    await player.command({ type: "advanceDay" });
+
+    // Day 2: 累積 C.T 並完成 day2/coPlan
+    await player.command({ type: "earlyEvent", id: "day2", choice: "coPlan" });
+    for (let i = 0; i < 4; i++) await player.command({ type: "action", id: "gentleCompanion", patientId: "C" });
+    await player.command({ type: "advanceDay" });
+
+    // Day 3: 約定下次見面
+    assert.deepEqual(player.view.story!.events.map((e: { id: string }) => e.id), ["day3"]);
+    await player.command({ type: "earlyEvent", id: "day3", choice: "promise" });
+    assert.deepEqual(player.view.story!.presentation.beats[0].scenes.map((s: { id: string }) => s.id), ["day3AfterPromise"]);
+    for (let i = 0; i < 4; i++) await player.command({ type: "action", id: "gentleCompanion", patientId: "C" });
+    await player.command({ type: "advanceDay" });
+
+    // Day 4: 協商病歷（消耗 1 AP 並解鎖專業治療）+ 探訪 B 守約
+    assert.deepEqual(player.view.story!.events.map((e: { id: string }) => e.id), ["day4"]);
+    await player.command({ type: "earlyEvent", id: "day4", choice: "negotiateRecords" });
+    assert.equal(player.view.state.earlyEvents.hasRecords, true);
+    assert.equal(player.view.state.ap, 4);
+    await player.command({ type: "action", id: "coPlan", patientId: "B" });
+    for (let i = 0; i < 3; i++) await player.command({ type: "action", id: "gentleCompanion", patientId: "C" });
+    await player.command({ type: "advanceDay" });
+    assert.ok(player.view.story!.presentation.outcomeEventIds.includes("night_day4_promise_kept"));
+
+    // Day 5: 赤野 T>=25，詢問照片觸發 day5_sisterDisclosed（不觸發 day5_needsTrustFollowup）
+    assert.ok(player.view.state.patients.C.T >= 25);
+    assert.deepEqual(player.view.story!.events.map((e: { id: string }) => e.id), ["day5"]);
+    await player.command({ type: "earlyEvent", id: "day5", choice: "askPhoto" });
+    assert.deepEqual(player.view.story!.presentation.outcomeEventIds, ["day5_sisterDisclosed"]);
+    assert.deepEqual(
+      player.view.story!.presentation.beats.map((b: { sourceId: string }) => b.sourceId),
+      ["day5/askPhoto", "day5_sisterDisclosed"]
+    );
+    for (let i = 0; i < 4; i++) await player.command({ type: "action", id: "coPlan", patientId: "A" });
+    await player.command({ type: "advanceDay" });
+
+    // Day 6: 安排獨立練習
+    assert.deepEqual(player.view.story!.events.map((e: { id: string }) => e.id), ["day6"]);
+    await player.command({ type: "earlyEvent", id: "day6", choice: "practice" });
+    assert.equal(player.view.state.earlyEvents.practicedIndependence, true);
+    for (let i = 0; i < 4; i++) await player.command({ type: "action", id: "coPlan", patientId: "B" });
+    await player.command({ type: "advanceDay" });
+
+    // Day 7: 已有 E1，僅露出 day7（不含 backupE1），記下編號得 E2；冪等重送不重複新增演出
+    assert.deepEqual(player.view.story!.events.map((e: { id: string }) => e.id), ["day7"]);
+    assert.deepEqual(
+      player.view.story!.events[0].options.map((o: { id: string }) => o.id),
+      ["returnRecord", "noteCode", "showTape"]
+    );
+    const cmdIdBefore = `cmd-${(player as unknown as { count: number }).count + 1}`;
+    const revBefore = player.view.revision;
+    await player.command({ type: "earlyEvent", id: "day7", choice: "noteCode" });
+    assert.equal(player.view.state.evidence.E2, true);
+    assert.equal(player.view.state.W, 1);
+
+    const replay = await api.send(player.view.id, {
+      revision: revBefore, commandId: cmdIdBefore, command: { type: "earlyEvent", id: "day7", choice: "noteCode" }
+    });
+    assert.equal(replay.body.replayed, true);
+    assert.deepEqual(replay.body.story, player.view.story);
+    assert.deepEqual((await api.get(player.view.id)).body.story, player.view.story);
+
+    const allBeatIds = player.view.story!.presentations.map((p: { id: string }) => p.id);
+    assert.equal(new Set(allBeatIds).size, allBeatIds.length);
+  });
+
+  // 路線 B：只帶照片（無 E1）-> 失約 + 接受設備轉移觸發夜間共振 -> 赤野 T<25 追問失敗 + R>=80 警報 -> 第 7 天補 E1 後解鎖出示錄影帶
+  await withApi({ ...acceptance, story }, async api => {
+    const player = new Player(api, (await api.create()).body);
+    await player.command({ type: "earlyEvent", id: "prologue", choice: "photoOnly" });
+    await player.command({ type: "earlyEvent", id: "day1", choice: "askNurse" });
+    for (let i = 0; i < 5; i++) await player.command({ type: "action", id: "coPlan", patientId: "A" });
+    await player.command({ type: "advanceDay" });
+
+    await player.command({ type: "earlyEvent", id: "day2", choice: "inspect" });
+    for (let i = 0; i < 4; i++) await player.command({ type: "action", id: "coPlan", patientId: "A" });
+    await player.command({ type: "advanceDay" });
+
+    await player.command({ type: "earlyEvent", id: "day3", choice: "promise" });
+    for (let i = 0; i < 4; i++) await player.command({ type: "action", id: "coPlan", patientId: "A" });
+    await player.command({ type: "advanceDay" });
+
+    // Day 4: acceptDevice + 3 次轉移療法使 M = 65 (>=60) 觸發 night_resonance，且不探訪 B 觸發失約
+    await player.command({ type: "earlyEvent", id: "day4", choice: "acceptDevice" });
+    for (let i = 0; i < 3; i++) await player.command({ type: "action", id: "transferTherapy", patientId: "A" });
+    for (let i = 0; i < 2; i++) await player.command({ type: "action", id: "coPlan", patientId: "A" });
+    await player.command({ type: "advanceDay" });
+    assert.ok(player.view.story!.presentation.outcomeEventIds.includes("night_day4_promise_missed"));
+    assert.ok(player.view.story!.presentation.outcomeEventIds.includes("night_resonance"));
+
+    // Day 5: 赤野 T<25 詢問照片觸發 day5_needsTrustFollowup（不透露妹妹）
+    assert.ok(player.view.state.patients.C.T < 25);
+    await player.command({ type: "earlyEvent", id: "day5", choice: "askPhoto" });
+    assert.deepEqual(player.view.story!.presentation.outcomeEventIds, ["day5_needsTrustFollowup"]);
+    for (let i = 0; i < 4; i++) await player.command({ type: "action", id: "coPlan", patientId: "A" });
+    await player.command({ type: "advanceDay" });
+    assert.equal(player.view.state.patients.C.R, 77);
+
+    // Day 6: 未探訪 C，結夜後 R 達 90 (>=80) 觸發 night_alarm_C
+    await player.command({ type: "earlyEvent", id: "day6", choice: "readTogether" });
+    for (let i = 0; i < 4; i++) await player.command({ type: "action", id: "coPlan", patientId: "A" });
+    await player.command({ type: "advanceDay" });
+    assert.ok(player.view.story!.presentation.outcomeEventIds.includes("night_alarm_C"));
+
+    // Day 7: 缺 E1 時同時露出 day7（不含 showTape）與 backupE1；補 E1 後解鎖 showTape
+    assert.deepEqual(player.view.story!.events.map((e: { id: string }) => e.id), ["day7", "backupE1"]);
+    const day7Before = player.view.story!.events.find((e: { id: string }) => e.id === "day7");
+    assert.deepEqual(day7Before.options.map((o: { id: string }) => o.id), ["returnRecord", "noteCode"]);
+
+    await player.command({ type: "earlyEvent", id: "backupE1", choice: "backup" });
+    assert.equal(player.view.state.evidence.E1, true);
+    assert.deepEqual(player.view.story!.events.map((e: { id: string }) => e.id), ["day7"]);
+    assert.deepEqual(
+      player.view.story!.events[0].options.map((o: { id: string }) => o.id),
+      ["returnRecord", "noteCode", "showTape"]
+    );
+    await player.command({ type: "earlyEvent", id: "day7", choice: "showTape" });
+    assert.equal(player.view.state.earlyEvents.tapeExplanationHeard, true);
+    assert.equal(player.view.state.W, 2);
+  });
+
+  // 路線 C：第 7 天 W>=3 時無陪同不提前暴露檔案室事件，有葉眠陪同才露出
+  for (const escorted of [false, true]) {
+    await withApi({
+      ...acceptance,
+      story,
+      forcedPruningViolation: () => true,
+      archiveEscort: () => escorted
+    }, async api => {
+      const player = new Player(api, (await api.create()).body);
+      await player.command({ type: "earlyEvent", id: "prologue", choice: "photoOnly" });
+      await player.command({ type: "earlyEvent", id: "day1", choice: "askWestWing" }); // W=1
+      for (let i = 0; i < 4; i++) await player.command({ type: "action", id: "coPlan", patientId: "A" });
+      await player.command({ type: "advanceDay" });
+      for (let day = 2; day <= 6; day++) {
+        if (day === 4) await player.command({ type: "earlyEvent", id: "day4", choice: "refuseDevice" }); // W=2
+        if (day === 5) await player.command({ type: "action", id: "forcedPruning", patientId: "A" }); // W=3
+        while (player.view.state.ap > 0) await player.command({ type: "action", id: "coPlan", patientId: "A" });
+        await player.command({ type: "advanceDay" });
+      }
+      assert.equal(player.view.state.day, 7);
+      assert.equal(player.view.state.W, 3);
+      assert.deepEqual(
+        player.view.story!.events.map((e: { id: string }) => e.id),
+        escorted ? ["day7", "backupE1"] : []
+      );
+    });
+  }
+});

@@ -2,17 +2,22 @@
 
 V2 劇情 JSON 提供演出資料與玩家可見的選項文字。AP、數值效果、事件排程、選項條件及人格計分由 V2 引擎處理。V1 的 `GAME_STORY_FILE` 與 [STORY_GUIDE](STORY_GUIDE.md) 仍適用於 V1。
 
-## 首批資料與來源
+## 正式累積劇情與測試 Fixture
 
-首批資料位於 [v2-prologue-day02.json](../backend/stories/v2-prologue-day02.json)。逐句台詞與選項標籤取自《植心溫室_2.0_完整修訂企劃_字體與文字校正版.pdf》第 4、9 頁。場景名與摘要用來整理企劃所載情節，摘要供組員辨認段落。
+累積式正式 V2 劇情資料位於 [v2-story.json](../backend/stories/v2-story.json)，目前已整合**序章至第 7 天**，後續將累積擴充至完整 21 天。逐句台詞與選項標籤取自《植心溫室_2.0_完整修訂企劃_字體與文字校正版.pdf》第 4、7、9～12、21 頁。場景名與摘要用來整理企劃所載情節，供組員辨認段落；未提供的正式台詞與素材一律標記 `pending`。
+
+既有的測試 fixture（[v2-prologue-day02.json](../backend/stories/v2-prologue-day02.json) 與 [v2-crisis-ending.fixture.json](../backend/stories/v2-crisis-ending.fixture.json)）保留用於契約回歸驗證。
 
 | 批次 | 來源頁 | 已錄入 | 待交付 |
 | --- | --- | --- | --- |
 | 序章 | 4 | 新聞、P-017 監視器、林序房間共 5 句引文，3 個選項，選後巴士轉場（`afterScenes`），錄影帶曝光延遲後果（`outcomes`） | 完整逐鏡台詞、巴士轉場正式台詞與音效、背景／立繪、新聞雜訊／警報／植物摩擦音檔與觸發點 |
 | 第 1 天 | 9 | 入院考核 1 句白衡台詞，3 個選項與選後場景掛鉤，`after: ["prologue"]` 同日順序，深夜窗邊白花夜間結果 | 葉眠的提醒與選後對話、窗邊白花演出台詞、入院場景素材 |
 | 第 2 天 | 9 | 沈霧 1 句台詞，3 個選項與選後場景掛鉤，夜間玻璃破裂的兩種結果（主動求助／葉眠代處置） | 各選項後續台詞、夜間兩種照護正式台詞、場景與音效素材 |
-
-契約驗證另附 [v2-crisis-ending.fixture.json](../backend/stories/v2-crisis-ending.fixture.json)，以第 15 天危機階段／病患救援／母株方案、六種結局、普通後備與個人後日談驗證完整演出契約（未交付台詞與素材皆標記 `pending`）。
+| 第 3 天 | 10 | 夏藤 1 句台詞（「你走了以後，還會回來嗎？」），3 個選項與選後場景掛鉤 | 赤野在隔壁砸壞水壺的旁白／音效演出、各選項後續台詞、場景與素材 |
+| 第 4 天 | 10、21 | 葉眠 1 句台詞（「數字下降，不代表他們真的好起來。」），3 個選項與選後場景掛鉤；第 4 天夜間約定守約／失約結果（`night_day4_promise_kept`／`missed`） | 白衡展示資金報表的台詞、各選項後續台詞、約定守約／失約夜間台詞、場景與素材 |
+| 第 5 天 | 11 | 赤野 1 句台詞（「誰准你們翻我的東西？」），3 個選項與選後場景掛鉤；T≥25 透露妹妹與信任不足收起照片兩項延遲後果（`day5_sisterDisclosed`／`day5_needsTrustFollowup`） | 各選項後續台詞、透露妹妹與收起照片詳細對話、捕蠅草音效與場景素材 |
+| 第 6 天 | 11 | 夏藤的信 1 句引文（「我會變乖，請不要走」），3 個選項與選後場景掛鉤 | 夏藤互動與各選項後續台詞、場景與素材 |
+| 第 7 天 | 4、12、21 | 白衡 1 句台詞（「你沒有閱讀權限。」），`day7` 3 個選項及 `backupE1`（西翼監視器備份）與選後場景掛鉤；夜間共振（`night_resonance`）與 R≥80 警報（`night_alarm_A/B/C`） | 西翼監視器與 P-000 病歷花紋演出、白衡局部說明及各選項後續台詞、檔案室陪同演出、場景與素材 |
 
 ## 格式
 
@@ -50,9 +55,9 @@ V2 劇情 JSON 提供演出資料與玩家可見的選項文字。AP、數值效
 從專案根目錄執行：
 
 ```powershell
-npm run story:validate:v2 --workspace backend -- ./stories/v2-prologue-day02.json
+npm run story:validate:v2 --workspace backend -- ./stories/v2-story.json
 $env:V2_CANDIDATE_PROFILE = 'acceptance'
-$env:V2_STORY_FILE = (Resolve-Path 'backend/stories/v2-prologue-day02.json').Path
+$env:V2_STORY_FILE = (Resolve-Path 'backend/stories/v2-story.json').Path
 npm run dev
 ```
 
@@ -69,4 +74,14 @@ npm run dev
 - `story.ending`：報告提交後（`state.finalReport` 存在時）自動提供六種結局、普通後備及個人後日談供最終報告**唯讀查閱**，不依賴 `availableCommands` 非空（亦不得作為第二個自動播放來源）。
 - 驗證器禁止同一引擎結果事件同時綁定專用區塊（`crisis.*`／`endings`／`epilogues`）、`outcomes` 或危機選項的 `afterScenes`；解析結果演出時以專用區塊優先、`outcomes` 為後備。
 
-試跑可依序選序章（觸發巴士轉場 `busTransition`）、第 1 天（觸發選後場景），花完當天 AP 後換日（觸發第 1 天深夜白花），再選第 2 天的三個選項之一並結夜／換日（依選擇觸發主動求助或葉眠代處置）。交付下一批時附上日期／分支覆蓋、`pending` 清單及可重現的試跑步驟。
+試跑可依序選序章（觸發巴士轉場 `busTransition`）、第 1 天（觸發選後場景），花完當天 AP 後換日（觸發第 1 天深夜白花），再選第 2 天（結夜觸發主動求助或葉眠代處置）、第 3～4 天（驗證守約／失約與設備／病歷解鎖）、第 5 天（驗證信任門檻分支）、第 6 天與第 7 天（驗證 `E1` 備份與 `E2`／`showTape`）。交付下一批時附上日期／分支覆蓋、`pending` 清單及可重現的試跑步驟。
+
+## 引擎與正式企劃差異清單（不擅自修改規則）
+
+核對《植心溫室_2.0_完整修訂企劃_字體與文字校正版.pdf》與現有 V2 引擎（`acceptance` 候選設定）時，發現以下 5 項差異，本次維持既有引擎規則不變並記錄如下：
+
+1. **第 4 天「轉移療法的母株代價暫不直接顯示」（企劃 p.10）**：API 回應 `state.M` 目前直接回傳完整數值，尚未於第 15 天前遮罩；建議待團隊核定資訊揭露規則後由 API 遮罩或前端於第 15 天前隱藏。
+2. **第 5 天赤野信任判定時點與第 10 天補信任事件（企劃 p.11）**：`acceptance` 採 `day5TrustTiming: "beforeChoice"`（選前檢查 `C.T >= 25`）；且 `V2MidEvents.ts` 尚無清除 `needsTrustFollowup` 的補信任指令（觸發後第 10 天主事件封鎖、僅能補做 K3）。建議待團隊核定判定時點與補信任規則後再補對應指令。
+3. **第 6 天未選獨立練習時第 8～14 天補做 K2（企劃 p.11）**：企劃載明「選獨立練習者第 9 天可直接進入成長事件；其他路線仍可補做」，但 `acceptance` 設 `k2MakeupRequiresPractice: true` 導致未選 `practice` 時 `makeupCore K2` 被拒；建議提請團隊確認改為 `false` 或新增獨立練習補做路徑。
+4. **第 7 天檔案室限制與葉眠陪同（企劃 p.4、p.12）**：`W >= 3`（或 `earlyArchiveRestriction: "requireEscort"`）需 `archiveEscort` 陪同，但 `server.js` 預設未提供 `archiveEscort` 回呼且尚無玩家請求陪同指令；建議待團隊確認陪同觸發條件與 API 指令。
+5. **第 1 天追問西翼「取得調查入口」與序章錄影帶曝光（企劃 p.4、p.9）**：`westWingInquiry` 目前僅記錄旗標而不阻擋第 7 天進檔案室，`exposeV2PrologueTape` 亦尚未接入 HTTP 自動觸發時機；建議待團隊確認為演出差分或硬性門檻及曝光觸發點。

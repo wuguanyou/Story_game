@@ -337,3 +337,38 @@ test("V2 劇情允許正確日期的指令，即使仍需在遊戲中達成解�
     assert.deepEqual(story.eventsByDay.get(day)?.[0].options[0].command, command);
   }
 });
+
+test("累積式正式劇情檔 v2-story.json 涵蓋序章至第 7 天台詞、選項、夜間與延遲後果", () => {
+  const officialFile = new URL("../../stories/v2-story.json", import.meta.url);
+  const compiled = compileV2Story(JSON.parse(readFileSync(officialFile, "utf8")));
+  const allEvents = [...compiled.eventsByDay.values()].flat();
+  assert.deepEqual(
+    allEvents.map(event => `${event.day}:${event.id}`),
+    ["1:prologue", "1:day1", "2:day2", "3:day3", "4:day4", "5:day5", "6:day6", "7:day7", "7:backupE1"]
+  );
+  assert.deepEqual(
+    [...compiled.outcomes.keys()],
+    [
+      "night_day1",
+      "night_day2_askedForHelp",
+      "night_day2_nurseIntervened",
+      "prologue_tapeExposed",
+      "night_day4_promise_kept",
+      "night_day4_promise_missed",
+      "day5_sisterDisclosed",
+      "day5_needsTrustFollowup",
+      "night_resonance",
+      "night_alarm_A",
+      "night_alarm_B",
+      "night_alarm_C"
+    ]
+  );
+
+  // 核對第 3～7 天企劃原文引文與選項
+  assert.equal(compiled.eventsByDay.get(3)?.[0].scenes[0].lines[0].text, "你走了以後，還會回來嗎？");
+  assert.equal(compiled.eventsByDay.get(4)?.[0].scenes[0].lines[0].text, "數字下降，不代表他們真的好起來。");
+  assert.equal(compiled.eventsByDay.get(5)?.[0].scenes[0].lines[0].text, "誰准你們翻我的東西？");
+  assert.equal(compiled.eventsByDay.get(6)?.[0].scenes[0].lines[0].text, "我會變乖，請不要走");
+  assert.equal(compiled.eventsByDay.get(7)?.[0].scenes[0].lines[0].text, "你沒有閱讀權限。");
+  assert.deepEqual(compiled.eventsByDay.get(7)?.map(e => e.id), ["day7", "backupE1"]);
+});
