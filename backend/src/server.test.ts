@@ -465,6 +465,26 @@ test("server.js：前端 client 透過 V2_STORY_FILE 取得首批劇情，選完
     assert.equal(v1.status, 201);
     assert.ok(!Object.hasOwn(await v1.json() as object, "story"));
   });
+
+  // 累積式正式劇情檔 v2-story.json 經 V2_STORY_FILE 載入並推進至第 3 天
+  const officialStoryFile = fileURLToPath(new URL("../stories/v2-story.json", import.meta.url));
+  await withRunningServer({
+    V2_CANDIDATE_PROFILE: "acceptance", V2_STORY_FILE: officialStoryFile
+  }, async baseUrl => {
+    const client = createV2Client({ baseUrl: `${baseUrl}/api/v2/games` });
+    const game = createV2Session({ client });
+    const first = await game.start();
+    assert.deepEqual(first.story?.events.map(event => event.id), ["prologue"]);
+    await game.send(first.story!.events[0].options[0].command);
+    await game.send(game.game!.story!.events[0].options[0].command);
+    for (let i = 0; i < 5; i++) await game.send({ type: "action", id: "coPlan", patientId: "A" });
+    await game.send({ type: "advanceDay" });
+    await game.send(game.game!.story!.events[0].options[2].command);
+    for (let i = 0; i < 4; i++) await game.send({ type: "action", id: "coPlan", patientId: "A" });
+    const day3 = await game.send({ type: "advanceDay" });
+    assert.deepEqual(day3.story?.events.map(event => event.id), ["day3"]);
+    assert.equal(day3.story?.events[0].scenes[0].lines[0].text, "你走了以後，還會回來嗎？");
+  });
 });
 
 test("server.js：啟用 V2 時，無效劇情檔讓伺服器在啟動階段失敗", () => {

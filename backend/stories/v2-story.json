@@ -1,0 +1,574 @@
+{
+  "schemaVersion": 1,
+  "source": "植心溫室_2.0_完整修訂企劃_字體與文字校正版.pdf",
+  "speakers": [
+    { "id": "news", "name": "新聞主播" },
+    { "id": "patientP017", "name": "病患" },
+    { "id": "guCen", "name": "顧岑" },
+    { "id": "baiHeng", "name": "白衡" },
+    { "id": "note", "name": "字條" },
+    { "id": "shenWu", "name": "沈霧" },
+    { "id": "xiaTeng", "name": "夏藤" },
+    { "id": "yeMian", "name": "葉眠" },
+    { "id": "chiYe", "name": "赤野" },
+    { "id": "xiaTengLetter", "name": "夏藤的信" }
+  ],
+  "assets": [],
+  "scenes": [
+    {
+      "id": "newsBroadcast",
+      "name": "新聞畫面",
+      "assetStatus": "pending",
+      "background": null,
+      "audio": [],
+      "lines": [
+        {
+          "speaker": "news",
+          "text": "白棘療養院近日發生重大醫療事故。一名住院者在治療後失去聯繫，院方否認存在實驗疏失。前任院長顧岑已宣布辭職。",
+          "portrait": null,
+          "audio": null
+        }
+      ]
+    },
+    {
+      "id": "surveillance",
+      "name": "監視器備份",
+      "assetStatus": "pending",
+      "background": null,
+      "audio": [],
+      "lines": [
+        {
+          "speaker": "patientP017",
+          "text": "我已經不痛了……為什麼它還在長？",
+          "portrait": null,
+          "audio": null
+        },
+        {
+          "speaker": "guCen",
+          "text": "停止轉移！不要再提高輸出！",
+          "portrait": null,
+          "audio": null
+        },
+        {
+          "speaker": "baiHeng",
+          "text": "再等一下，數值正在下降。",
+          "portrait": null,
+          "audio": null
+        }
+      ]
+    },
+    {
+      "id": "linXuRoom",
+      "name": "林序的房間",
+      "assetStatus": "pending",
+      "background": null,
+      "audio": [],
+      "lines": [
+        {
+          "speaker": "note",
+          "text": "如果你還記得那朵花，回白棘。不要相信沒有痛苦的治癒。",
+          "portrait": null,
+          "audio": null
+        }
+      ]
+    },
+    {
+      "id": "busTransition",
+      "name": "轉場：巴士駛入森林",
+      "assetStatus": "pending",
+      "background": null,
+      "audio": [],
+      "lines": []
+    },
+    {
+      "id": "hospitalArrival",
+      "name": "封閉西翼與入院考核",
+      "assetStatus": "pending",
+      "background": null,
+      "audio": [],
+      "lines": [
+        {
+          "speaker": "baiHeng",
+          "text": "你是來治療他們的，不是來成為朋友。",
+          "portrait": null,
+          "audio": null
+        }
+      ]
+    },
+    { "id": "day1AfterAcceptRules", "name": "入院考核選後：接受規章", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day1AfterAskWestWing", "name": "入院考核選後：追問西翼", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day1AfterAskNurse", "name": "入院考核選後：詢問葉眠", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day1NightWhiteFlower", "name": "第 1 天深夜：窗邊白花", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    {
+      "id": "shenWuRoom",
+      "name": "沈霧病房",
+      "assetStatus": "pending",
+      "background": null,
+      "audio": [],
+      "lines": [
+        {
+          "speaker": "shenWu",
+          "text": "上一個醫生說不會碰我，結果呢？",
+          "portrait": null,
+          "audio": null
+        }
+      ]
+    },
+    { "id": "day2AfterInspect", "name": "沈霧病房選後：直接檢查", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day2AfterAccompany", "name": "沈霧病房選後：遠處陪伴", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day2AfterCoPlan", "name": "沈霧病房選後：共同制定療程", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day2NightAskedForHelp", "name": "第 2 天夜間：玻璃破裂與主動求助", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day2NightNurseIntervened", "name": "第 2 天夜間：玻璃破裂與葉眠代處置", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "prologueTapeExposedScene", "name": "延遲後果：白衡發現序章錄影帶", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    {
+      "id": "xiaTengRoomDay3",
+      "name": "夏藤病房：紙花與門把藤蔓",
+      "assetStatus": "pending",
+      "background": null,
+      "audio": [],
+      "lines": [
+        {
+          "speaker": "xiaTeng",
+          "text": "你走了以後，還會回來嗎？",
+          "portrait": null,
+          "audio": null
+        }
+      ]
+    },
+    { "id": "day3AfterAlwaysStay", "name": "夏藤病房選後：承諾永遠陪伴", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day3AfterPromise", "name": "夏藤病房選後：約定下次見面", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day3AfterCutVine", "name": "夏藤病房選後：切斷藤蔓", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    {
+      "id": "directorOfficeDay4",
+      "name": "資金報表與第一份治療計畫",
+      "assetStatus": "pending",
+      "background": null,
+      "audio": [],
+      "lines": [
+        {
+          "speaker": "yeMian",
+          "text": "數字下降，不代表他們真的好起來。",
+          "portrait": null,
+          "audio": null
+        }
+      ]
+    },
+    { "id": "day4AfterAcceptDevice", "name": "第一份治療計畫選後：接受設備", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day4AfterRefuseDevice", "name": "第一份治療計畫選後：拒絕", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day4AfterNegotiateRecords", "name": "第一份治療計畫選後：協商", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day4NightPromiseKept", "name": "第 4 天夜間：守約探訪夏藤", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day4NightPromiseMissed", "name": "第 4 天夜間：約定失約", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    {
+      "id": "chiYeRoomDay5",
+      "name": "赤野病房：被移動的家庭合照",
+      "assetStatus": "pending",
+      "background": null,
+      "audio": [],
+      "lines": [
+        {
+          "speaker": "chiYe",
+          "text": "誰准你們翻我的東西？",
+          "portrait": null,
+          "audio": null
+        }
+      ]
+    },
+    { "id": "day5AfterCalm", "name": "赤野病房選後：要求冷靜", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day5AfterAskPhoto", "name": "赤野病房選後：詢問照片", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day5AfterReturnPhoto", "name": "赤野病房選後：歸還照片", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day5SisterDisclosedScene", "name": "延遲後果：赤野透露妹妹", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day5NeedsTrustFollowupScene", "name": "延遲後果：赤野收起照片（第 10 天須補做信任事件）", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    {
+      "id": "xiaTengRoomDay6",
+      "name": "夏藤病房：無法寄出的信",
+      "assetStatus": "pending",
+      "background": null,
+      "audio": [],
+      "lines": [
+        {
+          "speaker": "xiaTengLetter",
+          "text": "我會變乖，請不要走",
+          "portrait": null,
+          "audio": null
+        }
+      ]
+    },
+    { "id": "day6AfterReadTogether", "name": "無法寄出的信選後：陪讀", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day6AfterExpress", "name": "無法寄出的信選後：鼓勵表達", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day6AfterPractice", "name": "無法寄出的信選後：安排獨立練習", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    {
+      "id": "westWingArchiveDay7",
+      "name": "西翼與檔案室：被鎖住的病歷",
+      "assetStatus": "pending",
+      "background": null,
+      "audio": [],
+      "lines": [
+        {
+          "speaker": "baiHeng",
+          "text": "你沒有閱讀權限。",
+          "portrait": null,
+          "audio": null
+        }
+      ]
+    },
+    { "id": "day7AfterReturnRecord", "name": "檔案室選後：交還", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day7AfterNoteCode", "name": "檔案室選後：記下編號", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day7AfterShowTape", "name": "檔案室選後：出示錄影帶", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "westWingSurveillanceBackup", "name": "西翼監視器備份", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day7AfterBackupE1", "name": "西翼監視器備份完成", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "nightResonanceScene", "name": "夜間共振：母株負荷 M≥60 全體 R+5", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "nightAlarmAScene", "name": "夜間警報：沈霧 R≥80", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "nightAlarmBScene", "name": "夜間警報：夏藤 R≥80", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "nightAlarmCScene", "name": "夜間警報：赤野 R≥80", "assetStatus": "pending", "background": null, "audio": [], "lines": [] }
+  ],
+  "events": [
+    {
+      "id": "prologue",
+      "day": 1,
+      "title": "被刪除的錄影帶",
+      "summary": "新聞報導白棘療養院事故，監視器備份留下 P-017 的畫面。林序在匿名寄來的錄影帶裡認出夢中的白花。",
+      "sourcePages": [4],
+      "dialogueStatus": "pending",
+      "scenes": ["newsBroadcast", "surveillance", "linXuRoom"],
+      "options": [
+        {
+          "id": "keepTape",
+          "label": "保存錄影帶",
+          "command": { "type": "earlyEvent", "id": "prologue", "choice": "keepTape" },
+          "afterScenes": ["busTransition"]
+        },
+        {
+          "id": "sendCopy",
+          "label": "寄副本給外部聯絡人",
+          "command": { "type": "earlyEvent", "id": "prologue", "choice": "sendCopy" },
+          "afterScenes": ["busTransition"]
+        },
+        {
+          "id": "photoOnly",
+          "label": "只帶照片",
+          "command": { "type": "earlyEvent", "id": "prologue", "choice": "photoOnly" },
+          "afterScenes": ["busTransition"]
+        }
+      ]
+    },
+    {
+      "id": "day1",
+      "day": 1,
+      "after": ["prologue"],
+      "title": "森林深處的療養院",
+      "summary": "葉眠帶林序經過封閉西翼，白衡交付 21 天考核，林序發現識別證背面的 P-000 刮痕。",
+      "sourcePages": [9],
+      "dialogueStatus": "pending",
+      "scenes": ["hospitalArrival"],
+      "options": [
+        {
+          "id": "acceptRules",
+          "label": "接受規章",
+          "command": { "type": "earlyEvent", "id": "day1", "choice": "acceptRules" },
+          "afterScenes": ["day1AfterAcceptRules"]
+        },
+        {
+          "id": "askWestWing",
+          "label": "追問西翼",
+          "command": { "type": "earlyEvent", "id": "day1", "choice": "askWestWing" },
+          "afterScenes": ["day1AfterAskWestWing"]
+        },
+        {
+          "id": "askNurse",
+          "label": "詢問葉眠",
+          "command": { "type": "earlyEvent", "id": "day1", "choice": "askNurse" },
+          "afterScenes": ["day1AfterAskNurse"]
+        }
+      ]
+    },
+    {
+      "id": "day2",
+      "day": 2,
+      "title": "長滿尖刺的人",
+      "summary": "沈霧把椅子推到牆角，手臂上的尖刺已妨礙活動。",
+      "sourcePages": [9],
+      "dialogueStatus": "pending",
+      "scenes": ["shenWuRoom"],
+      "options": [
+        {
+          "id": "inspect",
+          "label": "直接檢查",
+          "command": { "type": "earlyEvent", "id": "day2", "choice": "inspect" },
+          "afterScenes": ["day2AfterInspect"]
+        },
+        {
+          "id": "accompany",
+          "label": "遠處陪伴",
+          "command": { "type": "earlyEvent", "id": "day2", "choice": "accompany" },
+          "afterScenes": ["day2AfterAccompany"]
+        },
+        {
+          "id": "coPlan",
+          "label": "共同制定療程",
+          "command": { "type": "earlyEvent", "id": "day2", "choice": "coPlan" },
+          "afterScenes": ["day2AfterCoPlan"]
+        }
+      ]
+    },
+    {
+      "id": "day3",
+      "day": 3,
+      "title": "請不要離開我",
+      "summary": "夏藤送出紙花，藤蔓纏住門把；赤野在隔壁砸壞水壺。",
+      "sourcePages": [10],
+      "dialogueStatus": "pending",
+      "scenes": ["xiaTengRoomDay3"],
+      "options": [
+        {
+          "id": "alwaysStay",
+          "label": "承諾永遠陪伴",
+          "command": { "type": "earlyEvent", "id": "day3", "choice": "alwaysStay" },
+          "afterScenes": ["day3AfterAlwaysStay"]
+        },
+        {
+          "id": "promise",
+          "label": "約定下次見面",
+          "command": { "type": "earlyEvent", "id": "day3", "choice": "promise" },
+          "afterScenes": ["day3AfterPromise"]
+        },
+        {
+          "id": "cutVine",
+          "label": "切斷藤蔓",
+          "command": { "type": "earlyEvent", "id": "day3", "choice": "cutVine" },
+          "afterScenes": ["day3AfterCutVine"]
+        }
+      ]
+    },
+    {
+      "id": "day4",
+      "day": 4,
+      "title": "第一份治療計畫",
+      "summary": "白衡展示資金報表，要求每週達標；葉眠提醒數字下降不代表他們真的好起來。",
+      "sourcePages": [10, 21],
+      "dialogueStatus": "pending",
+      "scenes": ["directorOfficeDay4"],
+      "options": [
+        {
+          "id": "acceptDevice",
+          "label": "接受設備",
+          "command": { "type": "earlyEvent", "id": "day4", "choice": "acceptDevice" },
+          "afterScenes": ["day4AfterAcceptDevice"]
+        },
+        {
+          "id": "refuseDevice",
+          "label": "拒絕",
+          "command": { "type": "earlyEvent", "id": "day4", "choice": "refuseDevice" },
+          "afterScenes": ["day4AfterRefuseDevice"]
+        },
+        {
+          "id": "negotiateRecords",
+          "label": "協商",
+          "command": { "type": "earlyEvent", "id": "day4", "choice": "negotiateRecords" },
+          "afterScenes": ["day4AfterNegotiateRecords"]
+        }
+      ]
+    },
+    {
+      "id": "day5",
+      "day": 5,
+      "title": "赤野的怒火",
+      "summary": "赤野發現家庭合照被移動，捕蠅草開始張開。",
+      "sourcePages": [11],
+      "dialogueStatus": "pending",
+      "scenes": ["chiYeRoomDay5"],
+      "options": [
+        {
+          "id": "calm",
+          "label": "要求冷靜",
+          "command": { "type": "earlyEvent", "id": "day5", "choice": "calm" },
+          "afterScenes": ["day5AfterCalm"]
+        },
+        {
+          "id": "askPhoto",
+          "label": "詢問照片",
+          "command": { "type": "earlyEvent", "id": "day5", "choice": "askPhoto" },
+          "afterScenes": ["day5AfterAskPhoto"]
+        },
+        {
+          "id": "returnPhoto",
+          "label": "歸還照片",
+          "command": { "type": "earlyEvent", "id": "day5", "choice": "returnPhoto" },
+          "afterScenes": ["day5AfterReturnPhoto"]
+        }
+      ]
+    },
+    {
+      "id": "day6",
+      "day": 6,
+      "title": "無法寄出的信",
+      "summary": "夏藤寫下無法寄出的信，她無法決定自己喜歡哪種花。",
+      "sourcePages": [11],
+      "dialogueStatus": "pending",
+      "scenes": ["xiaTengRoomDay6"],
+      "options": [
+        {
+          "id": "readTogether",
+          "label": "陪讀",
+          "command": { "type": "earlyEvent", "id": "day6", "choice": "readTogether" },
+          "afterScenes": ["day6AfterReadTogether"]
+        },
+        {
+          "id": "express",
+          "label": "鼓勵表達",
+          "command": { "type": "earlyEvent", "id": "day6", "choice": "express" },
+          "afterScenes": ["day6AfterExpress"]
+        },
+        {
+          "id": "practice",
+          "label": "安排獨立練習",
+          "command": { "type": "earlyEvent", "id": "day6", "choice": "practice" },
+          "afterScenes": ["day6AfterPractice"]
+        }
+      ]
+    },
+    {
+      "id": "day7",
+      "day": 7,
+      "title": "被鎖住的病歷",
+      "summary": "西翼監視器與 P-000 病歷出現相同花紋，白衡突然進門阻止閱讀。",
+      "sourcePages": [12, 21],
+      "dialogueStatus": "pending",
+      "scenes": ["westWingArchiveDay7"],
+      "options": [
+        {
+          "id": "returnRecord",
+          "label": "交還",
+          "command": { "type": "earlyEvent", "id": "day7", "choice": "returnRecord" },
+          "afterScenes": ["day7AfterReturnRecord"]
+        },
+        {
+          "id": "noteCode",
+          "label": "記下編號",
+          "command": { "type": "earlyEvent", "id": "day7", "choice": "noteCode" },
+          "afterScenes": ["day7AfterNoteCode"]
+        },
+        {
+          "id": "showTape",
+          "label": "出示錄影帶",
+          "command": { "type": "earlyEvent", "id": "day7", "choice": "showTape" },
+          "afterScenes": ["day7AfterShowTape"]
+        }
+      ]
+    },
+    {
+      "id": "backupE1",
+      "day": 7,
+      "title": "西翼監視器備份",
+      "summary": "未取得 E1 者可花費 1 AP 備份監視器以補查事故資料。",
+      "sourcePages": [4, 12],
+      "dialogueStatus": "pending",
+      "scenes": ["westWingSurveillanceBackup"],
+      "options": [
+        {
+          "id": "backup",
+          "label": "備份監視器",
+          "command": { "type": "earlyEvent", "id": "backupE1", "choice": "backup" },
+          "afterScenes": ["day7AfterBackupE1"]
+        }
+      ]
+    }
+  ],
+  "outcomes": [
+    {
+      "id": "night_day1",
+      "title": "第 1 天深夜：窗邊白花",
+      "summary": "深夜窗邊白花隨林序心跳開合，呼應錄影帶。",
+      "sourcePages": [9],
+      "dialogueStatus": "pending",
+      "scenes": ["day1NightWhiteFlower"]
+    },
+    {
+      "id": "night_day2_askedForHelp",
+      "title": "第 2 天夜間：沈霧主動求助",
+      "summary": "夜間玻璃破裂，沈霧自行拔刺。若曾尊重拒絕，他會主動求助。",
+      "sourcePages": [9],
+      "dialogueStatus": "pending",
+      "scenes": ["day2NightAskedForHelp"]
+    },
+    {
+      "id": "night_day2_nurseIntervened",
+      "title": "第 2 天夜間：葉眠代為處置",
+      "summary": "夜間玻璃破裂，沈霧自行拔刺。否則由葉眠代為處置。",
+      "sourcePages": [9],
+      "dialogueStatus": "pending",
+      "scenes": ["day2NightNurseIntervened"]
+    },
+    {
+      "id": "prologue_tapeExposed",
+      "title": "序章錄影帶曝光",
+      "summary": "白衡日後發現序章保留的錄影帶，警戒 +1。",
+      "sourcePages": [4],
+      "dialogueStatus": "pending",
+      "scenes": ["prologueTapeExposedScene"]
+    },
+    {
+      "id": "night_day4_promise_kept",
+      "title": "第 4 天夜間：守約探訪夏藤",
+      "summary": "約定者已於第 4 天探訪夏藤，如約赴約。",
+      "sourcePages": [10],
+      "dialogueStatus": "pending",
+      "scenes": ["day4NightPromiseKept"]
+    },
+    {
+      "id": "night_day4_promise_missed",
+      "title": "第 4 天夜間：失約懲罰",
+      "summary": "約定者未於第 4 天探訪夏藤，失約導致 T-10、D+10。",
+      "sourcePages": [10],
+      "dialogueStatus": "pending",
+      "scenes": ["day4NightPromiseMissed"]
+    },
+    {
+      "id": "day5_sisterDisclosed",
+      "title": "第 5 天分支：赤野透露妹妹",
+      "summary": "T≥25 時赤野透露妹妹相關線索。",
+      "sourcePages": [11],
+      "dialogueStatus": "pending",
+      "scenes": ["day5SisterDisclosedScene"]
+    },
+    {
+      "id": "day5_needsTrustFollowup",
+      "title": "第 5 天分支：赤野收起照片",
+      "summary": "選擇詢問照片而信任不足，赤野收起照片，第 10 天須補做信任事件。",
+      "sourcePages": [11],
+      "dialogueStatus": "pending",
+      "scenes": ["day5NeedsTrustFollowupScene"]
+    },
+    {
+      "id": "night_resonance",
+      "title": "夜間共振：母株負荷過高",
+      "summary": "M≥60 時夜間產生共振，全體 R+5。",
+      "sourcePages": [7],
+      "dialogueStatus": "pending",
+      "scenes": ["nightResonanceScene"]
+    },
+    {
+      "id": "night_alarm_A",
+      "title": "夜間警報：沈霧",
+      "summary": "夜間結算後沈霧 R≥80，出現警報。",
+      "sourcePages": [7],
+      "dialogueStatus": "pending",
+      "scenes": ["nightAlarmAScene"]
+    },
+    {
+      "id": "night_alarm_B",
+      "title": "夜間警報：夏藤",
+      "summary": "夜間結算後夏藤 R≥80，出現警報。",
+      "sourcePages": [7],
+      "dialogueStatus": "pending",
+      "scenes": ["nightAlarmBScene"]
+    },
+    {
+      "id": "night_alarm_C",
+      "title": "夜間警報：赤野",
+      "summary": "夜間結算後赤野 R≥80，出現警報。",
+      "sourcePages": [7],
+      "dialogueStatus": "pending",
+      "scenes": ["nightAlarmCScene"]
+    }
+  ]
+}

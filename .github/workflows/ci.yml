@@ -50,3 +50,9 @@ jobs:
       - name: Validate the depth-story example
         # The validator reports playability warnings and exits nonzero on validation errors.
         run: npm run story:validate --workspace backend -- ./stories/depth.example.json
+
+      - name: Validate V2 story files
+        run: |
+          npm run story:validate:v2 --workspace backend -- ./stories/v2-story.json
+          npm run story:validate:v2 --workspace backend -- ./stories/v2-prologue-day02.json
+          npm run story:validate:v2 --workspace backend -- ./stories/v2-crisis-ending.fixture.json
