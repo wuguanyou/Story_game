@@ -60,3 +60,60 @@ test("V2 劇情驗證拒絕重複 ID、缺欄位、規則欄位、無效指令�
     assert.throws(() => compileV2Story(input), expected, name);
   }
 });
+
+test("V2 劇情驗證拒絕固定日期之外的指令綁定", () => {
+  const invalid: [number, Record<string, string>][] = [
+    [1, { type: "beginCrisis" }],
+    [14, { type: "rescue", patientId: "A", choice: "openWithConsent" }],
+    [16, { type: "personalitySkill", target: "A" }],
+    [14, { type: "finishRescues" }],
+    [16, { type: "resolveMotherPlant", plan: "evacuate" }],
+    [7, { type: "midEvent", id: "makeupCore", core: "K1" }],
+    [15, { type: "midEvent", id: "makeupCore", core: "K3" }],
+    [13, { type: "midEvent", id: "prepareIsolation" }],
+    [15, { type: "midEvent", id: "bookBackup" }],
+    [17, { type: "postCrisisEvent", id: "makeupL" }],
+    [20, { type: "finalDayAction", id: "organizeEvidence" }],
+    [20, { type: "finalDayAction", id: "farewell", patientId: "A" }],
+    [20, { type: "submitReport" }],
+    [21, { type: "advanceDay" }],
+    [15, { type: "action", id: "coPlan", patientId: "A" }]
+  ];
+  for (const [day, command] of invalid) {
+    assert.throws(() => compileV2Story(storyWithCommand(day, command)), /事件日期/, JSON.stringify({ day, command }));
+  }
+});
+
+function storyWithCommand(day: number, command: Record<string, string>) {
+  const input = batch();
+  input.events = [{ ...input.events[0], day, options: [{ id: "testOption", label: "測試選項", command }] }];
+  return input;
+}
+
+test("V2 劇情允許正確日期的指令，即使仍需在遊戲中達成解鎖條件", () => {
+  const valid: [number, Record<string, string>][] = [
+    [15, { type: "beginCrisis" }],
+    [15, { type: "rescue", patientId: "A", choice: "openWithConsent" }],
+    [15, { type: "personalitySkill", target: "A" }],
+    [15, { type: "personalitySkill" }],
+    [15, { type: "finishRescues" }],
+    [15, { type: "resolveMotherPlant", plan: "evacuate" }],
+    [8, { type: "midEvent", id: "makeupCore", core: "K1" }],
+    [14, { type: "midEvent", id: "makeupCore", core: "K3" }],
+    [8, { type: "midEvent", id: "day8", choice: "chooseDisclosure" }],
+    [14, { type: "midEvent", id: "prepareIsolation" }],
+    [14, { type: "midEvent", id: "bookBackup" }],
+    [18, { type: "postCrisisEvent", id: "makeupL" }],
+    [21, { type: "finalDayAction", id: "organizeEvidence" }],
+    [21, { type: "finalDayAction", id: "farewell", patientId: "A" }],
+    [21, { type: "submitReport" }],
+    [20, { type: "advanceDay" }],
+    [15, { type: "freeDialogue", patientId: "A" }],
+    [21, { type: "settleNight" }],
+    [4, { type: "action", id: "professionalTreatment", patientId: "A" }]
+  ];
+  for (const [day, command] of valid) {
+    const story = compileV2Story(storyWithCommand(day, command));
+    assert.deepEqual(story.eventsByDay.get(day)?.[0].options[0].command, command);
+  }
+});
