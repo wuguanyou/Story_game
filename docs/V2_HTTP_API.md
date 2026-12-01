@@ -49,6 +49,12 @@ npm run dev
 - `careMode` 為 `direct` 或 `nurseProxy`。容器路線第 16 天起為 `nurseProxy`，表示病房照護由葉眠代理，前端可據此調整演出。
 - 重送已成功的指令時另有 `"replayed": true`；報告提交後重送提交指令時另有 `"changed": false`。
 
+### 選用的劇情資料
+
+設定 `V2_STORY_FILE` 並啟用 V2 後，成功回應另含 `story: { source, events }`。事件提供標題、來源頁、場景、臺詞及選項。後端以當天的 `availableCommands` 篩選，並解析說話者和素材引用。已消耗或目前不可用的選項不會出現在劇情中。沒有適用事件時回傳 `events: []`。未設定劇情檔時省略此欄位。
+
+使用 `story.events[].options[].command` 可直接送出劇情選項。資料格式、待交付標記及啟動指令見 [V2 劇情交付指南](V2_STORY_GUIDE.md)。
+
 ### 可用指令
 
 `availableCommands` 是同一回應中 `revision` 對應的可用指令。上方 JSON 只節錄兩個項目。每個項目都可直接放入 POST 本文的 `command`，含具體選項、病患、技能目標或母株方案。單體技能有 `target`，全體技能省略該欄。清單順序不屬於契約。

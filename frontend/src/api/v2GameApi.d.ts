@@ -12,6 +12,7 @@ export interface V2GameView {
   careMode: "direct" | "nurseProxy";
   /** Commands for this revision. Absent only on servers predating command discovery. */
   availableCommands?: readonly V2ClientCommand[];
+  story?: V2StoryView;
   /** 重送已成功的指令時為 true */
   replayed?: boolean;
   /** 報告提交後重送提交指令時為 false */
@@ -44,6 +45,30 @@ export type V2ClientCommand =
   | { type: "personalitySkill"; target?: V2PatientId }
   | { type: "resolveMotherPlant"; plan: string }
   | { type: "beginCrisis" | "finishRescues" | "settleNight" | "advanceDay" | "submitReport" };
+
+export interface V2StoryAsset {
+  id: string;
+  kind: "background" | "portrait" | "audio";
+  path: string;
+}
+
+export interface V2StoryView {
+  source: string;
+  events: readonly {
+    id: string; day: number; title: string; summary: string;
+    sourcePages: readonly number[];
+    dialogueStatus: "pending" | "ready";
+    scenes: readonly {
+      id: string; name: string; assetStatus: "pending" | "ready";
+      background: V2StoryAsset | null; audio: readonly V2StoryAsset[];
+      lines: readonly {
+        speaker: { id: string; name: string }; text: string;
+        portrait: V2StoryAsset | null; audio: V2StoryAsset | null;
+      }[];
+    }[];
+    options: readonly { id: string; label: string; command: V2ClientCommand }[];
+  }[];
+}
 
 export class V2ApiError extends Error {
   constructor(code: string, status: number, details?: { message?: string; revision?: number });

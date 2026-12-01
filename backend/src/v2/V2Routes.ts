@@ -8,6 +8,7 @@ import { v2CommandCandidates } from "./V2AvailableCommands.js";
 import { getV2CareMode } from "./V2Care.js";
 import { applyV2Command, createV2Game, type V2Candidates, type V2Command } from "./V2Game.js";
 import type { V2GameState } from "./V2GameState.js";
+import { getV2StoryView, type V2Story } from "./V2Story.js";
 import type { V2PersonalityChoice } from "./V2Personality.js";
 
 const PATIENTS: readonly string[] = ["A", "B", "C"];
@@ -45,6 +46,7 @@ export interface V2RouteOptions {
   /** 伺服器選用的候選設定檔名稱，僅供顯示與除錯。 */
   readonly profile: string;
   readonly candidates: V2Candidates;
+  readonly story?: V2Story;
   /** 後端的人格映射。正式「選項 → 軸向」表核定前，可不提供（不計分）或在測試中提供暫定映射。 */
   readonly personality?: (command: V2ClientCommand, state: V2GameState) => Omit<V2PersonalityChoice, "commandId"> | undefined;
   /** 強制修剪是否違規。認定規則尚未核定；未提供時拒絕強制修剪。 */
@@ -134,9 +136,10 @@ export function v2GameRoutes(options?: V2RouteOptions): Router {
         return false;
       }
     });
+    const story = options!.story && getV2StoryView(options!.story, state.day, availableCommands);
     return {
       id, revision: record.revision, profile: options!.profile,
-      careMode: getV2CareMode(record.state), state, availableCommands, ...extra
+      careMode: getV2CareMode(record.state), state, availableCommands, ...(story ? { story } : {}), ...extra
     };
   }
 

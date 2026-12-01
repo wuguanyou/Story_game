@@ -1,0 +1,250 @@
+{
+  "schemaVersion": 1,
+  "source": "植心溫室_2.0_完整修訂企劃_字體與文字校正版.pdf",
+  "speakers": [
+    {
+      "id": "news",
+      "name": "新聞主播"
+    },
+    {
+      "id": "patientP017",
+      "name": "病患"
+    },
+    {
+      "id": "guCen",
+      "name": "顧岑"
+    },
+    {
+      "id": "baiHeng",
+      "name": "白衡"
+    },
+    {
+      "id": "note",
+      "name": "字條"
+    },
+    {
+      "id": "shenWu",
+      "name": "沈霧"
+    }
+  ],
+  "assets": [],
+  "scenes": [
+    {
+      "id": "newsBroadcast",
+      "name": "新聞畫面",
+      "assetStatus": "pending",
+      "background": null,
+      "audio": [],
+      "lines": [
+        {
+          "speaker": "news",
+          "text": "白棘療養院近日發生重大醫療事故。一名住院者在治療後失去聯繫，院方否認存在實驗疏失。前任院長顧岑已宣布辭職。",
+          "portrait": null,
+          "audio": null
+        }
+      ]
+    },
+    {
+      "id": "surveillance",
+      "name": "監視器備份",
+      "assetStatus": "pending",
+      "background": null,
+      "audio": [],
+      "lines": [
+        {
+          "speaker": "patientP017",
+          "text": "我已經不痛了……為什麼它還在長？",
+          "portrait": null,
+          "audio": null
+        },
+        {
+          "speaker": "guCen",
+          "text": "停止轉移！不要再提高輸出！",
+          "portrait": null,
+          "audio": null
+        },
+        {
+          "speaker": "baiHeng",
+          "text": "再等一下，數值正在下降。",
+          "portrait": null,
+          "audio": null
+        }
+      ]
+    },
+    {
+      "id": "linXuRoom",
+      "name": "林序的房間",
+      "assetStatus": "pending",
+      "background": null,
+      "audio": [],
+      "lines": [
+        {
+          "speaker": "note",
+          "text": "如果你還記得那朵花，回白棘。不要相信沒有痛苦的治癒。",
+          "portrait": null,
+          "audio": null
+        }
+      ]
+    },
+    {
+      "id": "hospitalArrival",
+      "name": "封閉西翼與入院考核",
+      "assetStatus": "pending",
+      "background": null,
+      "audio": [],
+      "lines": [
+        {
+          "speaker": "baiHeng",
+          "text": "你是來治療他們的，不是來成為朋友。",
+          "portrait": null,
+          "audio": null
+        }
+      ]
+    },
+    {
+      "id": "shenWuRoom",
+      "name": "沈霧病房",
+      "assetStatus": "pending",
+      "background": null,
+      "audio": [],
+      "lines": [
+        {
+          "speaker": "shenWu",
+          "text": "上一個醫生說不會碰我，結果呢？",
+          "portrait": null,
+          "audio": null
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "id": "prologue",
+      "day": 1,
+      "title": "被刪除的錄影帶",
+      "summary": "新聞報導白棘療養院事故，監視器備份留下 P-017 的畫面。林序在匿名寄來的錄影帶裡認出夢中的白花。",
+      "sourcePages": [
+        4
+      ],
+      "dialogueStatus": "pending",
+      "scenes": [
+        "newsBroadcast",
+        "surveillance",
+        "linXuRoom"
+      ],
+      "options": [
+        {
+          "id": "keepTape",
+          "label": "保存錄影帶",
+          "command": {
+            "type": "earlyEvent",
+            "id": "prologue",
+            "choice": "keepTape"
+          }
+        },
+        {
+          "id": "sendCopy",
+          "label": "寄副本給外部聯絡人",
+          "command": {
+            "type": "earlyEvent",
+            "id": "prologue",
+            "choice": "sendCopy"
+          }
+        },
+        {
+          "id": "photoOnly",
+          "label": "只帶照片",
+          "command": {
+            "type": "earlyEvent",
+            "id": "prologue",
+            "choice": "photoOnly"
+          }
+        }
+      ]
+    },
+    {
+      "id": "day1",
+      "day": 1,
+      "title": "森林深處的療養院",
+      "summary": "葉眠帶林序經過封閉西翼，白衡交付 21 天考核，林序發現識別證背面的 P-000 刮痕。",
+      "sourcePages": [
+        9
+      ],
+      "dialogueStatus": "pending",
+      "scenes": [
+        "hospitalArrival"
+      ],
+      "options": [
+        {
+          "id": "acceptRules",
+          "label": "接受規章",
+          "command": {
+            "type": "earlyEvent",
+            "id": "day1",
+            "choice": "acceptRules"
+          }
+        },
+        {
+          "id": "askWestWing",
+          "label": "追問西翼",
+          "command": {
+            "type": "earlyEvent",
+            "id": "day1",
+            "choice": "askWestWing"
+          }
+        },
+        {
+          "id": "askNurse",
+          "label": "詢問葉眠",
+          "command": {
+            "type": "earlyEvent",
+            "id": "day1",
+            "choice": "askNurse"
+          }
+        }
+      ]
+    },
+    {
+      "id": "day2",
+      "day": 2,
+      "title": "長滿尖刺的人",
+      "summary": "沈霧把椅子推到牆角，手臂上的尖刺已妨礙活動。",
+      "sourcePages": [
+        9
+      ],
+      "dialogueStatus": "pending",
+      "scenes": [
+        "shenWuRoom"
+      ],
+      "options": [
+        {
+          "id": "inspect",
+          "label": "直接檢查",
+          "command": {
+            "type": "earlyEvent",
+            "id": "day2",
+            "choice": "inspect"
+          }
+        },
+        {
+          "id": "accompany",
+          "label": "遠處陪伴",
+          "command": {
+            "type": "earlyEvent",
+            "id": "day2",
+            "choice": "accompany"
+          }
+        },
+        {
+          "id": "coPlan",
+          "label": "共同制定療程",
+          "command": {
+            "type": "earlyEvent",
+            "id": "day2",
+            "choice": "coPlan"
+          }
+        }
+      ]
+    }
+  ]
+}
