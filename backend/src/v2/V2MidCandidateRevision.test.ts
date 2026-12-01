@@ -478,3 +478,220 @@ test("V2_ACCEPTANCE_MID_CANDIDATE：七條驗收結局路線於模組與 HTTP AP
     });
   }
 });
+
+test("acceptanceMidCandidate × 累積正式劇情 v2-story.json：低信任遮蔽、非阻擋跨病患補核心與第 10～14 天補信任整合", async () => {
+  const story = loadV2Story(fileURLToPath(new URL("../../stories/v2-story.json", import.meta.url)));
+
+  // 路線 A：搭配 v2-story.json 验证第 8/10 天低信任不提前露出關鍵台詞、第 9/10 天他人補做不被當日主事件阻擋、第 10 天補信任與 K2 無練習補做
+  await withApi({
+    profile: "acceptanceMidCandidate",
+    candidates: V2_ACCEPTANCE_MID_CANDIDATE,
+    story
+  }, async api => {
+    const player = new Player(api, (await api.create()).body);
+
+    await player.command({ type: "earlyEvent", id: "prologue", choice: "keepTape" });
+    await player.command({ type: "earlyEvent", id: "day1", choice: "acceptRules" });
+    for (let i = 0; i < 5; i++) await player.command({ type: "action", id: "rationalAnalysis", patientId: "C" });
+    await player.command({ type: "advanceDay" }); // Day 2
+
+    await player.command({ type: "earlyEvent", id: "day2", choice: "inspect" }); // A.T=2
+    for (let i = 0; i < 3; i++) await player.command({ type: "action", id: "listenMemory", patientId: "B" }); // B.T=63
+    await player.command({ type: "action", id: "rationalAnalysis", patientId: "C" }); // C.T=0
+    await player.command({ type: "advanceDay" }); // Day 3
+
+    await player.command({ type: "earlyEvent", id: "day3", choice: "cutVine" }); // B.T=51 (1 AP)
+    for (let i = 0; i < 3; i++) await player.command({ type: "action", id: "listenMemory", patientId: "A" }); // A.T=38
+    await player.command({ type: "action", id: "rationalAnalysis", patientId: "C" }); // C.T=0
+    await player.command({ type: "advanceDay" }); // Day 4
+
+    await player.command({ type: "earlyEvent", id: "day4", choice: "negotiateRecords" });
+    await player.command({ type: "action", id: "coPlan", patientId: "B" }); // B.T=58
+    for (let i = 0; i < 3; i++) await player.command({ type: "action", id: "rationalAnalysis", patientId: "C" });
+    await player.command({ type: "advanceDay" }); // Day 5: A.T=35, B.T>=50, C.T=0
+
+    await player.command({ type: "earlyEvent", id: "day5", choice: "askPhoto" });
+    assert.equal(player.view.state.earlyEvents.needsTrustFollowup, true);
+    await player.spendRemainingAp("B");
+    await player.command({ type: "advanceDay" }); // Day 6: A.T=32, C.T=10
+
+    await player.command({ type: "earlyEvent", id: "day6", choice: "readTogether" }); // 未選獨立練習（1 AP，已探訪 B）
+    assert.equal(player.view.state.earlyEvents.practicedIndependence, false);
+    for (let i = 0; i < 3; i++) await player.command({ type: "action", id: "listenMemory", patientId: "C" }); // C.T=46
+    await player.command({ type: "action", id: "listenMemory", patientId: "A" }); // A.T=44
+    await player.command({ type: "advanceDay" }); // Day 7
+
+    await player.command({ type: "earlyEvent", id: "day7", choice: "noteCode" });
+    await player.spendRemainingAp("B");
+    await player.command({ type: "advanceDay" }); // Day 8: A.T=41 (<50), C.T=43 (<50)
+
+    // 第 8 天：A.T<50 時不揭露日記關鍵台詞
+    assert.equal(player.view.state.day, 8);
+    assert.deepEqual(player.storyEvents(), []);
+    await player.command({ type: "action", id: "listenMemory", patientId: "A" }); // A.T=53
+    assert.deepEqual(player.storyEvents().map(e => e.id), ["day8"]);
+    assert.equal(player.storyEvents()[0].scenes[0].lines[0].text, "我不想再把自己交給任何人。");
+    await player.command({ type: "midEvent", id: "day8", choice: "keepSecret" }); // K1=false
+    await player.spendRemainingAp("B");
+    await player.command({ type: "advanceDay" }); // Day 9: A.T>=50, B.T>=50, C.T=40
+
+    // 第 9 天（尚未執行 day9）：沈霧 K1 補做不會被夏藤 day9 主事件阻擋
+    assert.equal(player.view.state.day, 9);
+    assert.deepEqual(player.storyEvents().map(e => e.id), ["day9", "makeupCoreDay9"]);
+    assert.deepEqual(player.storyEvents()[1].options.map(o => o.id), ["makeupK1"]);
+    await player.command({ type: "midEvent", id: "day9", choice: "alone" }); // 未練習不得直接拿 K2
+    assert.equal(player.view.state.cores.K2, false);
+    await player.command({ type: "midEvent", id: "makeupCore", core: "K1" });
+    assert.equal(player.view.state.cores.K1, true);
+    await player.spendRemainingAp("B");
+    await player.command({ type: "advanceDay" }); // Day 10: B.T>=50, C.T=37
+
+    // 第 10 天（needsTrustFollowup 為真、C.T<50）：僅露出 trustFollowupDay10 與夏藤 makeupCoreDay10（不被 day10 阻擋），不揭露妹妹關鍵台詞
+    assert.equal(player.view.state.day, 10);
+    assert.deepEqual(player.storyEvents().map(e => e.id), ["trustFollowupDay10", "makeupCoreDay10"]);
+    assert.deepEqual(player.storyEvents()[1].options.map(o => o.id), ["makeupK2"]);
+    assert.equal(
+      player.storyEvents().some(e => e.scenes.some(s => s.lines.some(l => l.text.includes("我活著")))),
+      false
+    );
+
+    const apBeforeFollowup = player.view.state.ap;
+    const followupTurn = await player.command({ type: "midEvent", id: "trustFollowup" });
+    assert.equal(player.view.state.ap, apBeforeFollowup);
+    assert.equal(player.view.state.earlyEvents.needsTrustFollowup, false);
+    assert.deepEqual(player.view.story!.presentation.outcomeEventIds, ["day10_trustFollowup"]);
+    assert.deepEqual(
+      player.view.story!.presentation.beats.map(b => ({ kind: b.kind, sourceId: b.sourceId, scenes: b.scenes.map(s => s.id) })),
+      [{ kind: "outcome", sourceId: "day10_trustFollowup", scenes: ["day10TrustFollowupScene"] }]
+    );
+
+    const replayFollowup = await api.send(player.view.id, {
+      revision: followupTurn.revisionBefore,
+      commandId: followupTurn.commandId,
+      command: { type: "midEvent", id: "trustFollowup" }
+    });
+    assert.equal(replayFollowup.status, 200);
+    assert.equal(replayFollowup.body.replayed, true);
+
+    // 清除後只要 C.T<50，仍不揭露妹妹台詞；提升 C.T>=50 後同時露出 day10 與 makeupCoreDay10
+    assert.equal(player.storyEvents().some(e => e.id === "day10"), false);
+    await player.command({ type: "action", id: "listenMemory", patientId: "C" });
+    await player.command({ type: "action", id: "listenMemory", patientId: "C" }); // C.T=61
+    assert.deepEqual(player.storyEvents().map(e => e.id), ["day10", "makeupCoreDay10"]);
+    assert.equal(player.storyEvents()[0].scenes[0].lines[0].text, "我活著，她卻不在。");
+
+    await player.command({ type: "midEvent", id: "day10", choice: "writeLetter" });
+    assert.equal(player.view.state.cores.K3, true);
+    await player.command({ type: "midEvent", id: "makeupCore", core: "K2" });
+    assert.equal(player.view.state.cores.K2, true);
+  });
+
+  // 路線 B：錯過第 10 天後於 v2-story.json 第 11～13 天維持他人補做不被阻擋，並於第 14 天截止前完成補信任解鎖 K3 與 K1
+  await withApi({
+    profile: "acceptanceMidCandidate",
+    candidates: V2_ACCEPTANCE_MID_CANDIDATE,
+    story
+  }, async api => {
+    const player = new Player(api, (await api.create()).body);
+    await player.command({ type: "earlyEvent", id: "prologue", choice: "photoOnly" });
+    await player.command({ type: "earlyEvent", id: "day1", choice: "acceptRules" });
+    for (let i = 0; i < 5; i++) await player.command({ type: "action", id: "listenMemory", patientId: "A" }); // A.T=70
+    await player.command({ type: "advanceDay" }); // Day 2: B ignored -> B.T=27, C ignored -> C.T=2
+
+    await player.command({ type: "earlyEvent", id: "day2", choice: "inspect" }); // A.T=65
+    for (let i = 0; i < 4; i++) await player.command({ type: "action", id: "rationalAnalysis", patientId: "C" }); // C.T=0
+    await player.command({ type: "advanceDay" }); // Day 3
+
+    await player.command({ type: "earlyEvent", id: "day3", choice: "cutVine" });
+    for (let i = 0; i < 4; i++) await player.command({ type: "action", id: "rationalAnalysis", patientId: "C" }); // C.T=0
+    await player.command({ type: "advanceDay" }); // Day 4
+
+    await player.command({ type: "earlyEvent", id: "day4", choice: "negotiateRecords" });
+    await player.command({ type: "action", id: "coPlan", patientId: "A" });
+    for (let i = 0; i < 3; i++) await player.command({ type: "action", id: "rationalAnalysis", patientId: "C" });
+    await player.command({ type: "advanceDay" }); // Day 5: A.T=59, C.T=0
+
+    await player.command({ type: "earlyEvent", id: "day5", choice: "askPhoto" });
+    assert.equal(player.view.state.earlyEvents.needsTrustFollowup, true);
+    for (let i = 0; i < 4; i++) await player.command({ type: "action", id: "listenMemory", patientId: "C" }); // C.T=58
+    await player.command({ type: "advanceDay" }); // Day 6: A.T=56, C.T=58
+
+    await player.command({ type: "earlyEvent", id: "day6", choice: "practice" });
+    await player.spendRemainingAp("A");
+    await player.command({ type: "advanceDay" }); // Day 7: A.T>=50, C.T>=50, B.T<50
+
+    await player.command({ type: "earlyEvent", id: "day7", choice: "noteCode" });
+    for (let i = 0; i < 3; i++) await player.command({ type: "action", id: "coPlan", patientId: "A" });
+    await player.spendRemainingAp("C");
+    await player.command({ type: "advanceDay" }); // Day 8
+
+    await player.command({ type: "midEvent", id: "day8", choice: "keepSecret" }); // K1=false
+    await player.spendRemainingAp("C");
+    await player.command({ type: "advanceDay" }); // Day 9
+
+    await player.command({ type: "midEvent", id: "day9", choice: "alone" }); // B.T<50 -> K2=false
+    for (let i = 0; i < 2; i++) await player.command({ type: "action", id: "coPlan", patientId: "A" });
+    await player.spendRemainingAp("C");
+    await player.command({ type: "advanceDay" }); // Day 10
+
+    // 故意不在第 10 天執行補信任事件，直接結束第 10 天
+    for (let i = 0; i < 2; i++) await player.command({ type: "action", id: "coPlan", patientId: "A" });
+    await player.spendRemainingAp("C");
+    await player.command({ type: "advanceDay" }); // Day 11
+
+    // 第 11～13 天：在執行當日主事件前，K1 補做即正常露出、不被當日事件阻擋；K3 仍因 needsTrustFollowup 一致受阻
+    assert.equal(player.view.state.day, 11);
+    assert.deepEqual(player.storyEvents().map(e => e.id), ["trustFollowupDay11", "day11", "makeupCoreDay11"]);
+    assert.deepEqual(player.storyEvents()[2].options.map(o => o.id), ["makeupK1"]);
+    const day11BlockedK3 = await api.send(player.view.id, {
+      revision: player.view.revision,
+      commandId: "v2story-day11-blocked-k3",
+      command: { type: "midEvent", id: "makeupCore", core: "K3" }
+    });
+    assert.equal(day11BlockedK3.status, 409);
+    await player.command({ type: "midEvent", id: "day11", choice: "tracePower" });
+    for (let i = 0; i < 2; i++) await player.command({ type: "action", id: "coPlan", patientId: "A" });
+    await player.spendRemainingAp("C");
+    await player.command({ type: "advanceDay" }); // Day 12
+
+    assert.equal(player.view.state.day, 12);
+    assert.deepEqual(player.storyEvents().map(e => e.id), ["trustFollowupDay12", "day12", "makeupCoreDay12"]);
+    assert.deepEqual(player.storyEvents()[2].options.map(o => o.id), ["makeupK1"]);
+    await player.command({ type: "midEvent", id: "day12", choice: "guaranteeAnonymity" });
+    for (let i = 0; i < 2; i++) await player.command({ type: "action", id: "coPlan", patientId: "A" });
+    await player.spendRemainingAp("C");
+    await player.command({ type: "advanceDay" }); // Day 13
+
+    assert.equal(player.view.state.day, 13);
+    assert.deepEqual(player.storyEvents().map(e => e.id), ["trustFollowupDay13", "day13", "makeupCoreDay13"]);
+    assert.deepEqual(player.storyEvents()[2].options.map(o => o.id), ["makeupK1"]);
+    await player.command({ type: "midEvent", id: "day13", choice: "askExplanation" });
+    for (let i = 0; i < 2; i++) await player.command({ type: "action", id: "coPlan", patientId: "A" });
+    await player.spendRemainingAp("C");
+    await player.command({ type: "advanceDay" }); // Day 14
+
+    // 第 14 天截止日前執行補信任事件，立即解鎖 day14 的 K3 補做與 K1 補做
+    assert.equal(player.view.state.day, 14);
+    assert.deepEqual(player.storyEvents().map(e => e.id), ["trustFollowupDay14", "day14"]);
+    assert.deepEqual(player.storyEvents()[1].options.map(o => o.id), ["makeupK1", "prepareIsolation"]);
+    await player.command({ type: "midEvent", id: "trustFollowup" });
+    assert.equal(player.view.state.earlyEvents.needsTrustFollowup, false);
+    assert.deepEqual(player.storyEvents().map(e => e.id), ["day14"]);
+    assert.deepEqual(player.storyEvents()[0].options.map(o => o.id), ["makeupK1", "makeupK3", "prepareIsolation"]);
+    await player.command({ type: "midEvent", id: "makeupCore", core: "K3" });
+    await player.command({ type: "midEvent", id: "makeupCore", core: "K1" });
+    assert.equal(player.view.state.cores.K3, true);
+    assert.equal(player.view.state.cores.K1, true);
+
+    await player.spendRemainingAp("C");
+    await player.command({ type: "advanceDay" }); // Day 15
+    assert.equal(player.view.state.day, 15);
+    assert.equal(player.view.availableCommands.some(c => c.type === "midEvent" && (c.id === "trustFollowup" || c.id === "makeupCore")), false);
+    const day15Rejected = await api.send(player.view.id, {
+      revision: player.view.revision,
+      commandId: "v2story-day15-followup",
+      command: { type: "midEvent", id: "trustFollowup" }
+    });
+    assert.equal(day15Rejected.status, 409);
+  });
+});

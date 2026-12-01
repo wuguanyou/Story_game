@@ -358,15 +358,22 @@ test("累積式正式劇情檔 v2-story.json 涵蓋序章至第 14 天台詞、�
       "8:makeupCoreDay8",
       "9:day9",
       "9:makeupCoreDay9",
+      "9:makeupCoreK2Day9",
+      "10:trustFollowupDay10",
       "10:day10",
       "10:makeupCoreDay10",
+      "10:makeupCoreK3Day10",
+      "11:trustFollowupDay11",
       "11:day11",
       "11:makeupCoreDay11",
+      "12:trustFollowupDay12",
       "12:day12",
       "12:makeupCoreDay12",
+      "13:trustFollowupDay13",
       "13:day13",
       "13:backupE3",
       "13:makeupCoreDay13",
+      "14:trustFollowupDay14",
       "14:day14"
     ]
   );
@@ -386,7 +393,8 @@ test("累積式正式劇情檔 v2-story.json 涵蓋序章至第 14 天台詞、�
       "night_alarm_B",
       "night_alarm_C",
       "day11_childhoodFlashback",
-      "day13_originExplained"
+      "day13_originExplained",
+      "day10_trustFollowup"
     ]
   );
 
@@ -403,21 +411,33 @@ test("累積式正式劇情檔 v2-story.json 涵蓋序章至第 14 天台詞、�
     compiled.eventsByDay.get(9)?.find(e => e.id === "day9")?.options.map(o => o.id),
     ["stayAllDay", "alone", "askNurse"]
   );
-  assert.equal(compiled.eventsByDay.get(10)?.[0].scenes[0].lines[0].text, "我活著，她卻不在。");
-  assert.equal(compiled.eventsByDay.get(11)?.[0].scenes[0].lines[0].text, "你終於回來了");
+  assert.equal(compiled.eventsByDay.get(10)?.find(e => e.id === "day10")?.scenes[0].lines[0].text, "我活著，她卻不在。");
+  assert.equal(compiled.eventsByDay.get(11)?.find(e => e.id === "day11")?.scenes[0].lines[0].text, "你終於回來了");
   assert.deepEqual(
     compiled.eventsByDay.get(11)?.find(e => e.id === "day11")?.options.map(o => o.id),
     ["settlePatientA", "settlePatientB", "settlePatientC", "tracePower", "touchFlower"]
   );
-  assert.equal(compiled.eventsByDay.get(12)?.[0].scenes[0].lines[0].text, "我曾經也是病患。痛苦沒有消失，只是被集中起來。");
-  assert.equal(compiled.eventsByDay.get(13)?.[0].scenes[0].lines[0].text, "我等你回來，已經等了很多年。");
-  assert.deepEqual(compiled.eventsByDay.get(13)?.map(e => e.id), ["day13", "backupE3", "makeupCoreDay13"]);
+  assert.equal(compiled.eventsByDay.get(12)?.find(e => e.id === "day12")?.scenes[0].lines[0].text, "我曾經也是病患。痛苦沒有消失，只是被集中起來。");
+  assert.equal(compiled.eventsByDay.get(13)?.find(e => e.id === "day13")?.scenes[0].lines[0].text, "我等你回來，已經等了很多年。");
+  assert.deepEqual(compiled.eventsByDay.get(13)?.map(e => e.id), ["trustFollowupDay13", "day13", "backupE3", "makeupCoreDay13"]);
   assert.deepEqual(
     compiled.eventsByDay.get(14)?.find(e => e.id === "day14")?.options.map(o => o.id),
     ["makeupK1", "makeupK2", "makeupK3", "prepareIsolation", "bookBackup"]
   );
 
-  // 驗證第 11 天童年閃回與第 13 天身世資訊僅由 outcomes 解析單一段落，不重複播放
+  // 驗證第 10～14 天補信任事件、第 11 天童年閃回與第 13 天身世資訊僅由 outcomes 解析單一段落，不重複播放
+  const day10Followup = resolveV2TransitionPresentation(compiled, {
+    revision: 10,
+    commandId: "c10",
+    day: 10,
+    command: { type: "midEvent", id: "trustFollowup" },
+    outcomeEventIds: ["day10_trustFollowup"]
+  });
+  assert.deepEqual(
+    day10Followup.beats.map(beat => ({ kind: beat.kind, sourceId: beat.sourceId, scenes: beat.scenes.map(s => s.id) })),
+    [{ kind: "outcome", sourceId: "day10_trustFollowup", scenes: ["day10TrustFollowupScene"] }]
+  );
+
   const day11Touch = resolveV2TransitionPresentation(compiled, {
     revision: 11,
     commandId: "c11",

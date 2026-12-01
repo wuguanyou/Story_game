@@ -152,7 +152,6 @@
     {
       "id": "makeupCoreDay9",
       "day": 9,
-      "after": ["day9"],
       "title": "補做核心（第 9 天）",
       "summary": "afterMainDay 起可補做 K1。",
       "sourcePages": [7, 12],
@@ -215,7 +214,6 @@
     {
       "id": "makeupCoreDay10",
       "day": 10,
-      "after": ["day10"],
       "title": "補做核心（第 10 天）",
       "summary": "afterMainDay 起可補做 K1、K2。",
       "sourcePages": [7, 11, 12, 13],

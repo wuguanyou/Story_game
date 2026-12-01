@@ -56,3 +56,4 @@ jobs:
           npm run story:validate:v2 --workspace backend -- ./stories/v2-story.json
           npm run story:validate:v2 --workspace backend -- ./stories/v2-prologue-day02.json
           npm run story:validate:v2 --workspace backend -- ./stories/v2-crisis-ending.fixture.json
+          npm run story:validate:v2 --workspace backend -- ./stories/v2-mid-candidate.fixture.json

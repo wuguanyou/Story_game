@@ -19,12 +19,12 @@ V2 劇情 JSON 提供演出資料與玩家可見的選項文字。AP、數值效
 | 第 6 天 | 11 | 夏藤的信 1 句引文（「我會變乖，請不要走」），3 個選項與選後場景掛鉤 | 夏藤互動與各選項後續台詞、場景與素材 |
 | 第 7 天 | 4、12、21 | 白衡 1 句台詞（「你沒有閱讀權限。」），`day7` 3 個選項及 `backupE1`（西翼監視器備份）與選後場景掛鉤；夜間共振（`night_resonance`）與 R≥80 警報（`night_alarm_A/B/C`） | 西翼監視器與 P-000 病歷花紋演出、白衡局部說明及各選項後續台詞、檔案室陪同演出、場景與素材 |
 | 第 8 天 | 12 | 沈霧 1 句台詞（「我不想再把自己交給任何人。」），`day8` 3 個選項與選後場景掛鉤，`makeupCoreDay8`（補做 K1）於完成或略過主事件後銜接 | 被撕毀日記的完整演出、各選項後續台詞、過度保護拒絕其他照護者差分、場景與素材 |
-| 第 9 天 | 13 | `day9` 3 個選項（陪整天／安排獨處任務／請葉眠陪伴）與選後場景掛鉤，`makeupCoreDay9`（補做 K1／K2） | 夏藤想取消其他工作與藤蔓向宿舍延伸演出、各選項後續台詞、K2 達標／未達標區分演出、場景與素材 |
-| 第 10 天 | 13、21 | 赤野 1 句台詞（「我活著，她卻不在。」），`day10` 3 個選項與選後場景掛鉤，`makeupCoreDay10`（補做 K1／K2／K3，若第 5 天觸發 `needsTrustFollowup` 則僅露出補做） | 赤野道別信與妹妹最後一通電話演出、各選項後續台詞、補信任觸發事件前導演出、場景與素材 |
-| 第 11 天 | 14、21 | 白花 1 句引文（「你終於回來了」），`day11` 5 個選項（安置三名病患、追查電源 `E3`、觸碰白花）與選後場景，`day11_childhoodFlashback` 結果演出及 `makeupCoreDay11` | 停電與植物朝中央溫室生長演出、各選項後續台詞、童年閃回詳細記憶畫面、場景與素材 |
-| 第 12 天 | 14、21 | 葉眠 1 句台詞（「我曾經也是病患。痛苦沒有消失，只是被集中起來。」），`day12` 3 個選項與選後場景掛鉤及 `makeupCoreDay12` | 葉眠手臂紋路演出、無 E1/E2 遭拒作證差分、各選項後續台詞、鑰匙與協助 L 交付演出、場景與素材 |
-| 第 13 天 | 15、21 | 白衡 1 句台詞（「我等你回來，已經等了很多年。」），`day13` 3 個選項、`day13_originExplained` 身世資訊結果演出、`backupE3`（補查 E3 設備圖）及 `makeupCoreDay13` | 地下研究室找到 P-000 童年照片演出、白衡邀請接替母株與各選項後續台詞、W≥3 無鑰匙遭拒差分、場景與素材 |
-| 第 14 天 | 7、15 | `day14`（補做 K1／K2／K3、`prepareIsolation` 準備隔離設備、`bookBackup` 預約外援）與選後場景掛鉤 | 沈霧交備用鑰匙／夏藤送紙花／赤野修緊急燈、未完成核心之疏離或焦慮差分、「備份資料」分支、場景與素材 |
+| 第 9 天 | 13 | `day9` 3 個選項（陪整天／安排獨處任務／請葉眠陪伴）與選後場景掛鉤，`makeupCoreDay9`（補做 K1，不因 `day9` 受阻）／`makeupCoreK2Day9`（基準設定下補做 K2） | 夏藤想取消其他工作與藤蔓向宿舍延伸演出、各選項後續台詞、K2 達標／未達標區分演出、場景與素材 |
+| 第 10 天 | 13、21 | 赤野 1 句台詞（「我活著，她卻不在。」），`day10` 3 個選項與選後場景掛鉤、`makeupCoreDay10`（補做 K1／K2，不因 `day10` 受阻）／`makeupCoreK3Day10`（基準設定下補做 K3），以及 `trustFollowupDay10` 與 `day10_trustFollowup`（僅於 `acceptanceMidCandidate` 等啟用候選規則時出現） | 赤野道別信與妹妹最後一通電話演出、各選項後續台詞、補信任觸發事件正式台詞、場景與素材 |
+| 第 11 天 | 14、21 | 白花 1 句引文（「你終於回來了」），`day11` 5 個選項（安置三名病患、追查電源 `E3`、觸碰白花）與選後場景，`day11_childhoodFlashback` 結果演出、`makeupCoreDay11`（不因 `day11` 受阻）及 `trustFollowupDay11` | 停電與植物朝中央溫室生長演出、各選項後續台詞、童年閃回詳細記憶畫面、補信任對話台詞、場景與素材 |
+| 第 12 天 | 14、21 | 葉眠 1 句台詞（「我曾經也是病患。痛苦沒有消失，只是被集中起來。」），`day12` 3 個選項與選後場景掛鉤、`makeupCoreDay12`（不因 `day12` 受阻）及 `trustFollowupDay12` | 葉眠手臂紋路演出、無 E1/E2 遭拒作證差分、各選項後續台詞、鑰匙與協助 L 交付演出、補信任對話台詞、場景與素材 |
+| 第 13 天 | 15、21 | 白衡 1 句台詞（「我等你回來，已經等了很多年。」），`day13` 3 個選項、`day13_originExplained` 身世資訊結果演出、`backupE3`（補查 E3 設備圖）、`makeupCoreDay13`（不因 `day13` 受阻）及 `trustFollowupDay13` | 地下研究室找到 P-000 童年照片演出、白衡邀請接替母株與各選項後續台詞、W≥3 無鑰匙遭拒差分、補信任對話台詞、場景與素材 |
+| 第 14 天 | 7、15 | `day14`（補做 K1／K2／K3、`prepareIsolation` 準備隔離設備、`bookBackup` 預約外援）與選後場景掛鉤，及 `trustFollowupDay14`（截止至第 14 天） | 沈霧交備用鑰匙／夏藤送紙花／赤野修緊急燈、未完成核心之疏離或焦慮差分、「備份資料」分支、補信任對話台詞、場景與素材 |
 
 ## 格式
 
@@ -88,8 +88,8 @@ npm run dev
 核對《植心溫室_2.0_完整修訂企劃_字體與文字校正版.pdf》與現有 V2 引擎（`acceptance` 候選設定，目前維持既有規則不變，待規則差異分析完成後再決定調整）時，發現以下差異並記錄如下：
 
 1. **第 4 天「轉移療法的母株代價暫不直接顯示」（企劃 p.10）**：API 回應 `state.M` 目前直接回傳完整數值，尚未於第 15 天前遮罩；建議待團隊核定資訊揭露規則後由 API 遮罩或前端於第 15 天前隱藏。
-2. **第 5 天赤野信任判定時點與第 10 天補信任事件（企劃 p.11）**：`acceptance` 採 `day5TrustTiming: "beforeChoice"`（選前檢查 `C.T >= 25`）；且 `V2MidEvents.ts` 尚無清除 `needsTrustFollowup` 的補信任指令（觸發後第 10 天主事件封鎖、僅能補做 K3）。建議待團隊核定判定時點與補信任規則後再補對應指令。
-3. **第 6 天未選獨立練習時第 8～14 天補做 K2（企劃 p.11）**：企劃載明「選獨立練習者第 9 天可直接進入成長事件；其他路線仍可補做」，但 `acceptance` 設 `k2MakeupRequiresPractice: true` 導致未選 `practice` 時 `makeupCore K2` 被拒；建議提請團隊確認改為 `false` 或新增獨立練習補做路徑。
+2. **第 5 天赤野信任判定時點與第 10 天補信任事件（企劃 p.11）**：原 `acceptance` 仍採 `day5TrustTiming: "beforeChoice"` 與 `day10TrustFollowup: "disabled"`（不更動既有基準）；[v2-story.json](../backend/stories/v2-story.json) 已預先掛入 `trustFollowupDay10`～`trustFollowupDay14` 與 `day10_trustFollowup`（標記 `pending`），僅於 `acceptanceMidCandidate` 等明確啟用 `day10TrustFollowup: "freeDialogue"` 的候選設定時才會出現（待團隊核定）。
+3. **第 6 天未選獨立練習時第 8～14 天補做 K2（企劃 p.11）**：原 `acceptance` 維持 `k2MakeupRequiresPractice: true`；候選修正 `acceptanceMidCandidate` 則設為 `false`（第 9 天直接取得 K2 仍須第 6 天獨立練習，待團隊核定）。
 4. **第 7 天檔案室限制與葉眠陪同（企劃 p.4、p.12）**：`W >= 3`（或 `earlyArchiveRestriction: "requireEscort"`）需 `archiveEscort` 陪同，但 `server.js` 預設未提供 `archiveEscort` 回呼且尚無玩家請求陪同指令；建議待團隊確認陪同觸發條件與 API 指令。
 5. **第 1 天追問西翼「取得調查入口」與序章錄影帶曝光（企劃 p.4、p.9）**：`westWingInquiry` 目前僅記錄旗標而不阻擋第 7 天進檔案室，`exposeV2PrologueTape` 亦尚未接入 HTTP 自動觸發時機；建議待團隊確認為演出差分或硬性門檻及曝光觸發點。
 6. **第 8、10 天信任門檻作用範圍（`trustGateScope`，企劃 p.12、p.13）**：`acceptance` 採 `"coreChoice"`（`T<50` 仍露出主事件與非核心選項），與企劃「T≥50 時」觸發主劇情的條件範圍（`coreChoice`／`wholeEvent`）尚待團隊核定。
