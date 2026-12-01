@@ -159,6 +159,7 @@ const KNOWN_OUTCOME_EVENT_IDS: ReadonlySet<string> = new Set([
   "prologue_tapeExposed",
   "day5_sisterDisclosed",
   "day5_needsTrustFollowup",
+  "day10_trustFollowup",
   "day11_childhoodFlashback",
   "day13_originExplained",
   "crisis_begin",
@@ -198,6 +199,9 @@ export function getV2TransitionEventIds(
   }
   if (!before.earlyEvents.needsTrustFollowup && after.earlyEvents.needsTrustFollowup) {
     events.push("day5_needsTrustFollowup");
+  }
+  if (!before.midEvents.trustFollowupCompleted && after.midEvents.trustFollowupCompleted) {
+    events.push("day10_trustFollowup");
   }
   if (!before.midEvents.childhoodFlashback && after.midEvents.childhoodFlashback) {
     events.push("day11_childhoodFlashback");

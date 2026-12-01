@@ -1,0 +1,318 @@
+{
+  "schemaVersion": 1,
+  "source": "植心溫室_2.0_完整修訂企劃_字體與文字校正版.pdf",
+  "speakers": [
+    { "id": "shenWu", "name": "沈霧" },
+    { "id": "xiaTeng", "name": "夏藤" },
+    { "id": "chiYe", "name": "赤野" }
+  ],
+  "assets": [],
+  "scenes": [
+    {
+      "id": "chiYeRoomDay5",
+      "name": "赤野病房：家庭合照",
+      "assetStatus": "pending",
+      "background": null,
+      "audio": [],
+      "lines": [{ "speaker": "chiYe", "text": "誰准你們翻我的東西？", "portrait": null, "audio": null }]
+    },
+    { "id": "day5AfterAskPhoto", "name": "赤野病房選後：詢問照片", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day5NeedsTrustFollowupScene", "name": "延遲後果：赤野收起照片", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "xiaTengRoomDay6", "name": "夏藤病房：無法寄出的信", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day6AfterReadTogether", "name": "夏藤病房選後：陪讀", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day6AfterPractice", "name": "夏藤病房選後：安排獨立練習", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    {
+      "id": "shenWuRoomDay8",
+      "name": "沈霧病房：被撕毀的日記",
+      "assetStatus": "pending",
+      "background": null,
+      "audio": [],
+      "lines": [{ "speaker": "shenWu", "text": "我不想再把自己交給任何人。", "portrait": null, "audio": null }]
+    },
+    { "id": "day8AfterKeepSecret", "name": "沈霧選後：保守秘密", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "xiaTengRoomDay9", "name": "夏藤病房：一個人的下午", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day9AfterStayAllDay", "name": "夏藤選後：陪整天", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day9AfterAlone", "name": "夏藤選後：獨處任務", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day9AfterAskNurse", "name": "夏藤選後：請葉眠陪伴", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "trustFollowupPrompt", "name": "補信任事件（待核定候選）", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day10TrustFollowupScene", "name": "第 10～14 天補信任事件完成", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    {
+      "id": "chiYeRoomDay10",
+      "name": "赤野病房：妹妹最後一通電話",
+      "assetStatus": "pending",
+      "background": null,
+      "audio": [],
+      "lines": [{ "speaker": "chiYe", "text": "我活著，她卻不在。", "portrait": null, "audio": null }]
+    },
+    { "id": "day10AfterWriteLetter", "name": "赤野選後：寫道別信", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day10AfterAnalyze", "name": "赤野選後：分析事故責任", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day10AfterNoBlame", "name": "赤野選後：保證無責", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "coreMakeupEntry", "name": "核心事件補做", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "makeupCoreK1After", "name": "補做 K1 完成", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "makeupCoreK2After", "name": "補做 K2 完成", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "makeupCoreK3After", "name": "補做 K3 完成", "assetStatus": "pending", "background": null, "audio": [], "lines": [] }
+  ],
+  "events": [
+    {
+      "id": "day5",
+      "day": 5,
+      "title": "赤野的怒火",
+      "summary": "追問照片但信任不足時標記 needsTrustFollowup。",
+      "sourcePages": [11],
+      "dialogueStatus": "pending",
+      "scenes": ["chiYeRoomDay5"],
+      "options": [
+        {
+          "id": "askPhoto",
+          "label": "詢問照片",
+          "command": { "type": "earlyEvent", "id": "day5", "choice": "askPhoto" },
+          "afterScenes": ["day5AfterAskPhoto"]
+        }
+      ]
+    },
+    {
+      "id": "day6",
+      "day": 6,
+      "title": "無法寄出的信",
+      "summary": "區分曾練習與未練習路線。",
+      "sourcePages": [11],
+      "dialogueStatus": "pending",
+      "scenes": ["xiaTengRoomDay6"],
+      "options": [
+        {
+          "id": "readTogether",
+          "label": "陪讀",
+          "command": { "type": "earlyEvent", "id": "day6", "choice": "readTogether" },
+          "afterScenes": ["day6AfterReadTogether"]
+        },
+        {
+          "id": "practice",
+          "label": "安排獨立練習",
+          "command": { "type": "earlyEvent", "id": "day6", "choice": "practice" },
+          "afterScenes": ["day6AfterPractice"]
+        }
+      ]
+    },
+    {
+      "id": "day8",
+      "day": 8,
+      "title": "沈霧的深夜告白",
+      "summary": "wholeEvent 下須 T≥50 才揭示日記台詞與選項。",
+      "sourcePages": [12],
+      "dialogueStatus": "pending",
+      "scenes": ["shenWuRoomDay8"],
+      "options": [
+        {
+          "id": "chooseDisclosure",
+          "label": "讓他自行決定公開範圍",
+          "command": { "type": "midEvent", "id": "day8", "choice": "chooseDisclosure" }
+        },
+        {
+          "id": "keepSecret",
+          "label": "承諾替他保守一切秘密",
+          "command": { "type": "midEvent", "id": "day8", "choice": "keepSecret" },
+          "afterScenes": ["day8AfterKeepSecret"]
+        },
+        {
+          "id": "forget",
+          "label": "要求忘記",
+          "command": { "type": "midEvent", "id": "day8", "choice": "forget" }
+        }
+      ]
+    },
+    {
+      "id": "day9",
+      "day": 9,
+      "title": "一個人的下午",
+      "summary": "陪整天耗 3 AP；直接取得 K2 仍須曾練習。",
+      "sourcePages": [13],
+      "dialogueStatus": "pending",
+      "scenes": ["xiaTengRoomDay9"],
+      "options": [
+        {
+          "id": "stayAllDay",
+          "label": "陪整天",
+          "command": { "type": "midEvent", "id": "day9", "choice": "stayAllDay" },
+          "afterScenes": ["day9AfterStayAllDay"]
+        },
+        {
+          "id": "alone",
+          "label": "安排獨處任務",
+          "command": { "type": "midEvent", "id": "day9", "choice": "alone" },
+          "afterScenes": ["day9AfterAlone"]
+        },
+        {
+          "id": "askNurse",
+          "label": "請葉眠陪伴",
+          "command": { "type": "midEvent", "id": "day9", "choice": "askNurse" },
+          "afterScenes": ["day9AfterAskNurse"]
+        }
+      ]
+    },
+    {
+      "id": "makeupCoreDay9",
+      "day": 9,
+      "after": ["day9"],
+      "title": "補做核心（第 9 天）",
+      "summary": "afterMainDay 起可補做 K1。",
+      "sourcePages": [7, 12],
+      "dialogueStatus": "pending",
+      "scenes": ["coreMakeupEntry"],
+      "options": [
+        {
+          "id": "makeupK1",
+          "label": "補做 K1",
+          "command": { "type": "midEvent", "id": "makeupCore", "core": "K1" },
+          "afterScenes": ["makeupCoreK1After"]
+        }
+      ]
+    },
+    {
+      "id": "trustFollowupDay10",
+      "day": 10,
+      "title": "第 10 天補信任事件（候選）",
+      "summary": "needsTrustFollowup 為真時可用，0 AP 一次性清除旗標。",
+      "sourcePages": [11, 13],
+      "dialogueStatus": "pending",
+      "scenes": ["trustFollowupPrompt"],
+      "options": [
+        {
+          "id": "trustFollowup",
+          "label": "進行補信任對話",
+          "command": { "type": "midEvent", "id": "trustFollowup" }
+        }
+      ]
+    },
+    {
+      "id": "day10",
+      "day": 10,
+      "title": "失去的家人",
+      "summary": "須先完成補信任事件且 wholeEvent 下 T≥50 才揭示妹妹台詞與選項。",
+      "sourcePages": [13],
+      "dialogueStatus": "pending",
+      "scenes": ["chiYeRoomDay10"],
+      "options": [
+        {
+          "id": "writeLetter",
+          "label": "聆聽並寫道別信",
+          "command": { "type": "midEvent", "id": "day10", "choice": "writeLetter" },
+          "afterScenes": ["day10AfterWriteLetter"]
+        },
+        {
+          "id": "analyze",
+          "label": "分析事故責任",
+          "command": { "type": "midEvent", "id": "day10", "choice": "analyze" },
+          "afterScenes": ["day10AfterAnalyze"]
+        },
+        {
+          "id": "noBlame",
+          "label": "保證他沒有任何責任",
+          "command": { "type": "midEvent", "id": "day10", "choice": "noBlame" },
+          "afterScenes": ["day10AfterNoBlame"]
+        }
+      ]
+    },
+    {
+      "id": "makeupCoreDay10",
+      "day": 10,
+      "after": ["day10"],
+      "title": "補做核心（第 10 天）",
+      "summary": "afterMainDay 起可補做 K1、K2。",
+      "sourcePages": [7, 11, 12, 13],
+      "dialogueStatus": "pending",
+      "scenes": ["coreMakeupEntry"],
+      "options": [
+        {
+          "id": "makeupK1",
+          "label": "補做 K1",
+          "command": { "type": "midEvent", "id": "makeupCore", "core": "K1" },
+          "afterScenes": ["makeupCoreK1After"]
+        },
+        {
+          "id": "makeupK2",
+          "label": "補做 K2",
+          "command": { "type": "midEvent", "id": "makeupCore", "core": "K2" },
+          "afterScenes": ["makeupCoreK2After"]
+        }
+      ]
+    },
+    {
+      "id": "trustFollowupDay11",
+      "day": 11,
+      "title": "補信任事件（第 11 天，候選）",
+      "summary": "第 10～14 天可補信任並解除 K3 補做封鎖。",
+      "sourcePages": [11, 13],
+      "dialogueStatus": "pending",
+      "scenes": ["trustFollowupPrompt"],
+      "options": [
+        {
+          "id": "trustFollowup",
+          "label": "進行補信任對話",
+          "command": { "type": "midEvent", "id": "trustFollowup" }
+        }
+      ]
+    },
+    {
+      "id": "makeupCoreDay11",
+      "day": 11,
+      "title": "補做核心（第 11 天）",
+      "summary": "afterMainDay 起可補做 K1、K2、K3。",
+      "sourcePages": [7, 12, 13],
+      "dialogueStatus": "pending",
+      "scenes": ["coreMakeupEntry"],
+      "options": [
+        { "id": "makeupK1", "label": "補做 K1", "command": { "type": "midEvent", "id": "makeupCore", "core": "K1" }, "afterScenes": ["makeupCoreK1After"] },
+        { "id": "makeupK2", "label": "補做 K2", "command": { "type": "midEvent", "id": "makeupCore", "core": "K2" }, "afterScenes": ["makeupCoreK2After"] },
+        { "id": "makeupK3", "label": "補做 K3", "command": { "type": "midEvent", "id": "makeupCore", "core": "K3" }, "afterScenes": ["makeupCoreK3After"] }
+      ]
+    },
+    {
+      "id": "trustFollowupDay14",
+      "day": 14,
+      "title": "補信任事件（第 14 天，候選）",
+      "summary": "第 10～14 天可補信任並解除 K3 補做封鎖。",
+      "sourcePages": [11, 13],
+      "dialogueStatus": "pending",
+      "scenes": ["trustFollowupPrompt"],
+      "options": [
+        {
+          "id": "trustFollowup",
+          "label": "進行補信任對話",
+          "command": { "type": "midEvent", "id": "trustFollowup" }
+        }
+      ]
+    },
+    {
+      "id": "makeupCoreDay14",
+      "day": 14,
+      "title": "補做核心（第 14 天）",
+      "summary": "第 14 天（含當天）前可補做 K1、K2、K3。",
+      "sourcePages": [7, 12, 13],
+      "dialogueStatus": "pending",
+      "scenes": ["coreMakeupEntry"],
+      "options": [
+        { "id": "makeupK1", "label": "補做 K1", "command": { "type": "midEvent", "id": "makeupCore", "core": "K1" }, "afterScenes": ["makeupCoreK1After"] },
+        { "id": "makeupK2", "label": "補做 K2", "command": { "type": "midEvent", "id": "makeupCore", "core": "K2" }, "afterScenes": ["makeupCoreK2After"] },
+        { "id": "makeupK3", "label": "補做 K3", "command": { "type": "midEvent", "id": "makeupCore", "core": "K3" }, "afterScenes": ["makeupCoreK3After"] }
+      ]
+    }
+  ],
+  "outcomes": [
+    {
+      "id": "day5_needsTrustFollowup",
+      "title": "第 5 天分支：赤野收起照片",
+      "summary": "信任不足須完成補信任事件。",
+      "sourcePages": [11],
+      "dialogueStatus": "pending",
+      "scenes": ["day5NeedsTrustFollowupScene"]
+    },
+    {
+      "id": "day10_trustFollowup",
+      "title": "第 10 天補信任事件完成",
+      "summary": "清除 needsTrustFollowup，解鎖第 10 天主事件及 K3 補做入口。",
+      "sourcePages": [11, 13],
+      "dialogueStatus": "pending",
+      "scenes": ["day10TrustFollowupScene"]
+    }
+  ]
+}

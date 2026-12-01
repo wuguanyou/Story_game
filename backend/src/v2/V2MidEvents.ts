@@ -56,6 +56,7 @@ type DailyChoice = {
 
 export type V2MidEventRequest = DailyChoice
   | { readonly id: "day11"; readonly choice: "settlePatient"; readonly patientId: PatientId }
+  | { readonly id: "trustFollowup" }
   | { readonly id: "makeupCore"; readonly core: V2CoreId }
   | { readonly id: "prepareIsolation" }
   | { readonly id: "bookBackup" };
@@ -71,6 +72,7 @@ export interface V2MidEventPolicy {
   readonly k2MakeupRequiresPractice: boolean;
   readonly cutRootsBlocksE3Backup: boolean;
   readonly bookBackupCost: 0 | 1;
+  readonly day10TrustFollowup: "disabled" | "freeDialogue";
 }
 
 export function validateV2MidEventPolicy(policy: V2MidEventPolicy): void {
@@ -82,7 +84,8 @@ export function validateV2MidEventPolicy(policy: V2MidEventPolicy): void {
     || !["globalOnce", "perCoreOnce"].includes(policy.coreMakeupLimit)
     || !["days8To14", "afterMainDay"].includes(policy.coreMakeupWindow)
     || typeof policy.k2MakeupRequiresPractice !== "boolean"
-    || typeof policy.cutRootsBlocksE3Backup !== "boolean") {
+    || typeof policy.cutRootsBlocksE3Backup !== "boolean"
+    || !["disabled", "freeDialogue"].includes(policy.day10TrustFollowup)) {
     throw new Error("須明確提供完整的 V2 中期事件候選設定");
   }
 }
@@ -101,6 +104,9 @@ function makeupCore(state: V2GameState, core: V2CoreId, policy: V2MidEventPolicy
   if (state.cores[core] || state.midEvents.coreMakeups.includes(core)) throw new Error("核心已完成或已補做");
   if (policy.coreMakeupLimit === "globalOnce" && state.midEvents.coreMakeups.length > 0) {
     throw new Error("全局補做次數已達上限");
+  }
+  if (core === "K3" && policy.day10TrustFollowup === "freeDialogue" && state.earlyEvents.needsTrustFollowup) {
+    throw new Error("補做 K3 前需要先完成補信任事件");
   }
   if (state.patients[patientId].T < 50) throw new Error("補做核心需要 T≥50");
   if (core === "K2" && policy.k2MakeupRequiresPractice && !state.earlyEvents.practicedIndependence) {
@@ -122,6 +128,30 @@ export function executeV2MidEvent(state: V2GameState, request: V2MidEventRequest
   if (request.id === "makeupCore") return makeupCore(state, request.core, policy);
 
   const progress = state.midEvents;
+  if (request.id === "trustFollowup") {
+    const extra = request as Record<string, unknown>;
+    if (extra.choice !== undefined || extra.patientId !== undefined || extra.core !== undefined) {
+      throw new Error("補信任事件不接受額外參數");
+    }
+    if (policy.day10TrustFollowup !== "freeDialogue") {
+      throw new Error("目前候選設定未啟用補信任事件");
+    }
+    if (state.day < 10 || state.day > 14) {
+      throw new Error("補信任事件僅限第 10～14 天");
+    }
+    if (progress.trustFollowupCompleted) {
+      throw new Error("補信任事件已完成");
+    }
+    if (!state.earlyEvents.needsTrustFollowup) {
+      throw new Error("目前不需要補信任事件");
+    }
+    return {
+      ...spendV2AP(state, 0),
+      earlyEvents: { ...state.earlyEvents, needsTrustFollowup: false },
+      midEvents: { ...progress, trustFollowupCompleted: true }
+    };
+  }
+
   if (request.id === "prepareIsolation" || request.id === "bookBackup") {
     if (state.day !== 14) throw new Error("隔離與外援準備僅限第 14 天");
     if (request.id === "prepareIsolation") {

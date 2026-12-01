@@ -47,6 +47,7 @@ export interface V2MidEventState {
   readonly externalBackupBooked: boolean;
   readonly childhoodFlashback: boolean;
   readonly originExplained: boolean;
+  readonly trustFollowupCompleted?: boolean;
 }
 
 export interface V2PostCrisisState {
