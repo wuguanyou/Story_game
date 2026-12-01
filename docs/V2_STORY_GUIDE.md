@@ -62,10 +62,11 @@ npm run dev
 
 - `story.events`：當日目前可呈現的事件與合法選項。若某事件宣告 `after: ["prologue"]` 且 `prologue` 仍為可用狀態，後端會先只提供 `prologue`，避免畫面無意間跳過序章；既有 `acceptance` 候選引擎規則與 `availableCommands` 維持不變。
 - `story.presentation`：最近一次轉換的演出識別與段落，含 `id`（`rev-<revision>:<commandId>` 或 `rev-0:initial`）、`revision`、`commandId`、`outcomeEventIds`（引擎輸出的夜間與延遲後果事件 ID）與 `beats`（依序為選後 `choice` 段落與引擎結果 `outcome` 段落）。
-- `story.presentations`：本局所有具可播放段落（`beats.length > 0`）的有序演出陣列（依 `revision` 遞增）。即使玩家連續觸發多段劇情或先送出無演出的通用指令，先前的未播演出仍保留於此陣列，重新整理或跨分頁載入時不會遺失，冪等重送亦不會重複新增。
+- `story.presentations`：**一次性演出的唯一自動播放來源**。按 `revision` 遞增保留本局所有具可播放段落（`beats.length > 0`）的演出，統一涵蓋選後、夜間、延遲後果、危機（入場／救援／人格技能／母株準備／母株方案／永久傷害／危機完成）、結局與個人後日談。即使玩家連續觸發多段劇情或先送出無演出的通用指令，先前的未播演出仍保留於此陣列，重新整理或跨分頁載入時不會遺失，冪等重送亦不會重複新增。
 - 搭配前端 `createV2PresentationTracker`（預設於瀏覽器同源分頁使用 `localStorage` 與 `storage` 事件，透過 `getPendingPresentations`、`markPlayed`、`subscribe` 依序前進播放進度），可避免冪等重送、重新整理與同瀏覽器同源跨分頁重複播放，且不會更動 AP、人格計分或遊戲規則。
   - **同時播放限制**：同瀏覽器、同源分頁透過 `localStorage` 與 `storage` 事件共享播放進度；目前未設伺服器端或分散式播放鎖，若兩個分頁在任一方標記已播放前同時開啟同一段未播演出，兩邊可能同時顯示直到其中一方標記完成。不同瀏覽器、無痕視窗或跨裝置之間不共享 `localStorage`，且遊戲局資料仍僅保存於後端記憶體。
-- `story.crisis`：第 15 天自動提供，依 `crisisStage`、各病患救援結果及母株方案對應場景。
-- `story.ending`：報告提交後（`state.finalReport` 存在時）自動提供六種結局、普通後備及個人後日談演出，不依賴 `availableCommands` 非空。
+- `story.crisis`：第 15 天自動提供，依 `crisisStage`、各病患救援結果及母株方案供畫面**唯讀查閱狀態與結果**（不得作為第二個自動播放來源）。
+- `story.ending`：報告提交後（`state.finalReport` 存在時）自動提供六種結局、普通後備及個人後日談供最終報告**唯讀查閱**，不依賴 `availableCommands` 非空（亦不得作為第二個自動播放來源）。
+- 驗證器禁止同一引擎結果事件同時綁定專用區塊（`crisis.*`／`endings`／`epilogues`）、`outcomes` 或危機選項的 `afterScenes`；解析結果演出時以專用區塊優先、`outcomes` 為後備。
 
 試跑可依序選序章（觸發巴士轉場 `busTransition`）、第 1 天（觸發選後場景），花完當天 AP 後換日（觸發第 1 天深夜白花），再選第 2 天的三個選項之一並結夜／換日（依選擇觸發主動求助或葉眠代處置）。交付下一批時附上日期／分支覆蓋、`pending` 清單及可重現的試跑步驟。

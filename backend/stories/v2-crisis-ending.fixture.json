@@ -22,7 +22,9 @@
     },
     { "id": "crisisStageRescue", "name": "危機階段：個別救援", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "crisisStageMotherPlant", "name": "危機階段：母株最終選擇", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "crisisMotherPlantPrompt", "name": "母株最終選擇現場", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "crisisStageComplete", "name": "危機階段：滿月結算", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "crisisSkillISFJ", "name": "人格技能：安全庇護", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "crisisRescueAPrompt", "name": "沈霧救援現場", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "crisisRescueBPrompt", "name": "夏藤救援現場", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "crisisRescueCPrompt", "name": "赤野救援現場", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
@@ -128,7 +130,7 @@
       "dialogueStatus": "pending",
       "scenes": ["crisisAlarm"],
       "options": [
-        { "id": "begin", "label": "進入滿月危機", "command": { "type": "beginCrisis" }, "afterScenes": ["crisisStageRescue"] }
+        { "id": "begin", "label": "進入滿月危機", "command": { "type": "beginCrisis" } }
       ]
     },
     {
@@ -141,9 +143,9 @@
       "dialogueStatus": "pending",
       "scenes": ["crisisRescueAPrompt"],
       "options": [
-        { "id": "openWithConsent", "label": "由他決定開門", "command": { "type": "rescue", "patientId": "A", "choice": "openWithConsent" }, "afterScenes": ["crisisRescueAOpen"] },
-        { "id": "forceOpen", "label": "強制開門", "command": { "type": "rescue", "patientId": "A", "choice": "forceOpen" }, "afterScenes": ["crisisRescueAForce"] },
-        { "id": "wait", "label": "等待", "command": { "type": "rescue", "patientId": "A", "choice": "wait" }, "afterScenes": ["crisisRescueAWait"] }
+        { "id": "openWithConsent", "label": "由他決定開門", "command": { "type": "rescue", "patientId": "A", "choice": "openWithConsent" } },
+        { "id": "forceOpen", "label": "強制開門", "command": { "type": "rescue", "patientId": "A", "choice": "forceOpen" } },
+        { "id": "wait", "label": "等待", "command": { "type": "rescue", "patientId": "A", "choice": "wait" } }
       ]
     },
     {
@@ -156,9 +158,9 @@
       "dialogueStatus": "pending",
       "scenes": ["crisisRescueBPrompt"],
       "options": [
-        { "id": "releaseIndependently", "label": "引導自行鬆開", "command": { "type": "rescue", "patientId": "B", "choice": "releaseIndependently" }, "afterScenes": ["crisisRescueBRelease"] },
-        { "id": "cutVine", "label": "切斷", "command": { "type": "rescue", "patientId": "B", "choice": "cutVine" }, "afterScenes": ["crisisRescueBCut"] },
-        { "id": "acceptClinging", "label": "接受依附", "command": { "type": "rescue", "patientId": "B", "choice": "acceptClinging" }, "afterScenes": ["crisisRescueBAccept"] }
+        { "id": "releaseIndependently", "label": "引導自行鬆開", "command": { "type": "rescue", "patientId": "B", "choice": "releaseIndependently" } },
+        { "id": "cutVine", "label": "切斷", "command": { "type": "rescue", "patientId": "B", "choice": "cutVine" } },
+        { "id": "acceptClinging", "label": "接受依附", "command": { "type": "rescue", "patientId": "B", "choice": "acceptClinging" } }
       ]
     },
     {
@@ -171,9 +173,9 @@
       "dialogueStatus": "pending",
       "scenes": ["crisisRescueCPrompt"],
       "options": [
-        { "id": "returnPhoto", "label": "交還照片並承認悲傷", "command": { "type": "rescue", "patientId": "C", "choice": "returnPhoto" }, "afterScenes": ["crisisRescueCPhoto"] },
-        { "id": "sedate", "label": "鎮靜處置", "command": { "type": "rescue", "patientId": "C", "choice": "sedate" }, "afterScenes": ["crisisRescueCSedate"] },
-        { "id": "accompany", "label": "陪伴", "command": { "type": "rescue", "patientId": "C", "choice": "accompany" }, "afterScenes": ["crisisRescueCAccompany"] }
+        { "id": "returnPhoto", "label": "交還照片並承認悲傷", "command": { "type": "rescue", "patientId": "C", "choice": "returnPhoto" } },
+        { "id": "sedate", "label": "鎮靜處置", "command": { "type": "rescue", "patientId": "C", "choice": "sedate" } },
+        { "id": "accompany", "label": "陪伴", "command": { "type": "rescue", "patientId": "C", "choice": "accompany" } }
       ]
     },
     {
@@ -184,20 +186,20 @@
       "summary": "三位病患救援完成後，決定母株處置方案。",
       "sourcePages": [20],
       "dialogueStatus": "pending",
-      "scenes": ["crisisStageMotherPlant"],
+      "scenes": ["crisisMotherPlantPrompt"],
       "options": [
-        { "id": "support", "label": "支持實驗", "command": { "type": "resolveMotherPlant", "plan": "support" }, "afterScenes": ["crisisMotherSupport"] },
-        { "id": "shutdown", "label": "關閉裝置", "command": { "type": "resolveMotherPlant", "plan": "shutdown" }, "afterScenes": ["crisisMotherShutdown"] },
-        { "id": "vessel", "label": "成為容器", "command": { "type": "resolveMotherPlant", "plan": "vessel" }, "afterScenes": ["crisisMotherVessel"] },
-        { "id": "evacuate", "label": "公開並疏散", "command": { "type": "resolveMotherPlant", "plan": "evacuate" }, "afterScenes": ["crisisMotherEvacuate"] }
+        { "id": "support", "label": "支持實驗", "command": { "type": "resolveMotherPlant", "plan": "support" } },
+        { "id": "shutdown", "label": "關閉裝置", "command": { "type": "resolveMotherPlant", "plan": "shutdown" } },
+        { "id": "vessel", "label": "成為容器", "command": { "type": "resolveMotherPlant", "plan": "vessel" } },
+        { "id": "evacuate", "label": "公開並疏散", "command": { "type": "resolveMotherPlant", "plan": "evacuate" } }
       ]
     }
   ],
   "outcomes": [
+    { "id": "crisis_skill_ISFJ", "title": "人格技能：安全庇護", "summary": "危機中發動 ISFJ 技能安全庇護。", "sourcePages": [8, 20], "dialogueStatus": "pending", "scenes": ["crisisSkillISFJ"] },
     { "id": "crisis_injury_A", "title": "不可逆傷害：沈霧", "summary": "沈霧於危機結算標記不可逆傷害。", "sourcePages": [16, 20], "dialogueStatus": "pending", "scenes": ["crisisInjuryA"] },
     { "id": "crisis_injury_B", "title": "不可逆傷害：夏藤", "summary": "夏藤於危機結算標記不可逆傷害。", "sourcePages": [16, 20], "dialogueStatus": "pending", "scenes": ["crisisInjuryB"] },
-    { "id": "crisis_injury_C", "title": "不可逆傷害：赤野", "summary": "赤野於危機結算標記不可逆傷害。", "sourcePages": [16, 20], "dialogueStatus": "pending", "scenes": ["crisisInjuryC"] },
-    { "id": "crisis_complete", "title": "滿月危機結算", "summary": "第 15 天滿月危機完成結算。", "sourcePages": [20], "dialogueStatus": "pending", "scenes": ["crisisStageComplete"] }
+    { "id": "crisis_injury_C", "title": "不可逆傷害：赤野", "summary": "赤野於危機結算標記不可逆傷害。", "sourcePages": [16, 20], "dialogueStatus": "pending", "scenes": ["crisisInjuryC"] }
   ],
   "crisis": {
     "stages": [

@@ -191,6 +191,82 @@ function validateSameDayOrder(events: readonly StoryEvent[]): void {
   for (const event of events) visit(event.id);
 }
 
+function crisisCommandOutcomeEventId(command: V2ClientCommand): string | undefined {
+  switch (command.type) {
+    case "beginCrisis": return "crisis_begin";
+    case "rescue": return command.patientId && command.choice ? `crisis_rescue_${command.patientId}_${command.choice}` : undefined;
+    case "finishRescues": return "crisis_motherPlant_ready";
+    case "resolveMotherPlant": return command.plan ? `crisis_motherPlant_${command.plan}` : undefined;
+    default: return undefined;
+  }
+}
+
+function resolveOutcomeBlock(story: V2Story, eventId: string): StoryBlock | undefined {
+  if (eventId === "crisis_begin") return story.crisis.stages.get("rescue") ?? story.outcomes.get(eventId);
+  if (eventId === "crisis_motherPlant_ready") return story.crisis.stages.get("motherPlant") ?? story.outcomes.get(eventId);
+  if (eventId === "crisis_complete") return story.crisis.stages.get("complete") ?? story.outcomes.get(eventId);
+  const rescueMatch = /^crisis_rescue_([ABC])_(.+)$/.exec(eventId);
+  if (rescueMatch) {
+    return story.crisis.rescues.get(`${rescueMatch[1]}:${rescueMatch[2]}`) ?? story.outcomes.get(eventId);
+  }
+  if (eventId.startsWith("crisis_motherPlant_")) {
+    const plan = eventId.slice("crisis_motherPlant_".length) as V2MotherPlantPlan;
+    return story.crisis.motherPlants.get(plan) ?? story.outcomes.get(eventId);
+  }
+  if (eventId.startsWith("ending_")) {
+    const endingId = eventId.slice("ending_".length) as V2EndingId;
+    return story.endings.get(endingId) ?? story.outcomes.get(eventId);
+  }
+  const epilogueMatch = /^epilogue_([ABC])_(.+)$/.exec(eventId);
+  if (epilogueMatch) {
+    return story.epilogues.get(`${epilogueMatch[1]}:${epilogueMatch[2]}`) ?? story.outcomes.get(eventId);
+  }
+  return story.outcomes.get(eventId);
+}
+
+function validateNoDuplicateOutcomeBindings(
+  events: readonly StoryEvent[],
+  outcomes: ReadonlyMap<string, StoryOutcome>,
+  crisis: V2Story["crisis"],
+  endings: ReadonlyMap<V2EndingId, StoryEnding>,
+  epilogues: ReadonlyMap<string, StoryEpilogue>
+): void {
+  const dedicatedByEventId = new Map<string, string>();
+  if (crisis.stages.has("rescue")) dedicatedByEventId.set("crisis_begin", "crisis.stages.rescue");
+  if (crisis.stages.has("motherPlant")) dedicatedByEventId.set("crisis_motherPlant_ready", "crisis.stages.motherPlant");
+  if (crisis.stages.has("complete")) dedicatedByEventId.set("crisis_complete", "crisis.stages.complete");
+  for (const [key, entry] of crisis.rescues) {
+    dedicatedByEventId.set(`crisis_rescue_${entry.patientId}_${entry.choice}`, `crisis.rescues.${key}`);
+  }
+  for (const plan of crisis.motherPlants.keys()) {
+    dedicatedByEventId.set(`crisis_motherPlant_${plan}`, `crisis.motherPlants.${plan}`);
+  }
+  for (const endingId of endings.keys()) {
+    dedicatedByEventId.set(`ending_${endingId}`, `endings.${endingId}`);
+  }
+  for (const [key, entry] of epilogues) {
+    dedicatedByEventId.set(`epilogue_${entry.patientId}_${entry.epilogueId}`, `epilogues.${key}`);
+  }
+
+  for (const [eventId, dedicatedLabel] of dedicatedByEventId) {
+    if (outcomes.has(eventId)) {
+      fail(`outcomes.${eventId}`, `與專用演出區塊重複綁定（${dedicatedLabel}）`);
+    }
+  }
+
+  for (const event of events) {
+    for (const option of event.options) {
+      if (option.afterScenes.length === 0) continue;
+      const outcomeId = crisisCommandOutcomeEventId(option.command);
+      if (!outcomeId) continue;
+      const conflict = dedicatedByEventId.get(outcomeId) ?? (outcomes.has(outcomeId) ? `outcomes.${outcomeId}` : undefined);
+      if (conflict) {
+        fail(`events.${event.id}.options.${option.id}.afterScenes`, `與結果演出重複綁定（${conflict}）`);
+      }
+    }
+  }
+}
+
 export function compileV2Story(input: unknown): V2Story {
   const root = fields(
     input,
@@ -378,6 +454,9 @@ export function compileV2Story(input: unknown): V2Story {
     "epilogues"
   );
 
+  const crisis = { stages: crisisStages, rescues: crisisRescues, motherPlants: crisisMotherPlants };
+  validateNoDuplicateOutcomeBindings(events, outcomes, crisis, endings, epilogues);
+
   const eventsByDay = new Map<number, StoryEvent[]>();
   for (const event of events) {
     const today = eventsByDay.get(event.day);
@@ -390,7 +469,7 @@ export function compileV2Story(input: unknown): V2Story {
     eventsByDay,
     optionByDayCommand,
     outcomes,
-    crisis: { stages: crisisStages, rescues: crisisRescues, motherPlants: crisisMotherPlants },
+    crisis,
     endings,
     epilogues
   };
@@ -426,7 +505,7 @@ export function resolveV2TransitionPresentation(
     });
   }
   for (const eventId of transition.outcomeEventIds) {
-    const outcome = story.outcomes.get(eventId);
+    const outcome = resolveOutcomeBlock(story, eventId);
     if (outcome) {
       beats.push({
         id: `rev-${transition.revision}:outcome:${eventId}`,
@@ -489,6 +568,7 @@ export function getV2StoryView(
     };
   };
 
+  /** 唯讀危機狀態／結果查閱快照，供畫面顯示進度與記錄；一次性自動播放請統一讀取 presentation / presentations。 */
   const crisis = state.day === 15
     ? {
         stage: state.crisisStage,
@@ -508,6 +588,7 @@ export function getV2StoryView(
     presentation: story.epilogues.get(`${pid}:${epilogueId}`) ?? null
   }));
 
+  /** 唯讀結局與個人後日談查閱快照，供最終報告畫面顯示；一次性自動播放請統一讀取 presentation / presentations。 */
   const ending = state.finalReport
     ? {
         id: state.finalReport.ending,

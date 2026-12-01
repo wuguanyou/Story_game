@@ -123,8 +123,11 @@ export interface V2StoryView {
     options: readonly { id: string; label: string; command: V2ClientCommand }[];
   })[];
   presentation: V2StoryPresentation;
+  /** 一次性演出的唯一自動播放佇列（依 revision 遞增），涵蓋選後、夜間、延遲後果、危機、結局與個人後日談。 */
   presentations?: readonly V2StoryPresentation[];
+  /** 第 15 天危機狀態與結果查閱快照（唯讀參考，不得作為第二個自動播放來源）。 */
   crisis?: V2StoryCrisisView;
+  /** 第 21 天結局與個人後日談查閱快照（唯讀參考，不得作為第二個自動播放來源）。 */
   ending?: V2StoryEndingView;
 }
 

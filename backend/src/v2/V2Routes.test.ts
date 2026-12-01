@@ -31,6 +31,7 @@ type View = {
   id: string; revision: number; profile: string; careMode: string; replayed?: boolean; changed?: boolean;
   state: Record<string, any>;
   availableCommands: V2ClientCommand[];
+  story?: Record<string, any>;
 };
 
 async function withApi(options: V2RouteOptions | undefined, run: (api: Api) => Promise<void>) {
@@ -601,7 +602,7 @@ test("V2 API 劇情契約 P1 回歸：後續無演出或連續指令不覆蓋未
   });
 });
 
-test("V2 API 劇情契約：七條路線全程驗證第 15 天危機演出與第 21 天六結局＋普通後備＋個人後日談", async () => {
+test("V2 API 劇情契約：七條路線全程驗證第 15 天危機演出與第 21 天六結局＋普通後備＋個人後日談不漏播且不重複", async () => {
   const story = loadV2Story(fileURLToPath(new URL("../../stories/v2-crisis-ending.fixture.json", import.meta.url)));
   await withApi({ ...acceptance, story }, async api => {
     for (const [route, ending] of routes) {
@@ -610,6 +611,7 @@ test("V2 API 劇情契約：七條路線全程驗證第 15 天危機演出與第
         story: {
           events: unknown[];
           presentation: { id: string; outcomeEventIds: string[] };
+          presentations: { id: string; revision: number; outcomeEventIds: string[]; beats: { sourceId: string; scenes: { id: string }[] }[] }[];
           ending?: {
             id: string;
             achievementId: string | null;
@@ -627,7 +629,108 @@ test("V2 API 劇情契約：七條路線全程驗證第 15 天危機演出與第
         assert.ok(view.story.ending!.epilogues[pid].length > 0, `${route.name}:${pid}`);
         assert.ok(view.story.ending!.epilogues[pid].every(entry => entry.presentation !== null), `${route.name}:${pid}`);
       }
+
+      // 唯一自動播放來源驗證：每個一次性的危機、結局與後日談事件在 story.presentations 恰好出現 1 次
+      const beatSourceIds = view.story.presentations.flatMap(item => item.beats.map(beat => beat.sourceId));
+      const countOf = (sourceId: string) => beatSourceIds.filter(id => id === sourceId).length;
+      assert.equal(countOf("crisis_begin"), 1, route.name);
+      assert.equal(countOf("crisis_motherPlant_ready"), 1, route.name);
+      assert.equal(countOf("crisis_complete"), 1, route.name);
+      assert.equal(countOf(`ending_${ending}`), 1, route.name);
+      assert.equal(beatSourceIds.filter(id => id.startsWith("crisis_rescue_")).length, 3, route.name);
+      assert.equal(beatSourceIds.filter(id => /^crisis_motherPlant_(?!ready$)/.test(id)).length, 1, route.name);
+      for (const pid of ["A", "B", "C"] as const) {
+        for (const entry of view.story.ending!.epilogues[pid]) {
+          assert.equal(countOf(`epilogue_${pid}_${entry.id}`), 1, `${route.name}:${pid}:${entry.id}`);
+        }
+      }
+
+      if (route === symbioticFlowerRoute) {
+        assert.equal(countOf("crisis_skill_ISFJ"), 1);
+      }
+      for (const pid of ["A", "B", "C"] as const) {
+        if (view.state.irreversibleInjuries[pid]) {
+          assert.equal(countOf(`crisis_injury_${pid}`), 1, `${route.name}:${pid}`);
+        }
+      }
+
+      // 冪等重送與重新整理不重複新增演出，亦不更動 AP / 人格 / revision
+      const resubmit = await api.send(view.id, {
+        revision: view.revision, commandId: "resubmit-final", command: { type: "submitReport" }
+      });
+      assert.equal(resubmit.status, 200);
+      assert.equal(resubmit.body.changed, false);
+      assert.deepEqual(resubmit.body.story, view.story, route.name);
       assert.deepEqual((await api.get(view.id)).body, view, route.name);
     }
+  });
+});
+
+test("V2 API 劇情契約：第 15 天危機各階段、冪等重送與重新讀取維持單一不重複演出佇列", async () => {
+  const story = loadV2Story(fileURLToPath(new URL("../../stories/v2-crisis-ending.fixture.json", import.meta.url)));
+  await withApi({ ...acceptance, story }, async api => {
+    const created = await api.create();
+    const player = new Player(api, created.body);
+    for (let day = 1; day < 15; day++) {
+      for (const step of symbioticFlowerRoute.days[day] ?? []) {
+        for (const command of clientCommands(step)) await player.command(command);
+      }
+      await player.command({ type: "advanceDay" });
+    }
+    assert.equal(player.view.state.day, 15);
+    await player.command({ type: "beginCrisis" });
+    await player.command({ type: "rescue", patientId: "A", choice: "openWithConsent" });
+    // 冪等重送 rescue，確認不重複新增演出
+    const replayRescue = await api.send(player.view.id, {
+      revision: player.view.revision - 1,
+      commandId: `cmd-${(player as unknown as { count: number }).count}`,
+      command: { type: "rescue", patientId: "A", choice: "openWithConsent" }
+    });
+    assert.equal(replayRescue.body.replayed, true);
+    assert.deepEqual(replayRescue.body.story, (player.view as unknown as { story: unknown }).story);
+
+    await player.command({ type: "rescue", patientId: "B", choice: "releaseIndependently" });
+    await player.command({ type: "rescue", patientId: "C", choice: "returnPhoto" });
+    await player.command({ type: "personalitySkill", target: "C" });
+    await player.command({ type: "finishRescues" });
+    await player.command({ type: "resolveMotherPlant", plan: "shutdown" });
+
+    const fetched = await api.get(player.view.id);
+    assert.equal(fetched.status, 200);
+    assert.deepEqual(fetched.body, player.view);
+    const orderedSources = fetched.body.story!.presentations.flatMap((item: { beats: { sourceId: string }[] }) =>
+      item.beats.map(beat => beat.sourceId));
+    assert.deepEqual(orderedSources, [
+      "crisis_begin",
+      "crisis_rescue_A_openWithConsent",
+      "crisis_rescue_B_releaseIndependently",
+      "crisis_rescue_C_returnPhoto",
+      "crisis_skill_ISFJ",
+      "crisis_motherPlant_ready",
+      "crisis_motherPlant_shutdown",
+      "crisis_complete"
+    ]);
+    assert.equal(fetched.body.story!.crisis.stage, "complete");
+  });
+
+  // 高 M（轉移療法）＋高 R（wait + shutdown）觸發危機結算永久傷害 crisis_injury_A，確認納入 story.presentations
+  await withApi({ ...acceptance, story }, async api => {
+    const player = new Player(api, (await api.create()).body);
+    for (let day = 1; day < 15; day++) {
+      if (day === 4) await player.command({ type: "earlyEvent", id: "day4", choice: "acceptDevice" });
+      for (let ap = 0; ap < 5; ap++) {
+        await player.command(day >= 4 ? { type: "action", id: "transferTherapy", patientId: "B" } : { type: "action", id: "coPlan", patientId: "B" });
+      }
+      await player.command({ type: "advanceDay" });
+    }
+    await player.command({ type: "beginCrisis" });
+    await player.command({ type: "rescue", patientId: "A", choice: "wait" });
+    await player.command({ type: "rescue", patientId: "B", choice: "acceptClinging" });
+    await player.command({ type: "rescue", patientId: "C", choice: "accompany" });
+    await player.command({ type: "finishRescues" });
+    await player.command({ type: "resolveMotherPlant", plan: "shutdown" });
+    assert.equal(player.view.state.irreversibleInjuries.A, true);
+    const ids = player.view.story!.presentations.flatMap((p: { beats: { sourceId: string }[] }) => p.beats.map(b => b.sourceId));
+    assert.equal(ids.filter((id: string) => id === "crisis_injury_A").length, 1);
   });
 });

@@ -30,7 +30,7 @@ export default function V2DevConsole({ session: injected, tracker: injectedTrack
   const pendingPresentations = tracker.getPendingPresentations(game);
   const nextPending = pendingPresentations[0] ?? null;
   const shouldPlayPresentation = pendingPresentations.length > 0;
-  const displayPresentation = nextPending ?? (story?.presentation?.beats?.length ? story.presentation : null);
+  const displayPresentation = nextPending;
   const progress = game ? tracker.getProgress(game.id) : null;
 
   const nextLogId = useRef(0);
@@ -173,10 +173,34 @@ export default function V2DevConsole({ session: injected, tracker: injectedTrack
               ))}
             </div>
           )}
+          {story.crisis && (
+            <div data-testid="story-crisis">
+              <h3>危機狀態查閱（非自動播放）：{story.crisis.stagePresentation?.title ?? story.crisis.stage}</h3>
+              <p>
+                階段：{story.crisis.stage}
+                {story.crisis.motherPlant ? `｜母株方案：${story.crisis.motherPlant.presentation?.title ?? story.crisis.motherPlant.plan}` : ''}
+              </p>
+              <ul>
+                {PATIENTS.map(pid => (
+                  <li key={pid}>
+                    {pid} {PATIENT_NAMES[pid]}：{story.crisis.patients[pid].choice ?? '未救援'}
+                    {story.crisis.patients[pid].irreversibleInjury ? '（不可逆傷害）' : ''}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {story.ending && (
             <div data-testid="story-ending">
-              <h3>結局演出：{story.ending.presentation?.title ?? story.ending.id}</h3>
+              <h3>結局結果查閱（非自動播放）：{story.ending.presentation?.title ?? story.ending.id}</h3>
               {story.ending.presentation && <p>{story.ending.presentation.summary}</p>}
+              <ul>
+                {PATIENTS.map(pid => (
+                  <li key={pid}>
+                    {pid} {PATIENT_NAMES[pid]}：{story.ending.epilogues[pid].map(entry => entry.presentation?.title ?? entry.id).join('、')}
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
         </section>

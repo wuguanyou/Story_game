@@ -196,5 +196,78 @@ describe('V2DevConsole', () => {
     });
     expect(screen.getByTestId('presentation-id').textContent).toContain('無新段落或已播放');
     expect(screen.getByTestId('presentation-id').textContent).toContain('已播版本：2');
+    expect(screen.queryByTestId('presentation-beats')).toBeNull();
+  });
+
+  it('危機與結局僅從 story.presentations 播放一次，story.crisis 與 story.ending 僅供唯讀查閱不重複播放', async () => {
+    const crisisBeat = {
+      id: 'rev-15:outcome:crisis_complete', kind: 'outcome', sourceId: 'crisis_complete',
+      title: '危機結算完成', summary: '已記錄救援、母株方案與不可逆傷害。', sourcePages: [20], dialogueStatus: 'pending',
+      scenes: [{ id: 'crisisStageComplete', name: '危機階段：滿月結算', assetStatus: 'pending', background: null, audio: [], lines: [] }],
+    };
+    const endingBeat = {
+      id: 'rev-30:outcome:ending_01_symbiotic_flower', kind: 'outcome', sourceId: 'ending_01_symbiotic_flower',
+      title: '01 共生之花', summary: '三人自主離院、寄信。', sourcePages: [22, 25], dialogueStatus: 'pending',
+      scenes: [{ id: 'ending01Scene', name: 'Ending 01：共生之花', assetStatus: 'pending', background: null, audio: [], lines: [] }],
+    };
+    const p15 = { id: 'rev-15:c15', revision: 15, commandId: 'c15', outcomeEventIds: ['crisis_complete'], beats: [crisisBeat] };
+    const p30 = { id: 'rev-30:c30', revision: 30, commandId: 'c30', outcomeEventIds: ['ending_01_symbiotic_flower'], beats: [endingBeat] };
+
+    const finalView = {
+      ...view(30, {
+        day: 21, ap: 0, crisisStage: 'complete',
+        finalReport: { ending: '01_symbiotic_flower', achievementId: 'ending_01' },
+      }),
+      availableCommands: [],
+      story: {
+        source: 'test.pdf',
+        revision: 30,
+        events: [],
+        presentation: p30,
+        presentations: [p15, p30],
+        crisis: {
+          stage: 'complete',
+          stagePresentation: { title: '危機結算完成', summary: '唯讀危機狀態', sourcePages: [20], dialogueStatus: 'pending', scenes: [], stage: 'complete' },
+          patients: {
+            A: { rescued: true, choice: 'openWithConsent', irreversibleInjury: false, presentation: null },
+            B: { rescued: true, choice: 'releaseIndependently', irreversibleInjury: false, presentation: null },
+            C: { rescued: true, choice: 'returnPhoto', irreversibleInjury: false, presentation: null },
+          },
+          motherPlant: { plan: 'shutdown', presentation: { title: '關閉裝置', summary: '關閉', sourcePages: [20], dialogueStatus: 'pending', scenes: [], plan: 'shutdown' } },
+        },
+        ending: {
+          id: '01_symbiotic_flower',
+          achievementId: 'ending_01',
+          confinedToGreenhouse: false,
+          presentation: { id: '01_symbiotic_flower', title: '01 共生之花', summary: '三人自主離院、寄信。', sourcePages: [22, 25], dialogueStatus: 'pending', scenes: [] },
+          epilogues: {
+            A: [{ id: 'autonomous_recovery', presentation: { patientId: 'A', epilogueId: 'autonomous_recovery', title: '沈霧：自主康復', summary: '自主康復', sourcePages: [25], dialogueStatus: 'pending', scenes: [] } }],
+            B: [{ id: 'autonomous_recovery', presentation: { patientId: 'B', epilogueId: 'autonomous_recovery', title: '夏藤：自主康復', summary: '自主康復', sourcePages: [25], dialogueStatus: 'pending', scenes: [] } }],
+            C: [{ id: 'autonomous_recovery', presentation: { patientId: 'C', epilogueId: 'autonomous_recovery', title: '赤野：自主康復', summary: '自主康復', sourcePages: [25], dialogueStatus: 'pending', scenes: [] } }],
+          },
+        },
+      },
+    };
+
+    setup(json(200, finalView));
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('遊戲 ID'), { target: { value: 'g1' } });
+    });
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '讀取遊戲' })));
+
+    // 查閱區塊同步存在且標示非自動播放；待播佇列先播 rev-15 危機完成，再播 rev-30 結局
+    expect(screen.getByTestId('story-crisis').textContent).toContain('危機狀態查閱（非自動播放）');
+    expect(screen.getByTestId('story-ending').textContent).toContain('結局結果查閱（非自動播放）');
+    expect(screen.getByTestId('presentation-beats').textContent).toContain('危機階段：滿月結算');
+
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '標記本次演出已播放' })));
+    expect(screen.getByTestId('presentation-beats').textContent).toContain('Ending 01：共生之花');
+
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '標記本次演出已播放' })));
+    expect(screen.queryByTestId('presentation-beats')).toBeNull();
+    expect(screen.getByTestId('presentation-id').textContent).toContain('無新段落或已播放');
+    // 唯讀查閱區仍保留
+    expect(screen.getByTestId('story-crisis')).toBeTruthy();
+    expect(screen.getByTestId('story-ending')).toBeTruthy();
   });
 });

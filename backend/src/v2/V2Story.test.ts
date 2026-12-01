@@ -154,6 +154,83 @@ test("V2 危機與結局測試資料可編譯並於危機階段及結局鎖定�
   assert.equal(endingView.ending?.epilogues.A[0].presentation?.scenes[0].id, "epilogueAutonomous");
   assert.equal(endingView.ending?.epilogues.B[0].presentation?.scenes[0].id, "epilogueDependent");
   assert.equal(endingView.ending?.epilogues.C[0].presentation?.scenes[0].id, "epilogueLongTerm");
+
+  // 專用演出（crisis / endings / epilogues）與 outcomes 統一解析至 presentation.beats，不漏播亦不重複。
+  const resolvedCrisis = resolveV2TransitionPresentation(compiled, {
+    revision: 15,
+    commandId: "c15",
+    day: 15,
+    command: { type: "resolveMotherPlant", plan: "shutdown" },
+    outcomeEventIds: ["crisis_motherPlant_shutdown", "crisis_injury_A", "crisis_complete"]
+  });
+  assert.deepEqual(
+    resolvedCrisis.beats.map(beat => ({ sourceId: beat.sourceId, scenes: beat.scenes.map(s => s.id) })),
+    [
+      { sourceId: "crisis_motherPlant_shutdown", scenes: ["crisisMotherShutdown"] },
+      { sourceId: "crisis_injury_A", scenes: ["crisisInjuryA"] },
+      { sourceId: "crisis_complete", scenes: ["crisisStageComplete"] }
+    ]
+  );
+
+  // 若無專用區塊，outcomes 中的結果仍可作為後備解析。
+  const fallbackOnly = crisisEndingFixture();
+  fallbackOnly.crisis.stages = fallbackOnly.crisis.stages.filter((item: { stage: string }) => item.stage !== "complete");
+  fallbackOnly.outcomes.push({
+    id: "crisis_complete",
+    title: "滿月危機結算（outcomes 後備）",
+    summary: "由 outcomes 提供的後備段落。",
+    sourcePages: [20],
+    dialogueStatus: "pending",
+    scenes: ["crisisStageComplete"]
+  });
+  const compiledFallback = compileV2Story(fallbackOnly);
+  const resolvedFallback = resolveV2TransitionPresentation(compiledFallback, {
+    revision: 16,
+    commandId: "c16",
+    day: 15,
+    command: { type: "resolveMotherPlant", plan: "shutdown" },
+    outcomeEventIds: ["crisis_complete"]
+  });
+  assert.equal(resolvedFallback.beats.length, 1);
+  assert.equal(resolvedFallback.beats[0].title, "滿月危機結算（outcomes 後備）");
+});
+
+test("V2 劇情驗證拒絕專用危機／結局／後日談與 outcomes 或危機 afterScenes 重複綁定", () => {
+  const duplicateCases: [string, (input: ReturnType<typeof crisisEndingFixture>) => void, RegExp][] = [
+    ["crisis.stages.complete + outcomes.crisis_complete", input => {
+      input.outcomes.push({ id: "crisis_complete", title: "重複", summary: "重複", sourcePages: [20], dialogueStatus: "pending", scenes: ["crisisStageComplete"] });
+    }, /outcomes\.crisis_complete: 與專用演出區塊重複綁定/],
+    ["crisis.stages.rescue + outcomes.crisis_begin", input => {
+      input.outcomes.push({ id: "crisis_begin", title: "重複", summary: "重複", sourcePages: [20], dialogueStatus: "pending", scenes: ["crisisStageRescue"] });
+    }, /outcomes\.crisis_begin: 與專用演出區塊重複綁定/],
+    ["crisis.rescues + outcomes.crisis_rescue_A_openWithConsent", input => {
+      input.outcomes.push({ id: "crisis_rescue_A_openWithConsent", title: "重複", summary: "重複", sourcePages: [20], dialogueStatus: "pending", scenes: ["crisisRescueAOpen"] });
+    }, /outcomes\.crisis_rescue_A_openWithConsent: 與專用演出區塊重複綁定/],
+    ["crisis.motherPlants + outcomes.crisis_motherPlant_evacuate", input => {
+      input.outcomes.push({ id: "crisis_motherPlant_evacuate", title: "重複", summary: "重複", sourcePages: [20], dialogueStatus: "pending", scenes: ["crisisMotherEvacuate"] });
+    }, /outcomes\.crisis_motherPlant_evacuate: 與專用演出區塊重複綁定/],
+    ["endings + outcomes.ending_06_dawn_gate", input => {
+      input.outcomes.push({ id: "ending_06_dawn_gate", title: "重複", summary: "重複", sourcePages: [24], dialogueStatus: "pending", scenes: ["ending06Scene"] });
+    }, /outcomes\.ending_06_dawn_gate: 與專用演出區塊重複綁定/],
+    ["epilogues + outcomes.epilogue_A_autonomous_recovery", input => {
+      input.outcomes.push({ id: "epilogue_A_autonomous_recovery", title: "重複", summary: "重複", sourcePages: [25], dialogueStatus: "pending", scenes: ["epilogueAutonomous"] });
+    }, /outcomes\.epilogue_A_autonomous_recovery: 與專用演出區塊重複綁定/],
+    ["beginCrisis afterScenes + crisis.stages.rescue", input => {
+      input.events.find((e: { id: string }) => e.id === "crisisBegin").options[0].afterScenes = ["crisisStageRescue"];
+    }, /events\.crisisBegin\.options\.begin\.afterScenes: 與結果演出重複綁定/],
+    ["rescue afterScenes + crisis.rescues", input => {
+      input.events.find((e: { id: string }) => e.id === "crisisRescueA").options[0].afterScenes = ["crisisRescueAOpen"];
+    }, /events\.crisisRescueA\.options\.openWithConsent\.afterScenes: 與結果演出重複綁定/],
+    ["resolveMotherPlant afterScenes + crisis.motherPlants", input => {
+      input.events.find((e: { id: string }) => e.id === "crisisMotherPlant").options[0].afterScenes = ["crisisMotherSupport"];
+    }, /events\.crisisMotherPlant\.options\.support\.afterScenes: 與結果演出重複綁定/]
+  ];
+
+  for (const [name, mutate, expected] of duplicateCases) {
+    const input = crisisEndingFixture();
+    mutate(input);
+    assert.throws(() => compileV2Story(input), expected, name);
+  }
 });
 
 test("V2 劇情驗證拒絕重複 ID、缺欄位、規則欄位、無效指令、錯誤引用與無效契約欄位", () => {
