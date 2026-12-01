@@ -525,12 +525,79 @@ test("V2 API 劇情契約：序章至第 2 天同日順序、巴士轉場、選�
     await playerB.command({ type: "earlyEvent", id: "day2", choice: "inspect" });
     for (let i = 0; i < 4; i++) await playerB.command({ type: "action", id: "coPlan", patientId: "A" });
     await playerB.command({ type: "settleNight" });
-    const settledStory = (playerB.view as unknown as { story: { presentation: { outcomeEventIds: string[]; beats: { sourceId: string }[] } } }).story;
+    const settledStory = (playerB.view as unknown as {
+      story: { presentation: { outcomeEventIds: string[]; beats: { sourceId: string }[] }; presentations: { id: string; outcomeEventIds: string[] }[] };
+    }).story;
     assert.ok(settledStory.presentation.outcomeEventIds.includes("night_day2_nurseIntervened"));
     assert.ok(settledStory.presentation.beats.some(beat => beat.sourceId === "night_day2_nurseIntervened"));
+    assert.ok(settledStory.presentations.some(item => item.outcomeEventIds.includes("night_day2_nurseIntervened")));
     await playerB.command({ type: "advanceDay" });
-    const afterAdvance = (playerB.view as unknown as { story: { presentation: { outcomeEventIds: string[] } } }).story;
+    const afterAdvance = (playerB.view as unknown as {
+      story: { presentation: { outcomeEventIds: string[] }; presentations: { id: string; outcomeEventIds: string[] }[] };
+    }).story;
     assert.deepEqual(afterAdvance.presentation.outcomeEventIds, []);
+    assert.ok(afterAdvance.presentations.some(item => item.outcomeEventIds.includes("night_day2_nurseIntervened")));
+  });
+});
+
+test("V2 API 劇情契約 P1 回歸：後續無演出或連續指令不覆蓋未播演出，冪等重送不重複新增", async () => {
+  const story = loadV2Story(fileURLToPath(new URL("../../stories/v2-prologue-day02.json", import.meta.url)));
+  await withApi({ ...acceptance, story }, async api => {
+    const created = await api.create();
+    const id = created.body.id as string;
+
+    // 1. 選序章產生巴士轉場 (rev 1)，再用冪等重送確認不重複新增
+    const r1 = await api.send(id, {
+      revision: 0, commandId: "p1-pro", command: { type: "earlyEvent", id: "prologue", choice: "keepTape" }
+    });
+    assert.equal(r1.status, 200);
+    assert.deepEqual(r1.body.story.presentations.map((p: { id: string }) => p.id), ["rev-1:p1-pro"]);
+
+    const replay = await api.send(id, {
+      revision: 0, commandId: "p1-pro", command: { type: "earlyEvent", id: "prologue", choice: "keepTape" }
+    });
+    assert.equal(replay.body.replayed, true);
+    assert.deepEqual(replay.body.story.presentations.map((p: { id: string }) => p.id), ["rev-1:p1-pro"]);
+
+    // 2. 接著送出無演出指令（coPlan 與 freeDialogue），先前未播的巴士轉場不得遺失
+    const r2 = await api.send(id, {
+      revision: 1, commandId: "p1-act", command: { type: "action", id: "coPlan", patientId: "A" }
+    });
+    assert.equal(r2.status, 200);
+    assert.deepEqual(r2.body.story.presentation.beats, []);
+    assert.deepEqual(r2.body.story.presentations.map((p: { id: string }) => p.id), ["rev-1:p1-pro"]);
+
+    const r3 = await api.send(id, {
+      revision: 2, commandId: "p1-free", command: { type: "freeDialogue", patientId: "A" }
+    });
+    assert.equal(r3.status, 200);
+    assert.deepEqual(r3.body.story.presentation.beats, []);
+    assert.deepEqual(r3.body.story.presentations.map((p: { id: string }) => p.id), ["rev-1:p1-pro"]);
+
+    // 3. 連續送出第 1 天事件 (rev 4)，再送無演出行動 (rev 5)，確認 GET 依正確順序保留全部未播演出
+    const r4 = await api.send(id, {
+      revision: 3, commandId: "p1-day1", command: { type: "earlyEvent", id: "day1", choice: "acceptRules" }
+    });
+    assert.equal(r4.status, 200);
+    const r5 = await api.send(id, {
+      revision: 4, commandId: "p1-act2", command: { type: "action", id: "coPlan", patientId: "A" }
+    });
+    assert.equal(r5.status, 200);
+
+    const fetched = await api.get(id);
+    assert.equal(fetched.status, 200);
+    assert.deepEqual(fetched.body, r5.body);
+    assert.deepEqual(
+      fetched.body.story.presentations.map((p: { id: string; revision: number; beats: { scenes: { id: string }[] }[] }) => ({
+        id: p.id,
+        revision: p.revision,
+        scenes: p.beats.flatMap(b => b.scenes.map(s => s.id))
+      })),
+      [
+        { id: "rev-1:p1-pro", revision: 1, scenes: ["busTransition"] },
+        { id: "rev-4:p1-day1", revision: 4, scenes: ["day1AfterAcceptRules"] }
+      ]
+    );
   });
 });
 

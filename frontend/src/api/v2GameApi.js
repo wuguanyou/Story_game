@@ -50,15 +50,22 @@ function isGameState(state) {
       && (finalReport.achievementId === null || typeof finalReport.achievementId === 'string')));
 }
 
+function isPresentation(p) {
+  return isRecord(p) && isNonEmptyString(p.id) && Number.isSafeInteger(p.revision) && p.revision >= 0
+    && (p.commandId === null || isNonEmptyString(p.commandId))
+    && Array.isArray(p.outcomeEventIds) && Array.isArray(p.beats);
+}
+
 function isStoryView(story, revision) {
   if (!isRecord(story) || !isNonEmptyString(story.source) || !Array.isArray(story.events)) return false;
   if (story.revision !== undefined && (!Number.isSafeInteger(story.revision) || story.revision !== revision)) return false;
-  if (story.presentation !== undefined) {
-    const p = story.presentation;
-    if (!isRecord(p) || !isNonEmptyString(p.id) || !Number.isSafeInteger(p.revision) || p.revision < 0
-      || (p.commandId !== null && !isNonEmptyString(p.commandId))
-      || !Array.isArray(p.outcomeEventIds) || !Array.isArray(p.beats)) {
-      return false;
+  if (story.presentation !== undefined && !isPresentation(story.presentation)) return false;
+  if (story.presentations !== undefined) {
+    if (!Array.isArray(story.presentations)) return false;
+    for (let i = 0; i < story.presentations.length; i += 1) {
+      const item = story.presentations[i];
+      if (!isPresentation(item) || item.revision > revision) return false;
+      if (i > 0 && item.revision <= story.presentations[i - 1].revision) return false;
     }
   }
   return true;
@@ -292,12 +299,18 @@ export function describeV2ApiError(error) {
 }
 
 /**
- * 演出播放進度追蹤器：以遊戲 ID 與後端回傳的 presentation.id / revision 辨識是否已播放，
- * 避免冪等重送、頁面重新整理或跨分頁同步時重複播放同一段演出。
- * @param {{ storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>, storageKeyPrefix?: string }} [options]
+ * 演出播放進度追蹤器：以遊戲 ID 與後端回傳的 presentations 佇列 / presentation.id / revision 辨識是否已播放，
+ * 避免冪等重送、頁面重新整理或跨分頁同步時重複播放同一段演出，亦避免後續無演出指令覆蓋尚未播放的演出。
+ * 搭配共享 storage（例如 localStorage）與 storage 事件可在同源分頁間即時同步播放進度。
+ * @param {{ storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>, storageKeyPrefix?: string, eventTarget?: Pick<EventTarget, 'addEventListener' | 'removeEventListener'> }} [options]
  */
-export function createV2PresentationTracker({ storage, storageKeyPrefix = 'v2-story-progress:' } = {}) {
+export function createV2PresentationTracker({
+  storage,
+  storageKeyPrefix = 'v2-story-progress:',
+  eventTarget = globalThis.window,
+} = {}) {
   const memory = new Map();
+  const listeners = new Set();
 
   function read(gameId) {
     if (storage) {
@@ -317,6 +330,17 @@ export function createV2PresentationTracker({ storage, storageKeyPrefix = 'v2-st
     return memory.get(gameId) ?? { lastPresentationId: null, lastRevision: -1 };
   }
 
+  function emit() {
+    for (const listener of listeners) listener();
+  }
+
+  function onStorage(event) {
+    if (!storage) return;
+    if (event.storageArea && event.storageArea !== storage) return;
+    if (event.key !== null && event.key !== undefined && !event.key.startsWith(storageKeyPrefix)) return;
+    emit();
+  }
+
   function write(gameId, progress) {
     memory.set(gameId, progress);
     if (storage) {
@@ -326,25 +350,47 @@ export function createV2PresentationTracker({ storage, storageKeyPrefix = 'v2-st
         // 儲存空間受限時維持記憶體追蹤
       }
     }
+    emit();
+  }
+
+  function getPendingPresentations(view) {
+    const story = view?.story;
+    if (!view?.id || !story) return [];
+    const queue = Array.isArray(story.presentations)
+      ? story.presentations
+      : (story.presentation ? [story.presentation] : []);
+    const { lastPresentationId, lastRevision } = read(view.id);
+    return queue.filter(item =>
+      Array.isArray(item?.beats) && item.beats.length > 0
+      && Number.isSafeInteger(item.revision)
+      && item.revision > lastRevision
+      && item.id !== lastPresentationId);
   }
 
   return {
     getProgress: gameId => read(gameId),
-    shouldPlay(view) {
-      const presentation = view?.story?.presentation;
-      if (!view?.id || !presentation || !Array.isArray(presentation.beats) || presentation.beats.length === 0) {
-        return false;
-      }
-      const { lastPresentationId, lastRevision } = read(view.id);
-      if (presentation.id === lastPresentationId) return false;
-      return presentation.revision > lastRevision;
-    },
-    markPlayed(view) {
-      const presentation = view?.story?.presentation;
-      if (!view?.id || !presentation) return;
+    getPendingPresentations,
+    shouldPlay: view => getPendingPresentations(view).length > 0,
+    markPlayed(view, targetPresentation) {
+      if (!view?.id) return;
+      const presentation = targetPresentation ?? getPendingPresentations(view)[0] ?? view?.story?.presentation;
+      if (!presentation || !Number.isSafeInteger(presentation.revision) || !isNonEmptyString(presentation.id)) return;
       const current = read(view.id);
       if (presentation.revision < current.lastRevision) return;
+      if (presentation.revision === current.lastRevision && presentation.id === current.lastPresentationId) return;
       write(view.id, { lastPresentationId: presentation.id, lastRevision: presentation.revision });
+    },
+    subscribe(listener) {
+      if (listeners.size === 0 && storage && eventTarget?.addEventListener) {
+        eventTarget.addEventListener('storage', onStorage);
+      }
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+        if (listeners.size === 0 && storage && eventTarget?.removeEventListener) {
+          eventTarget.removeEventListener('storage', onStorage);
+        }
+      };
     },
     reset(gameId) {
       memory.delete(gameId);
@@ -355,6 +401,7 @@ export function createV2PresentationTracker({ storage, storageKeyPrefix = 'v2-st
           // 忽略清除錯誤
         }
       }
+      emit();
     },
   };
 }

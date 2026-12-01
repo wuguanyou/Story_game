@@ -123,6 +123,7 @@ export interface V2StoryView {
     options: readonly { id: string; label: string; command: V2ClientCommand }[];
   })[];
   presentation: V2StoryPresentation;
+  presentations?: readonly V2StoryPresentation[];
   crisis?: V2StoryCrisisView;
   ending?: V2StoryEndingView;
 }
@@ -170,12 +171,15 @@ export interface V2PresentationProgress {
 
 export interface V2PresentationTracker {
   getProgress(gameId: string): V2PresentationProgress;
+  getPendingPresentations(view: V2GameView | null | undefined): readonly V2StoryPresentation[];
   shouldPlay(view: V2GameView | null | undefined): boolean;
-  markPlayed(view: V2GameView | null | undefined): void;
+  markPlayed(view: V2GameView | null | undefined, targetPresentation?: V2StoryPresentation): void;
+  subscribe(listener: () => void): () => void;
   reset(gameId: string): void;
 }
 
 export function createV2PresentationTracker(options?: {
   storage?: Pick<Storage, "getItem" | "setItem" | "removeItem">;
   storageKeyPrefix?: string;
+  eventTarget?: Pick<EventTarget, "addEventListener" | "removeEventListener">;
 }): V2PresentationTracker;

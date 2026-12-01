@@ -8,7 +8,7 @@ const PATIENT_NAMES = { A: '沈霧', B: '夏藤', C: '赤野' };
 export default function V2DevConsole({ session: injected, tracker: injectedTracker }) {
   const session = useMemo(() => injected ?? createV2Session(), [injected]);
   const tracker = useMemo(
-    () => injectedTracker ?? createV2PresentationTracker({ storage: globalThis.sessionStorage }),
+    () => injectedTracker ?? createV2PresentationTracker({ storage: globalThis.localStorage }),
     [injectedTracker],
   );
   const [snapshot, setSnapshot] = useState({ game: session.game, busy: session.busy });
@@ -19,6 +19,7 @@ export default function V2DevConsole({ session: injected, tracker: injectedTrack
   const [, setTrackerTick] = useState(0);
 
   useEffect(() => session.subscribe(setSnapshot), [session]);
+  useEffect(() => tracker.subscribe(() => setTrackerTick(tick => tick + 1)), [tracker]);
 
   const { game, busy } = snapshot;
   const state = game?.state;
@@ -26,7 +27,10 @@ export default function V2DevConsole({ session: injected, tracker: injectedTrack
   const disabled = busy || !game;
   const commands = game?.availableCommands ?? [];
   const selected = commands.find(command => JSON.stringify(command) === selectedCommand) ?? commands[0];
-  const shouldPlayPresentation = tracker.shouldPlay(game);
+  const pendingPresentations = tracker.getPendingPresentations(game);
+  const nextPending = pendingPresentations[0] ?? null;
+  const shouldPlayPresentation = pendingPresentations.length > 0;
+  const displayPresentation = nextPending ?? (story?.presentation?.beats?.length ? story.presentation : null);
   const progress = game ? tracker.getProgress(game.id) : null;
 
   const nextLogId = useRef(0);
@@ -107,14 +111,23 @@ export default function V2DevConsole({ session: injected, tracker: injectedTrack
         <section aria-label="劇情演出">
           <h2>劇情演出</h2>
           <p data-testid="presentation-id">
-            演出識別：<code>{story.presentation.id}</code>（{shouldPlayPresentation ? '待播放' : '無新段落或已播放'}，已播版本：{progress?.lastRevision ?? -1}）
+            演出識別：<code>{nextPending?.id ?? story.presentation.id}</code>（{shouldPlayPresentation ? `待播放（共 ${pendingPresentations.length} 段）` : '無新段落或已播放'}，已播版本：{progress?.lastRevision ?? -1}）
           </p>
+          {pendingPresentations.length > 0 && (
+            <ol data-testid="presentation-queue">
+              {pendingPresentations.map(item => (
+                <li key={item.id}>
+                  <code>{item.id}</code>：{item.beats.map(beat => beat.scenes.map(scene => scene.name).join(' → ')).join(' / ')}
+                </li>
+              ))}
+            </ol>
+          )}
           {story.presentation.outcomeEventIds.length > 0 && (
             <p data-testid="outcome-events">引擎結果事件：{story.presentation.outcomeEventIds.join('、')}</p>
           )}
-          {story.presentation.beats.length > 0 && (
+          {displayPresentation && (
             <div data-testid="presentation-beats">
-              {story.presentation.beats.map(beat => (
+              {displayPresentation.beats.map(beat => (
                 <article key={beat.id}>
                   <h3>[{beat.kind}] {beat.title}（{beat.dialogueStatus}）</h3>
                   <p>{beat.summary}</p>
@@ -129,7 +142,7 @@ export default function V2DevConsole({ session: injected, tracker: injectedTrack
                 </article>
               ))}
               {shouldPlayPresentation && (
-                <button type="button" onClick={() => { tracker.markPlayed(game); setTrackerTick(tick => tick + 1); }}>
+                <button type="button" onClick={() => tracker.markPlayed(game, nextPending)}>
                   標記本次演出已播放
                 </button>
               )}

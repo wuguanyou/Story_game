@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { createV2Client, createV2Session } from '../../api/v2GameApi.js';
+import { createV2Client, createV2PresentationTracker, createV2Session } from '../../api/v2GameApi.js';
 import V2DevConsole from './V2DevConsole.jsx';
 
 const json = (status, body) => new Response(JSON.stringify(body), {
@@ -32,7 +32,10 @@ function setup(...replies) {
   return calls;
 }
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  globalThis.localStorage?.clear?.();
+});
 
 describe('V2DevConsole', () => {
   it('建立遊戲後顯示日期、AP 與病患，送出行動後更新狀態與紀錄', async () => {
@@ -135,5 +138,63 @@ describe('V2DevConsole', () => {
 
     await act(async () => fireEvent.click(screen.getByRole('button', { name: '標記本次演出已播放' })));
     expect(screen.getByTestId('presentation-id').textContent).toContain('無新段落或已播放');
+  });
+
+  it('支援多段未播演出佇列依序播放，並透過 localStorage 與 storage 事件跨分頁同步', async () => {
+    const p1 = {
+      id: 'rev-1:id-1', revision: 1, commandId: 'id-1', outcomeEventIds: [],
+      beats: [{
+        id: 'rev-1:choice:prologue:keepTape', kind: 'choice', sourceId: 'prologue/keepTape',
+        title: '被刪除的錄影帶', summary: '選後轉場', sourcePages: [4], dialogueStatus: 'pending',
+        scenes: [{ id: 'busTransition', name: '轉場：巴士駛入森林', assetStatus: 'pending', background: null, audio: [], lines: [] }],
+      }],
+    };
+    const p2 = {
+      id: 'rev-2:id-2', revision: 2, commandId: 'id-2', outcomeEventIds: [],
+      beats: [{
+        id: 'rev-2:choice:day1:acceptRules', kind: 'choice', sourceId: 'day1/acceptRules',
+        title: '森林深處的療養院', summary: '入院選後', sourcePages: [9], dialogueStatus: 'pending',
+        scenes: [{ id: 'day1AfterAcceptRules', name: '入院考核選後：接受規章', assetStatus: 'pending', background: null, audio: [], lines: [] }],
+      }],
+    };
+    // 最新指令 (rev 3) 為無演出行動，但後端 presentations 仍保留 rev 1 與 rev 2
+    const loadedView = {
+      ...view(3, { ap: 4 }),
+      story: {
+        source: 'test.pdf',
+        revision: 3,
+        events: [],
+        presentation: { id: 'rev-3:id-3', revision: 3, commandId: 'id-3', outcomeEventIds: [], beats: [] },
+        presentations: [p1, p2],
+      },
+    };
+    setup(json(200, loadedView));
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('遊戲 ID'), { target: { value: 'g1' } });
+    });
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '讀取遊戲' })));
+
+    expect(screen.getByTestId('presentation-id').textContent).toContain('待播放（共 2 段）');
+    expect(screen.getByTestId('presentation-queue').textContent).toContain('轉場：巴士駛入森林');
+    expect(screen.getByTestId('presentation-queue').textContent).toContain('入院考核選後：接受規章');
+    expect(screen.getByTestId('presentation-beats').textContent).toContain('轉場：巴士駛入森林');
+
+    // 標記第一段已播放後，寫入 localStorage 且自動顯示第二段
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '標記本次演出已播放' })));
+    expect(JSON.parse(globalThis.localStorage.getItem('v2-story-progress:g1'))).toEqual({
+      lastPresentationId: 'rev-1:id-1', lastRevision: 1,
+    });
+    expect(screen.getByTestId('presentation-id').textContent).toContain('待播放（共 1 段）');
+    expect(screen.getByTestId('presentation-beats').textContent).toContain('入院考核選後：接受規章');
+
+    // 模擬另一分頁寫入 localStorage 並觸發 storage 事件，本分頁立即同步為已播完
+    const otherTabTracker = createV2PresentationTracker({ storage: globalThis.localStorage });
+    otherTabTracker.markPlayed(loadedView, p2);
+    await act(async () => {
+      const evt = new StorageEvent('storage', { key: 'v2-story-progress:g1', storageArea: globalThis.localStorage });
+      globalThis.window.dispatchEvent(evt);
+    });
+    expect(screen.getByTestId('presentation-id').textContent).toContain('無新段落或已播放');
+    expect(screen.getByTestId('presentation-id').textContent).toContain('已播版本：2');
   });
 });

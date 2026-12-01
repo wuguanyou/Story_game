@@ -4,7 +4,7 @@ import test from "node:test";
 import { V2_ACCEPTANCE_CANDIDATES } from "./V2CandidateProfiles.js";
 import { applyV2Command, createV2Game, getV2TransitionEventIds, isKnownV2OutcomeEventId } from "./V2Game.js";
 import { createInitialV2GameState } from "./V2GameState.js";
-import { compileV2Story, getV2StoryView } from "./V2Story.js";
+import { compileV2Story, getV2StoryView, resolveV2TransitionPresentation } from "./V2Story.js";
 
 const sourceFile = new URL("../../stories/v2-prologue-day02.json", import.meta.url);
 const crisisEndingFile = new URL("../../stories/v2-crisis-ending.fixture.json", import.meta.url);
@@ -55,6 +55,23 @@ test("V2 劇情以當日可用指令與同日順序篩選事件，解析引用�
 
   assert.deepEqual(getV2StoryView(compiled, { ...initial, day: 2 }, [prologueCommand]).events, []);
   assert.deepEqual(getV2StoryView(compiled, initial, []).events, []);
+
+  // 連續演出紀錄與無演出轉換：resolveV2TransitionPresentation + presentationHistory 保留順序且略過空 beats
+  const p1 = resolveV2TransitionPresentation(compiled, {
+    revision: 1, commandId: "cmd-1", day: 1, command: prologueCommand, outcomeEventIds: []
+  });
+  const p2 = resolveV2TransitionPresentation(compiled, {
+    revision: 2, commandId: "cmd-2", day: 1, command: day1Command, outcomeEventIds: []
+  });
+  const pEmpty = resolveV2TransitionPresentation(compiled, {
+    revision: 3, commandId: "cmd-3", day: 1, command: { type: "action", id: "coPlan", patientId: "A" }, outcomeEventIds: []
+  });
+  assert.deepEqual(pEmpty.beats, []);
+  const queuedView = getV2StoryView(compiled, initial, [], 3, {
+    revision: 3, commandId: "cmd-3", day: 1, command: { type: "action", id: "coPlan", patientId: "A" }, outcomeEventIds: []
+  }, [p1, p2]);
+  assert.deepEqual(queuedView.presentation.beats, []);
+  assert.deepEqual(queuedView.presentations.map(item => item.id), ["rev-1:cmd-1", "rev-2:cmd-2"]);
 });
 
 test("V2 引擎延遲後果事件 ID（序章錄影帶曝光、第 2 天兩種夜間結果）可由劇情資料對應演出", () => {

@@ -8,7 +8,7 @@ import { v2CommandCandidates } from "./V2AvailableCommands.js";
 import { getV2CareMode } from "./V2Care.js";
 import { applyV2Command, createV2Game, getV2TransitionEventIds, type V2Candidates, type V2Command } from "./V2Game.js";
 import type { V2GameState } from "./V2GameState.js";
-import { getV2StoryView, type V2Story, type V2StoryTransition } from "./V2Story.js";
+import { getV2StoryView, resolveV2TransitionPresentation, type V2Story, type V2StoryPresentation, type V2StoryTransition } from "./V2Story.js";
 import type { V2PersonalityChoice } from "./V2Personality.js";
 
 const PATIENTS: readonly string[] = ["A", "B", "C"];
@@ -118,6 +118,8 @@ interface GameRecord {
   readonly commands: ReadonlyMap<string, string>;
   /** 最近一次成功轉換的演出紀錄，供 POST、冪等重送與 GET 一致呈現。 */
   readonly lastTransition?: V2StoryTransition;
+  /** 本局所有產生演出段落（beats 非空）的有序紀錄，依 revision 遞增，避免後續指令覆蓋未播演出。 */
+  readonly presentations: readonly V2StoryPresentation[];
 }
 
 export function v2GameRoutes(options?: V2RouteOptions): Router {
@@ -139,7 +141,7 @@ export function v2GameRoutes(options?: V2RouteOptions): Router {
       }
     });
     const story = options!.story && getV2StoryView(
-      options!.story, record.state, availableCommands, record.revision, record.lastTransition
+      options!.story, record.state, availableCommands, record.revision, record.lastTransition, record.presentations
     );
     return {
       id, revision: record.revision, profile: options!.profile,
@@ -160,7 +162,7 @@ export function v2GameRoutes(options?: V2RouteOptions): Router {
     }
     if (games.size >= maxGames) return res.status(503).json({ error: "session_limit" });
     const id = randomUUID();
-    const record: GameRecord = { revision: 0, state: createV2Game(options!.candidates), commands: new Map() };
+    const record: GameRecord = { revision: 0, state: createV2Game(options!.candidates), commands: new Map(), presentations: [] };
     games.set(id, record);
     return res.status(201).json(view(id, record));
   });
@@ -209,10 +211,15 @@ export function v2GameRoutes(options?: V2RouteOptions): Router {
       command,
       outcomeEventIds: getV2TransitionEventIds(record.state, next, v2Command)
     };
+    const resolved = options!.story ? resolveV2TransitionPresentation(options!.story, lastTransition) : undefined;
+    const presentations = resolved && resolved.beats.length > 0
+      ? [...record.presentations, resolved]
+      : record.presentations;
     const updated: GameRecord = {
       revision: nextRevision, state: next,
       commands: new Map([...record.commands, [commandId, canonical(command)]]),
-      lastTransition
+      lastTransition,
+      presentations
     };
     games.set(req.params.id, updated);
     return res.json(view(req.params.id, updated));

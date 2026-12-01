@@ -48,6 +48,14 @@ export interface V2StoryBeat extends StoryBlock {
   readonly sourceId: string;
 }
 
+export interface V2StoryPresentation {
+  readonly id: string;
+  readonly revision: number;
+  readonly commandId: string | null;
+  readonly outcomeEventIds: readonly string[];
+  readonly beats: readonly V2StoryBeat[];
+}
+
 export type V2Story = {
   source: string;
   eventsByDay: ReadonlyMap<number, readonly StoryEvent[]>;
@@ -398,12 +406,56 @@ export function loadV2Story(path: string): V2Story {
 
 type StoryViewState = Pick<V2GameState, "day" | "crisisStage" | "crisis" | "irreversibleInjuries" | "finalReport">;
 
+/** 依單次成功轉換解析對應的選後與引擎結果演出段落。 */
+export function resolveV2TransitionPresentation(
+  story: V2Story,
+  transition: V2StoryTransition
+): V2StoryPresentation {
+  const beats: V2StoryBeat[] = [];
+  const chosen = story.optionByDayCommand.get(`${transition.day}:${commandKey(transition.command)}`);
+  if (chosen && chosen.option.afterScenes.length > 0) {
+    beats.push({
+      id: `rev-${transition.revision}:choice:${chosen.event.id}:${chosen.option.id}`,
+      kind: "choice",
+      sourceId: `${chosen.event.id}/${chosen.option.id}`,
+      title: chosen.event.title,
+      summary: chosen.event.summary,
+      sourcePages: chosen.event.sourcePages,
+      dialogueStatus: chosen.event.dialogueStatus,
+      scenes: chosen.option.afterScenes
+    });
+  }
+  for (const eventId of transition.outcomeEventIds) {
+    const outcome = story.outcomes.get(eventId);
+    if (outcome) {
+      beats.push({
+        id: `rev-${transition.revision}:outcome:${eventId}`,
+        kind: "outcome",
+        sourceId: eventId,
+        title: outcome.title,
+        summary: outcome.summary,
+        sourcePages: outcome.sourcePages,
+        dialogueStatus: outcome.dialogueStatus,
+        scenes: outcome.scenes
+      });
+    }
+  }
+  return {
+    id: `rev-${transition.revision}:${transition.commandId}`,
+    revision: transition.revision,
+    commandId: transition.commandId,
+    outcomeEventIds: [...transition.outcomeEventIds],
+    beats
+  };
+}
+
 export function getV2StoryView(
   story: V2Story,
   state: StoryViewState,
   availableCommands: readonly V2ClientCommand[],
   revision = 0,
-  lastTransition?: V2StoryTransition
+  lastTransition?: V2StoryTransition,
+  presentationHistory?: readonly V2StoryPresentation[]
 ) {
   const available = new Set(availableCommands.map(commandKey));
   const matched = (story.eventsByDay.get(state.day) ?? []).flatMap(event => {
@@ -419,45 +471,13 @@ export function getV2StoryView(
     .filter(entry => !entry.event.after.some(dep => activeEventIds.has(dep)))
     .map(({ event: { after: _after, ...rest }, options }) => ({ ...rest, options }));
 
-  const beats: V2StoryBeat[] = [];
-  if (lastTransition) {
-    const chosen = story.optionByDayCommand.get(`${lastTransition.day}:${commandKey(lastTransition.command)}`);
-    if (chosen && chosen.option.afterScenes.length > 0) {
-      beats.push({
-        id: `rev-${lastTransition.revision}:choice:${chosen.event.id}:${chosen.option.id}`,
-        kind: "choice",
-        sourceId: `${chosen.event.id}/${chosen.option.id}`,
-        title: chosen.event.title,
-        summary: chosen.event.summary,
-        sourcePages: chosen.event.sourcePages,
-        dialogueStatus: chosen.event.dialogueStatus,
-        scenes: chosen.option.afterScenes
-      });
-    }
-    for (const eventId of lastTransition.outcomeEventIds) {
-      const outcome = story.outcomes.get(eventId);
-      if (outcome) {
-        beats.push({
-          id: `rev-${lastTransition.revision}:outcome:${eventId}`,
-          kind: "outcome",
-          sourceId: eventId,
-          title: outcome.title,
-          summary: outcome.summary,
-          sourcePages: outcome.sourcePages,
-          dialogueStatus: outcome.dialogueStatus,
-          scenes: outcome.scenes
-        });
-      }
-    }
-  }
+  const presentation: V2StoryPresentation = lastTransition
+    ? resolveV2TransitionPresentation(story, lastTransition)
+    : { id: `rev-${revision}:initial`, revision, commandId: null, outcomeEventIds: [], beats: [] };
 
-  const presentation = {
-    id: lastTransition ? `rev-${lastTransition.revision}:${lastTransition.commandId}` : `rev-${revision}:initial`,
-    revision: lastTransition ? lastTransition.revision : revision,
-    commandId: lastTransition ? lastTransition.commandId : null,
-    outcomeEventIds: lastTransition ? [...lastTransition.outcomeEventIds] : [],
-    beats
-  };
+  const presentations: readonly V2StoryPresentation[] = presentationHistory !== undefined
+    ? [...presentationHistory]
+    : (presentation.beats.length > 0 ? [presentation] : []);
 
   const crisisPatient = (pid: PatientId) => {
     const choice = state.crisis?.rescues[pid] ?? null;
@@ -503,6 +523,7 @@ export function getV2StoryView(
     revision,
     events,
     presentation,
+    presentations,
     ...(crisis ? { crisis } : {}),
     ...(ending ? { ending } : {})
   };
