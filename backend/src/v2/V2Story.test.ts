@@ -338,13 +338,37 @@ test("V2 劇情允許正確日期的指令，即使仍需在遊戲中達成解�
   }
 });
 
-test("累積式正式劇情檔 v2-story.json 涵蓋序章至第 7 天台詞、選項、夜間與延遲後果", () => {
+test("累積式正式劇情檔 v2-story.json 涵蓋序章至第 14 天台詞、選項、夜間與延遲後果", () => {
   const officialFile = new URL("../../stories/v2-story.json", import.meta.url);
   const compiled = compileV2Story(JSON.parse(readFileSync(officialFile, "utf8")));
   const allEvents = [...compiled.eventsByDay.values()].flat();
   assert.deepEqual(
     allEvents.map(event => `${event.day}:${event.id}`),
-    ["1:prologue", "1:day1", "2:day2", "3:day3", "4:day4", "5:day5", "6:day6", "7:day7", "7:backupE1"]
+    [
+      "1:prologue",
+      "1:day1",
+      "2:day2",
+      "3:day3",
+      "4:day4",
+      "5:day5",
+      "6:day6",
+      "7:day7",
+      "7:backupE1",
+      "8:day8",
+      "8:makeupCoreDay8",
+      "9:day9",
+      "9:makeupCoreDay9",
+      "10:day10",
+      "10:makeupCoreDay10",
+      "11:day11",
+      "11:makeupCoreDay11",
+      "12:day12",
+      "12:makeupCoreDay12",
+      "13:day13",
+      "13:backupE3",
+      "13:makeupCoreDay13",
+      "14:day14"
+    ]
   );
   assert.deepEqual(
     [...compiled.outcomes.keys()],
@@ -360,15 +384,61 @@ test("累積式正式劇情檔 v2-story.json 涵蓋序章至第 7 天台詞、�
       "night_resonance",
       "night_alarm_A",
       "night_alarm_B",
-      "night_alarm_C"
+      "night_alarm_C",
+      "day11_childhoodFlashback",
+      "day13_originExplained"
     ]
   );
 
-  // 核對第 3～7 天企劃原文引文與選項
+  // 核對第 3～14 天企劃原文引文與選項
   assert.equal(compiled.eventsByDay.get(3)?.[0].scenes[0].lines[0].text, "你走了以後，還會回來嗎？");
   assert.equal(compiled.eventsByDay.get(4)?.[0].scenes[0].lines[0].text, "數字下降，不代表他們真的好起來。");
   assert.equal(compiled.eventsByDay.get(5)?.[0].scenes[0].lines[0].text, "誰准你們翻我的東西？");
   assert.equal(compiled.eventsByDay.get(6)?.[0].scenes[0].lines[0].text, "我會變乖，請不要走");
   assert.equal(compiled.eventsByDay.get(7)?.[0].scenes[0].lines[0].text, "你沒有閱讀權限。");
   assert.deepEqual(compiled.eventsByDay.get(7)?.map(e => e.id), ["day7", "backupE1"]);
+
+  assert.equal(compiled.eventsByDay.get(8)?.[0].scenes[0].lines[0].text, "我不想再把自己交給任何人。");
+  assert.deepEqual(
+    compiled.eventsByDay.get(9)?.find(e => e.id === "day9")?.options.map(o => o.id),
+    ["stayAllDay", "alone", "askNurse"]
+  );
+  assert.equal(compiled.eventsByDay.get(10)?.[0].scenes[0].lines[0].text, "我活著，她卻不在。");
+  assert.equal(compiled.eventsByDay.get(11)?.[0].scenes[0].lines[0].text, "你終於回來了");
+  assert.deepEqual(
+    compiled.eventsByDay.get(11)?.find(e => e.id === "day11")?.options.map(o => o.id),
+    ["settlePatientA", "settlePatientB", "settlePatientC", "tracePower", "touchFlower"]
+  );
+  assert.equal(compiled.eventsByDay.get(12)?.[0].scenes[0].lines[0].text, "我曾經也是病患。痛苦沒有消失，只是被集中起來。");
+  assert.equal(compiled.eventsByDay.get(13)?.[0].scenes[0].lines[0].text, "我等你回來，已經等了很多年。");
+  assert.deepEqual(compiled.eventsByDay.get(13)?.map(e => e.id), ["day13", "backupE3", "makeupCoreDay13"]);
+  assert.deepEqual(
+    compiled.eventsByDay.get(14)?.find(e => e.id === "day14")?.options.map(o => o.id),
+    ["makeupK1", "makeupK2", "makeupK3", "prepareIsolation", "bookBackup"]
+  );
+
+  // 驗證第 11 天童年閃回與第 13 天身世資訊僅由 outcomes 解析單一段落，不重複播放
+  const day11Touch = resolveV2TransitionPresentation(compiled, {
+    revision: 11,
+    commandId: "c11",
+    day: 11,
+    command: { type: "midEvent", id: "day11", choice: "touchFlower" },
+    outcomeEventIds: ["day11_childhoodFlashback"]
+  });
+  assert.deepEqual(
+    day11Touch.beats.map(beat => ({ kind: beat.kind, sourceId: beat.sourceId, scenes: beat.scenes.map(s => s.id) })),
+    [{ kind: "outcome", sourceId: "day11_childhoodFlashback", scenes: ["day11ChildhoodFlashbackScene"] }]
+  );
+
+  const day13Explain = resolveV2TransitionPresentation(compiled, {
+    revision: 13,
+    commandId: "c13",
+    day: 13,
+    command: { type: "midEvent", id: "day13", choice: "askExplanation" },
+    outcomeEventIds: ["day13_originExplained"]
+  });
+  assert.deepEqual(
+    day13Explain.beats.map(beat => ({ kind: beat.kind, sourceId: beat.sourceId, scenes: beat.scenes.map(s => s.id) })),
+    [{ kind: "outcome", sourceId: "day13_originExplained", scenes: ["day13OriginExplainedScene"] }]
+  );
 });
