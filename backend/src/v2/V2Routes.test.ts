@@ -895,3 +895,424 @@ test("V2 API 正式累積劇情 v2-story.json：序章至第 7 天主分支、�
     });
   }
 });
+
+test("V2 API 正式累積劇情 v2-story.json：第 8～14 天核心取得、信任不足、證據、L、地下室限制與危機準備", async () => {
+  const story = loadV2Story(fileURLToPath(new URL("../../stories/v2-story.json", import.meta.url)));
+  const storyEvents = (player: Player) => player.view.story!.events as Array<{ id: string; options: { id: string }[] }>;
+  const spendRemainingAp = async (player: Player, patientId: "A" | "B" | "C" = "A") => {
+    while (player.view.state.ap > 0) {
+      await player.command({ type: "action", id: "coPlan", patientId });
+    }
+  };
+
+  // 路線 1：第 8～10 天取得核心 K1–K3 -> 第 11 天追查電源 E3 -> 第 12 天公開作證 L -> 第 13 天備份 E4 -> 第 14 天隔離設備與預約外援
+  await withApi({ ...acceptance, story }, async api => {
+    const player = new Player(api, (await api.create()).body);
+    await player.command({ type: "earlyEvent", id: "prologue", choice: "keepTape" }); // E1=true
+    await player.command({ type: "earlyEvent", id: "day1", choice: "acceptRules" });
+    for (let i = 0; i < 3; i++) await player.command({ type: "action", id: "listenMemory", patientId: "A" });
+    for (let i = 0; i < 2; i++) await player.command({ type: "action", id: "listenMemory", patientId: "C" });
+    await player.command({ type: "advanceDay" }); // Day 2: A.T=46, B.T=27, C.T=29
+
+    await player.command({ type: "earlyEvent", id: "day2", choice: "coPlan" });
+    for (let i = 0; i < 2; i++) await player.command({ type: "action", id: "listenMemory", patientId: "B" });
+    for (let i = 0; i < 2; i++) await player.command({ type: "action", id: "listenMemory", patientId: "C" });
+    await player.command({ type: "advanceDay" }); // Day 3: A.T=53, B.T=51, C.T=53
+
+    await player.command({ type: "earlyEvent", id: "day3", choice: "promise" });
+    await player.command({ type: "action", id: "coPlan", patientId: "A" });
+    await player.command({ type: "action", id: "coPlan", patientId: "C" });
+    await spendRemainingAp(player, "A");
+    await player.command({ type: "advanceDay" }); // Day 4
+
+    await player.command({ type: "earlyEvent", id: "day4", choice: "negotiateRecords" });
+    await player.command({ type: "action", id: "coPlan", patientId: "B" });
+    await player.command({ type: "action", id: "coPlan", patientId: "A" });
+    await spendRemainingAp(player, "C");
+    await player.command({ type: "advanceDay" }); // Day 5
+
+    await player.command({ type: "earlyEvent", id: "day5", choice: "askPhoto" });
+    assert.equal(player.view.state.earlyEvents.sisterDisclosed, true);
+    await player.command({ type: "action", id: "coPlan", patientId: "A" });
+    await player.command({ type: "action", id: "coPlan", patientId: "B" });
+    await spendRemainingAp(player, "C");
+    await player.command({ type: "advanceDay" }); // Day 6
+
+    await player.command({ type: "earlyEvent", id: "day6", choice: "practice" });
+    assert.equal(player.view.state.earlyEvents.practicedIndependence, true);
+    await player.command({ type: "action", id: "coPlan", patientId: "A" });
+    await spendRemainingAp(player, "C");
+    await player.command({ type: "advanceDay" }); // Day 7
+
+    await player.command({ type: "earlyEvent", id: "day7", choice: "noteCode" }); // E2=true, W=1
+    await player.command({ type: "action", id: "coPlan", patientId: "B" });
+    await player.command({ type: "action", id: "coPlan", patientId: "C" });
+    await spendRemainingAp(player, "A");
+    await player.command({ type: "advanceDay" }); // Day 8
+
+    // Day 8: K1 自主公開
+    assert.equal(player.view.state.day, 8);
+    assert.deepEqual(storyEvents(player).map(e => e.id), ["day8"]);
+    assert.deepEqual(
+      storyEvents(player)[0].options.map(o => o.id),
+      ["chooseDisclosure", "keepSecret", "forget"]
+    );
+    await player.command({ type: "midEvent", id: "day8", choice: "chooseDisclosure" });
+    assert.equal(player.view.state.cores.K1, true);
+    assert.deepEqual(player.view.story!.presentation.beats[0].scenes.map((s: { id: string }) => s.id), ["day8AfterChooseDisclosure"]);
+    assert.deepEqual(storyEvents(player), []);
+    await player.command({ type: "action", id: "coPlan", patientId: "B" });
+    await player.command({ type: "action", id: "coPlan", patientId: "C" });
+    await spendRemainingAp(player, "A");
+    await player.command({ type: "advanceDay" }); // Day 9
+
+    // Day 9: 獨處任務取得 K2
+    assert.equal(player.view.state.day, 9);
+    assert.deepEqual(storyEvents(player).map(e => e.id), ["day9"]);
+    await player.command({ type: "midEvent", id: "day9", choice: "alone" });
+    assert.equal(player.view.state.cores.K2, true);
+    assert.deepEqual(player.view.story!.presentation.beats[0].scenes.map((s: { id: string }) => s.id), ["day9AfterAlone"]);
+    assert.deepEqual(storyEvents(player), []);
+    await player.command({ type: "action", id: "coPlan", patientId: "A" });
+    await player.command({ type: "action", id: "coPlan", patientId: "C" });
+    await spendRemainingAp(player, "B");
+    await player.command({ type: "advanceDay" }); // Day 10
+
+    // Day 10: 聆聽並寫道別信取得 K3
+    assert.equal(player.view.state.day, 10);
+    assert.deepEqual(storyEvents(player).map(e => e.id), ["day10"]);
+    await player.command({ type: "midEvent", id: "day10", choice: "writeLetter" });
+    assert.equal(player.view.state.cores.K3, true);
+    assert.deepEqual(player.view.story!.presentation.beats[0].scenes.map((s: { id: string }) => s.id), ["day10AfterWriteLetter"]);
+    assert.deepEqual(storyEvents(player), []);
+    await player.command({ type: "action", id: "coPlan", patientId: "A" });
+    await player.command({ type: "action", id: "coPlan", patientId: "B" });
+    await spendRemainingAp(player, "C");
+    await player.command({ type: "advanceDay" }); // Day 11
+
+    // Day 11: 追查電源取得 E3 設備圖
+    assert.equal(player.view.state.day, 11);
+    assert.deepEqual(storyEvents(player).map(e => e.id), ["day11"]);
+    assert.deepEqual(
+      storyEvents(player)[0].options.map(o => o.id),
+      ["settlePatientA", "settlePatientB", "settlePatientC", "tracePower", "touchFlower"]
+    );
+    await player.command({ type: "midEvent", id: "day11", choice: "tracePower" });
+    assert.equal(player.view.state.evidence.E3, true);
+    assert.deepEqual(player.view.story!.presentation.beats[0].scenes.map((s: { id: string }) => s.id), ["day11AfterTracePower"]);
+    await player.command({ type: "action", id: "coPlan", patientId: "A" });
+    await player.command({ type: "action", id: "coPlan", patientId: "B" });
+    await spendRemainingAp(player, "C");
+    await player.command({ type: "advanceDay" }); // Day 12
+
+    // Day 12: 要求公開作證取得 L（0 AP）
+    assert.equal(player.view.state.day, 12);
+    assert.deepEqual(storyEvents(player).map(e => e.id), ["day12"]);
+    await player.command({ type: "midEvent", id: "day12", choice: "askTestimony" });
+    assert.equal(player.view.state.midEvents.nurseAssistance, true);
+    assert.equal(player.view.state.ap, 5);
+    assert.deepEqual(player.view.story!.presentation.beats[0].scenes.map((s: { id: string }) => s.id), ["day12AfterAskTestimony"]);
+    await player.command({ type: "action", id: "coPlan", patientId: "B" });
+    await player.command({ type: "action", id: "coPlan", patientId: "C" });
+    await spendRemainingAp(player, "A");
+    await player.command({ type: "advanceDay" }); // Day 13
+
+    // Day 13: W<3 且已有 E3，僅露出 day13（不含 backupE3），備份母株紀錄取得 E4
+    assert.equal(player.view.state.day, 13);
+    assert.deepEqual(storyEvents(player).map(e => e.id), ["day13"]);
+    await player.command({ type: "midEvent", id: "day13", choice: "backupE4" });
+    assert.equal(player.view.state.evidence.E4, true);
+    assert.equal(player.view.state.W, 2);
+    assert.deepEqual(player.view.story!.presentation.beats[0].scenes.map((s: { id: string }) => s.id), ["day13AfterBackupE4"]);
+    await player.command({ type: "action", id: "coPlan", patientId: "B" });
+    await player.command({ type: "action", id: "coPlan", patientId: "C" });
+    await spendRemainingAp(player, "A");
+    await player.command({ type: "advanceDay" }); // Day 14
+
+    // Day 14: 已有 K1–K3、E1–E4 + L，露出準備隔離設備與預約外援；驗證冪等重送與演出歷史不重複
+    assert.equal(player.view.state.day, 14);
+    assert.deepEqual(storyEvents(player).map(e => e.id), ["day14"]);
+    assert.deepEqual(
+      storyEvents(player)[0].options.map(o => o.id),
+      ["prepareIsolation", "bookBackup"]
+    );
+    await player.command({ type: "midEvent", id: "prepareIsolation" });
+    assert.equal(player.view.state.midEvents.isolationReady, true);
+    assert.deepEqual(player.view.story!.presentation.beats[0].scenes.map((s: { id: string }) => s.id), ["day14AfterPrepareIsolation"]);
+
+    const cmdIdBefore = `cmd-${(player as unknown as { count: number }).count + 1}`;
+    const revBefore = player.view.revision;
+    await player.command({ type: "midEvent", id: "bookBackup" });
+    assert.equal(player.view.state.midEvents.externalBackupBooked, true);
+    assert.deepEqual(player.view.story!.presentation.beats[0].scenes.map((s: { id: string }) => s.id), ["day14AfterBookBackup"]);
+    assert.deepEqual(player.view.story!.events, []);
+
+    const replay = await api.send(player.view.id, {
+      revision: revBefore, commandId: cmdIdBefore, command: { type: "midEvent", id: "bookBackup" }
+    });
+    assert.equal(replay.body.replayed, true);
+    assert.deepEqual(replay.body.story, player.view.story);
+    assert.deepEqual((await api.get(player.view.id)).body.story, player.view.story);
+    const allBeatIds = player.view.story!.presentations.map((p: { id: string }) => p.id);
+    assert.equal(new Set(allBeatIds).size, allBeatIds.length);
+
+    await spendRemainingAp(player, "A");
+    await player.command({ type: "advanceDay" }); // Day 15
+    assert.equal(player.view.state.day, 15);
+    assert.equal(player.view.state.midEvents.isolationReady, true);
+    assert.equal(player.view.state.midEvents.externalBackupBooked, true);
+  });
+
+  // 路線 2：信任不足隱藏核心選項、needsTrustFollowup 封鎖 day10 與第 9/10/14 天補核心、第 11 天童年閃回、第 12 天無證據隱藏作證、第 13 天補 E3 與身世資訊
+  await withApi({ ...acceptance, story }, async api => {
+    const player = new Player(api, (await api.create()).body);
+    await player.command({ type: "earlyEvent", id: "prologue", choice: "photoOnly" });
+    await player.command({ type: "earlyEvent", id: "day1", choice: "acceptRules" });
+    for (let i = 0; i < 5; i++) await player.command({ type: "action", id: "rationalAnalysis", patientId: "A" });
+    await player.command({ type: "advanceDay" }); // Day 2
+
+    await player.command({ type: "earlyEvent", id: "day2", choice: "inspect" });
+    for (let i = 0; i < 4; i++) await player.command({ type: "action", id: "rationalAnalysis", patientId: "A" });
+    await player.command({ type: "advanceDay" }); // Day 3
+
+    await player.command({ type: "earlyEvent", id: "day3", choice: "cutVine" });
+    for (let i = 0; i < 4; i++) await player.command({ type: "action", id: "rationalAnalysis", patientId: "A" });
+    await player.command({ type: "advanceDay" }); // Day 4
+
+    await player.command({ type: "earlyEvent", id: "day4", choice: "negotiateRecords" });
+    for (let i = 0; i < 4; i++) await player.command({ type: "action", id: "rationalAnalysis", patientId: "A" });
+    await player.command({ type: "advanceDay" }); // Day 5
+
+    await player.command({ type: "earlyEvent", id: "day5", choice: "askPhoto" });
+    assert.equal(player.view.state.earlyEvents.needsTrustFollowup, true);
+    for (let i = 0; i < 4; i++) await player.command({ type: "action", id: "rationalAnalysis", patientId: "A" });
+    await player.command({ type: "advanceDay" }); // Day 6
+
+    await player.command({ type: "earlyEvent", id: "day6", choice: "practice" });
+    for (let i = 0; i < 4; i++) await player.command({ type: "action", id: "rationalAnalysis", patientId: "A" });
+    await player.command({ type: "advanceDay" }); // Day 7
+
+    await player.command({ type: "earlyEvent", id: "day7", choice: "returnRecord" });
+    for (let i = 0; i < 2; i++) await player.command({ type: "action", id: "listenMemory", patientId: "A" });
+    for (let i = 0; i < 2; i++) await player.command({ type: "action", id: "rationalAnalysis", patientId: "B" });
+    await player.command({ type: "advanceDay" }); // Day 8: A.T=24 (<50), B.T<50, C.T<50
+
+    // Day 8: A.T < 50 隱藏 chooseDisclosure
+    assert.equal(player.view.state.day, 8);
+    assert.deepEqual(
+      player.view.story!.events[0].options.map((o: { id: string }) => o.id),
+      ["keepSecret", "forget"]
+    );
+    await player.command({ type: "midEvent", id: "day8", choice: "keepSecret" }); // A.T=39 (<50)
+    assert.equal(player.view.state.cores.K1, false);
+    for (let i = 0; i < 2; i++) await player.command({ type: "action", id: "listenMemory", patientId: "C" });
+    for (let i = 0; i < 2; i++) await player.command({ type: "action", id: "rationalAnalysis", patientId: "B" });
+    await player.command({ type: "advanceDay" }); // Day 9: A.T=36, C.T=24
+
+    // Day 9: B.T < 50 選 alone 不得 K2；將 A.T 提升至 >=50 後露出並執行 makeupCoreDay9/makeupK1
+    assert.equal(player.view.state.day, 9);
+    await player.command({ type: "midEvent", id: "day9", choice: "alone" });
+    assert.equal(player.view.state.cores.K2, false);
+    assert.deepEqual(storyEvents(player), []);
+    for (let i = 0; i < 2; i++) await player.command({ type: "action", id: "listenMemory", patientId: "A" });
+    assert.ok(player.view.state.patients.A.T >= 50);
+    assert.deepEqual(storyEvents(player).map(e => e.id), ["makeupCoreDay9"]);
+    assert.deepEqual(storyEvents(player)[0].options.map(o => o.id), ["makeupK1"]);
+    await player.command({ type: "midEvent", id: "makeupCore", core: "K1" });
+    assert.equal(player.view.state.cores.K1, true);
+    assert.deepEqual(player.view.story!.presentation.beats[0].scenes.map((s: { id: string }) => s.id), ["makeupCoreK1After"]);
+    await player.command({ type: "action", id: "listenMemory", patientId: "C" });
+    await player.command({ type: "advanceDay" }); // Day 10: C.T=36
+
+    // Day 10: needsTrustFollowup 封鎖 day10；C.T>=50 後露出 makeupCoreDay10（僅 makeupK3），不在此日補做留給第 14 天
+    assert.equal(player.view.state.day, 10);
+    assert.deepEqual(storyEvents(player), []);
+    for (let i = 0; i < 2; i++) await player.command({ type: "action", id: "listenMemory", patientId: "C" });
+    assert.ok(player.view.state.patients.C.T >= 50);
+    assert.deepEqual(storyEvents(player).map(e => e.id), ["makeupCoreDay10"]);
+    assert.deepEqual(storyEvents(player)[0].options.map(o => o.id), ["makeupK3"]);
+    for (let i = 0; i < 3; i++) await player.command({ type: "action", id: "listenMemory", patientId: "B" });
+    await player.command({ type: "advanceDay" }); // Day 11: B.T=45
+
+    // Day 11: touchFlower 僅由 outcomes.day11_childhoodFlashback 播出單一段落（不重複播放），M+10
+    assert.equal(player.view.state.day, 11);
+    const mBeforeTouch = player.view.state.M;
+    await player.command({ type: "midEvent", id: "day11", choice: "touchFlower" });
+    assert.equal(player.view.state.midEvents.childhoodFlashback, true);
+    assert.equal(player.view.state.M, mBeforeTouch + 10);
+    assert.deepEqual(player.view.story!.presentation.outcomeEventIds, ["day11_childhoodFlashback"]);
+    assert.deepEqual(
+      player.view.story!.presentation.beats.map((b: { kind: string; sourceId: string; scenes: { id: string }[] }) => ({
+        kind: b.kind, sourceId: b.sourceId, scenes: b.scenes.map(s => s.id)
+      })),
+      [{ kind: "outcome", sourceId: "day11_childhoodFlashback", scenes: ["day11ChildhoodFlashbackScene"] }]
+    );
+    await player.command({ type: "action", id: "listenMemory", patientId: "B" });
+    for (let i = 0; i < 3; i++) await player.command({ type: "action", id: "gentleCompanion", patientId: "B" });
+    await player.command({ type: "advanceDay" }); // Day 12: B.T>=50, C.T>=50
+
+    // Day 12: 無 E1/E2 隱藏 askTestimony，保證匿名取得鑰匙
+    assert.equal(player.view.state.day, 12);
+    assert.deepEqual(
+      storyEvents(player)[0].options.map(o => o.id),
+      ["guaranteeAnonymity", "deferToDirector"]
+    );
+    await player.command({ type: "midEvent", id: "day12", choice: "guaranteeAnonymity" });
+    assert.equal(player.view.state.midEvents.basementKey, true);
+    await player.command({ type: "action", id: "coPlan", patientId: "B" });
+    await spendRemainingAp(player, "C");
+    await player.command({ type: "advanceDay" }); // Day 13
+
+    // Day 13: 補查 E3 + askExplanation 僅由 outcomes.day13_originExplained 播出單一段落
+    assert.equal(player.view.state.day, 13);
+    assert.deepEqual(
+      storyEvents(player).map(e => e.id).filter(id => id === "day13" || id === "backupE3"),
+      ["day13", "backupE3"]
+    );
+    await player.command({ type: "midEvent", id: "backupE3", choice: "backup" });
+    assert.equal(player.view.state.evidence.E3, true);
+    assert.deepEqual(player.view.story!.presentation.beats[0].scenes.map((s: { id: string }) => s.id), ["day13AfterBackupE3"]);
+    await player.command({ type: "midEvent", id: "day13", choice: "askExplanation" });
+    assert.equal(player.view.state.midEvents.originExplained, true);
+    assert.deepEqual(player.view.story!.presentation.outcomeEventIds, ["day13_originExplained"]);
+    assert.deepEqual(
+      player.view.story!.presentation.beats.map((b: { kind: string; sourceId: string; scenes: { id: string }[] }) => ({
+        kind: b.kind, sourceId: b.sourceId, scenes: b.scenes.map(s => s.id)
+      })),
+      [{ kind: "outcome", sourceId: "day13_originExplained", scenes: ["day13OriginExplainedScene"] }]
+    );
+    await player.command({ type: "action", id: "coPlan", patientId: "B" });
+    await spendRemainingAp(player, "C");
+    await player.command({ type: "advanceDay" }); // Day 14
+
+    // Day 14: 補做 K2、K3 與準備隔離設備（缺 E1/E2/L 隱藏 bookBackup）
+    assert.equal(player.view.state.day, 14);
+    assert.deepEqual(storyEvents(player).map(e => e.id), ["day14"]);
+    assert.deepEqual(
+      storyEvents(player)[0].options.map(o => o.id),
+      ["makeupK2", "makeupK3", "prepareIsolation"]
+    );
+    await player.command({ type: "midEvent", id: "makeupCore", core: "K2" });
+    await player.command({ type: "midEvent", id: "makeupCore", core: "K3" });
+    await player.command({ type: "midEvent", id: "prepareIsolation" });
+    assert.equal(player.view.state.cores.K2, true);
+    assert.equal(player.view.state.cores.K3, true);
+    assert.equal(player.view.state.midEvents.isolationReady, true);
+  });
+
+  // 路線 3：地下室限制（3a: W>=3 無鑰匙封鎖；3b: W>=3 持鑰匙進入與 cutRoots 封鎖 E3 補查；3c: day9/stayAllDay 3 AP、day11/settlePatient、deferToDirector 降 W 後 backupE4 再觸發 recheck 封鎖 E3）
+  const prepareDaysTo = async (
+    player: Player,
+    targetDay: number,
+    onDay: Record<number, () => Promise<void>>
+  ) => {
+    while (player.view.state.day < targetDay) {
+      await onDay[player.view.state.day]?.();
+      await spendRemainingAp(player, "A");
+      await player.command({ type: "advanceDay" });
+    }
+  };
+
+  // 3a: W=3 且無鑰匙時，第 13 天不露出 day13 與 backupE3
+  await withApi({ ...acceptance, story, forcedPruningViolation: () => true }, async api => {
+    const player = new Player(api, (await api.create()).body);
+    await prepareDaysTo(player, 13, {
+      1: async () => {
+        await player.command({ type: "earlyEvent", id: "prologue", choice: "keepTape" });
+        await player.command({ type: "earlyEvent", id: "day1", choice: "askWestWing" }); // W=1
+      },
+      4: async () => {
+        await player.command({ type: "earlyEvent", id: "day4", choice: "refuseDevice" }); // W=2
+        await player.command({ type: "action", id: "forcedPruning", patientId: "A" }); // W=3
+      },
+      12: async () => {
+        await player.command({ type: "midEvent", id: "day12", choice: "askTestimony" }); // L=true, basementKey=false
+      }
+    });
+    assert.equal(player.view.state.day, 13);
+    assert.equal(player.view.state.W, 3);
+    assert.equal(player.view.state.midEvents.basementKey, false);
+    assert.deepEqual(
+      player.view.story!.events.map((e: { id: string }) => e.id).filter((id: string) => id === "day13" || id === "backupE3"),
+      []
+    );
+  });
+
+  // 3b: W=3 但有鑰匙可進地下室；cutRoots 後依 cutRootsBlocksE3Backup 立即隱藏 backupE3
+  await withApi({ ...acceptance, story, forcedPruningViolation: () => true }, async api => {
+    const player = new Player(api, (await api.create()).body);
+    await prepareDaysTo(player, 13, {
+      1: async () => {
+        await player.command({ type: "earlyEvent", id: "prologue", choice: "photoOnly" });
+        await player.command({ type: "earlyEvent", id: "day1", choice: "askWestWing" }); // W=1
+      },
+      4: async () => {
+        await player.command({ type: "earlyEvent", id: "day4", choice: "refuseDevice" }); // W=2
+        await player.command({ type: "action", id: "forcedPruning", patientId: "A" }); // W=3
+      },
+      12: async () => {
+        await player.command({ type: "midEvent", id: "day12", choice: "guaranteeAnonymity" }); // basementKey=true
+      }
+    });
+    assert.equal(player.view.state.day, 13);
+    assert.equal(player.view.state.W, 3);
+    assert.equal(player.view.state.midEvents.basementKey, true);
+    assert.deepEqual(
+      player.view.story!.events.map((e: { id: string }) => e.id).filter((id: string) => id === "day13" || id === "backupE3"),
+      ["day13", "backupE3"]
+    );
+    const mBefore = player.view.state.M;
+    await player.command({ type: "midEvent", id: "day13", choice: "cutRoots" });
+    assert.equal(player.view.state.M, mBefore - 15);
+    assert.equal(player.view.story!.events.some((e: { id: string }) => e.id === "backupE3"), false);
+  });
+
+  // 3c: stayAllDay 扣 3 AP、settlePatient 指定 B 降 R、deferToDirector 將 W 從 4 降至 2 後於第 13 天先 backupE4 使 W=3 再觸發 recheck 封鎖 backupE3
+  await withApi({ ...acceptance, story, forcedPruningViolation: () => true }, async api => {
+    const player = new Player(api, (await api.create()).body);
+    await prepareDaysTo(player, 12, {
+      1: async () => {
+        await player.command({ type: "earlyEvent", id: "prologue", choice: "photoOnly" });
+        await player.command({ type: "earlyEvent", id: "day1", choice: "askWestWing" }); // W=1
+      },
+      4: async () => {
+        await player.command({ type: "earlyEvent", id: "day4", choice: "refuseDevice" }); // W=2
+        await player.command({ type: "action", id: "forcedPruning", patientId: "A" }); // W=3
+        await player.command({ type: "action", id: "forcedPruning", patientId: "A" }); // W=4
+      },
+      9: async () => {
+        const dBefore = player.view.state.patients.B.D;
+        await player.command({ type: "midEvent", id: "day9", choice: "stayAllDay" });
+        assert.equal(player.view.state.ap, 2); // day9AllDayCost=3
+        assert.equal(player.view.state.patients.B.D, dBefore + 25);
+        assert.deepEqual(player.view.story!.presentation.beats[0].scenes.map((s: { id: string }) => s.id), ["day9AfterStayAllDay"]);
+      },
+      11: async () => {
+        const rBefore = player.view.state.patients.B.R;
+        await player.command({ type: "midEvent", id: "day11", choice: "settlePatient", patientId: "B" });
+        assert.equal(player.view.state.patients.B.R, rBefore - 15);
+        assert.equal(player.view.state.evidence.E3, false);
+        assert.deepEqual(player.view.story!.presentation.beats[0].scenes.map((s: { id: string }) => s.id), ["day11AfterSettlePatientB"]);
+      }
+    });
+
+    assert.equal(player.view.state.day, 12);
+    assert.equal(player.view.state.W, 4);
+    await player.command({ type: "midEvent", id: "day12", choice: "deferToDirector" });
+    assert.equal(player.view.state.W, 2);
+    assert.equal(player.view.state.midEvents.basementKey, false);
+    assert.deepEqual(player.view.story!.presentation.beats[0].scenes.map((s: { id: string }) => s.id), ["day12AfterDeferToDirector"]);
+    await spendRemainingAp(player, "A");
+    await player.command({ type: "advanceDay" }); // Day 13
+
+    assert.equal(player.view.state.day, 13);
+    assert.deepEqual(
+      player.view.story!.events.map((e: { id: string }) => e.id).filter((id: string) => id === "day13" || id === "backupE3"),
+      ["day13", "backupE3"]
+    );
+    await player.command({ type: "midEvent", id: "day13", choice: "backupE4" });
+    assert.equal(player.view.state.W, 3);
+    assert.equal(player.view.state.evidence.E4, true);
+    assert.equal(player.view.story!.events.some((e: { id: string }) => e.id === "backupE3"), false);
+  });
+});
