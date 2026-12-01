@@ -39,19 +39,7 @@ npm run dev --workspace frontend
 - 三位病患的 H/T/R/D
 - 完整狀態 JSON
 
-可送出的操作：
-- 通用行動、免費對話
-- 每日事件（輸入事件 ID 與選項）
-- 換日、夜間結算
-- 危機入場、救援、人格技能、結束救援、母株方案
-- 提交報告
-- 原始 JSON 指令
-
-送出後的成功或失敗會記在畫面下方，失敗時顯示後端的拒絕原因。處理中時所有指令按鈕停用。
-
-事件與選項 ID 可參考 `backend/src/v2/V2PlaythroughRoutes.ts` 的七條驗收路線。例如：
-- 第 1 天：先送 `earlyEvent` `prologue`／`keepTape`，再送 `day1`／`acceptRules`。
-- 第 15 天：依序按「危機入場」、三次「救援」、「結束救援」、「母株方案」。
+在「目前可用指令」選單中選擇一筆，再按「執行可用指令」。項目包含完整合法參數，建立、讀取及送出成功後會跟隨最新狀態更新。第 15 天只會列出目前階段可操作的救援、技能或母株方案。原始 JSON 區塊可用來驗證後端錯誤，送出結果會記在頁面下方。
 
 測試台不是正式畫面，不需要也不應該在正式畫面中重用它的版面。
 
@@ -74,27 +62,19 @@ const unsubscribe = session.subscribe(({ game, busy }) => {
 ### 送出指令
 
 ```js
-try {
-  const game = await session.send({ type: 'action', id: 'coPlan', patientId: 'A' });
-  console.log(game.state.ap, game.state.patients.A);
-} catch (error) {
-  showMessage(describeV2ApiError(error));   // 例如「遊戲規則不允許這個操作。：AP 不足（HTTP 409 command_rejected）」
+const command = session.game?.availableCommands?.find(option =>
+  option.type === 'action' && option.id === 'coPlan' && option.patientId === 'A'
+);
+if (command && !session.busy) {
+  try {
+    await session.send(command);
+  } catch (error) {
+    showMessage(describeV2ApiError(error));
+  }
 }
 ```
 
-常用指令（完整清單見 [V2 HTTP API](V2_HTTP_API.md#指令格式)）：
-
-```js
-session.send({ type: 'earlyEvent', id: 'day2', choice: 'coPlan' });
-session.send({ type: 'freeDialogue', patientId: 'B' });
-session.send({ type: 'advanceDay' });
-session.send({ type: 'beginCrisis' });
-session.send({ type: 'rescue', patientId: 'A', choice: 'wait' });
-session.send({ type: 'personalitySkill', target: 'C' });       // 全體技能不填 target
-session.send({ type: 'finishRescues' });
-session.send({ type: 'resolveMotherPlant', plan: 'shutdown' });
-session.send({ type: 'submitReport' });                        // 之後 game.state.finalReport 為結局與報告
-```
+畫面可依指令類型、ID 和參數對應按鈕、文案或動畫。送出時直接使用清單中的完整物件，無須用 AP、日期、信任或證據重算合法性。缺少某個操作時可隱藏或停用對應按鈕。`availableCommands` 缺省表示後端版本早於此功能；空陣列表示這一版狀態沒有可用操作。
 
 ### React 範例
 
@@ -122,10 +102,13 @@ function useV2Game() {
 function CarePanel() {
   const { game, busy, error, start, send } = useV2Game();
   if (!game) return <button onClick={start}>開始</button>;
+  const care = game.availableCommands?.find(option =>
+    option.type === 'action' && option.id === 'coPlan' && option.patientId === 'A'
+  );
   return (
     <>
       <p>第 {game.state.day} 天，剩餘 AP {game.state.ap}</p>
-      <button disabled={busy} onClick={() => send({ type: 'action', id: 'coPlan', patientId: 'A' })}>和沈霧共同制定療程</button>
+      <button disabled={busy || !care} onClick={() => { if (care) send(care); }}>和沈霧共同制定療程</button>
       {error && <p role="alert">{error}</p>}
     </>
   );
@@ -136,6 +119,7 @@ function CarePanel() {
 
 | 情況 | 行為 |
 | --- | --- |
+| 可用指令 | 成功回應與重新讀取會一起更新清單、狀態及 revision，過期版本刷新後應改用新清單 |
 | revision | 每次送出自動帶上最新 `revision`，成功後以回應覆蓋本地狀態 |
 | 指令 ID | 每個操作自動產生新的 ID |
 | 網路中斷、逾時（預設 8 秒）、代理 502／504 | 以**同一個**指令 ID 與 revision 最多重試 2 次。前一次若已成功，後端回傳 `replayed: true`，不會重複扣 AP 或計分 |
@@ -161,6 +145,8 @@ function CarePanel() {
 - 存檔：遊戲只在後端記憶體，重啟即消失。
 
 ## 測試
+
+後端 HTTP 驗收逐步確認七條候選路線的下一步確實出現在當前清單，並驗證清單讀取不改變進度。
 
 ```powershell
 npm test --workspace frontend        # client 與開發測試台

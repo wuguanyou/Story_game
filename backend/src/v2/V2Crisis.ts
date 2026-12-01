@@ -9,7 +9,7 @@ interface RescueOption {
   readonly core?: V2CoreId;
 }
 
-const rescueOptions = {
+export const V2_RESCUE_OPTIONS = {
   A: {
     openWithConsent: { core: "K1", delta: { R: -30, T: 8 } },
     forceOpen: { delta: { R: -20, T: -15 } },
@@ -28,7 +28,7 @@ const rescueOptions = {
 } as const satisfies Record<PatientId, Record<string, RescueOption>>;
 
 export type V2RescueRequest = {
-  [Id in PatientId]: { readonly patientId: Id; readonly choice: keyof typeof rescueOptions[Id] };
+  [Id in PatientId]: { readonly patientId: Id; readonly choice: keyof typeof V2_RESCUE_OPTIONS[Id] };
 }[PatientId];
 
 export type V2MotherPlantPlan = "support" | "shutdown" | "vessel" | "evacuate";
@@ -125,7 +125,7 @@ export function allV2RescuesComplete(crisis: V2CrisisProgress): boolean {
 
 export type V2ResolvedCrisis = V2CrisisProgress & Required<Pick<V2CrisisProgress, "motherPlan" | "outcome">>;
 
-const motherPlans: readonly V2MotherPlantPlan[] = ["support", "shutdown", "vessel", "evacuate"];
+export const V2_MOTHER_PLANS: readonly V2MotherPlantPlan[] = ["support", "shutdown", "vessel", "evacuate"];
 
 /**
  * 集中驗證第 15 天危機已完整結算：完成旗標、階段、三人救援、母株方案、結算結果與路線旗標必須一致。
@@ -137,7 +137,7 @@ export function requireV2CrisisResolved(state: V2GameState): V2ResolvedCrisis {
     throw new Error("第 15 天危機尚未完成，須在危機完成後才能繼續");
   }
   const { motherPlan, outcome, routes, rescues } = crisis;
-  if (!motherPlan || !motherPlans.includes(motherPlan) || !outcome || !allV2RescuesComplete(crisis)) {
+  if (!motherPlan || !V2_MOTHER_PLANS.includes(motherPlan) || !outcome || !allV2RescuesComplete(crisis)) {
     throw new Error("危機紀錄不完整：缺少三人救援、母株方案或結算結果");
   }
   const sameKeys = (record: unknown) => record !== null && typeof record === "object"
@@ -146,7 +146,7 @@ export function requireV2CrisisResolved(state: V2GameState): V2ResolvedCrisis {
     throw new Error("危機結算快照或永久傷害紀錄的欄位不完整");
   }
   for (const id of patients) {
-    const options: Readonly<Record<string, RescueOption>> = rescueOptions[id];
+    const options: Readonly<Record<string, RescueOption>> = V2_RESCUE_OPTIONS[id];
     const choice = rescues[id];
     if (typeof choice !== "string" || !Object.hasOwn(options, choice)) throw new Error(`危機救援紀錄無效：${id}`);
     const R = outcome.R[id];
@@ -168,8 +168,8 @@ export function requireV2CrisisResolved(state: V2GameState): V2ResolvedCrisis {
 export function rescueV2Patient(state: V2GameState, request: V2RescueRequest): V2GameState {
   const crisis = requireStage(state, "rescue");
   const { patientId, choice } = request;
-  if (!Object.hasOwn(rescueOptions, patientId)) throw new Error("須指定有效救援病患");
-  const options: Readonly<Record<string, RescueOption>> = rescueOptions[patientId];
+  if (!Object.hasOwn(V2_RESCUE_OPTIONS, patientId)) throw new Error("須指定有效救援病患");
+  const options: Readonly<Record<string, RescueOption>> = V2_RESCUE_OPTIONS[patientId];
   if (!Object.hasOwn(options, choice)) throw new Error("此病患沒有該救援選項");
   if (Object.hasOwn(crisis.rescues, patientId)) throw new Error("此病患已救援");
   const { delta, core } = options[choice];

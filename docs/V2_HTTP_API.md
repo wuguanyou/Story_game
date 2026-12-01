@@ -37,13 +37,27 @@ npm run dev
   "revision": 3,
   "profile": "acceptance",
   "careMode": "direct",
-  "state": { "day": 1, "ap": 2, "patients": { "A": { "H": 26, "T": 34, "R": 13, "D": 0 } } }
+  "state": { "day": 1, "ap": 2, "patients": { "A": { "H": 26, "T": 34, "R": 13, "D": 0 } } },
+  "availableCommands": [
+    { "type": "action", "id": "coPlan", "patientId": "A" },
+    { "type": "earlyEvent", "id": "day1", "choice": "acceptRules" }
+  ]
 }
 ```
 
 - `state` 是完整的 V2 遊戲狀態（日期、AP、病患數值、M、W、證據、核心、各期事件選擇、危機進度、人格、最終報告等），但**不含**候選設定與指令紀錄。
 - `careMode` 為 `direct` 或 `nurseProxy`。容器路線第 16 天起為 `nurseProxy`，表示病房照護由葉眠代理，前端可據此調整演出。
 - 重送已成功的指令時另有 `"replayed": true`；報告提交後重送提交指令時另有 `"changed": false`。
+
+### 可用指令
+
+`availableCommands` 是同一回應中 `revision` 對應的可用指令。上方 JSON 只節錄兩個項目。每個項目都可直接放入 POST 本文的 `command`，含具體選項、病患、技能目標或母株方案。單體技能有 `target`，全體技能省略該欄。清單順序不屬於契約。
+
+- 建局、讀取、成功送出及冪等重送均回傳當下清單。畫面應一起替換狀態、revision 與指令清單。
+- 伺服器使用與 POST 相同的遊戲驗證。預覽結果不會寫回遊戲、人格或指令紀錄，也不會推進 revision。
+- 未到日期、已完成、缺少 AP／信任／證據、未解鎖或尚缺伺服器判定的指令不會列出。清單只含指令參數，不附未來事件、拒絕原因、預測結果或結局名稱。既有 `state` 欄位與語意維持相容。
+- 若本局要求用完第 21 天 AP 才能提交報告，AP 尚未歸零時，夜間結算也不可用。若本局設定略過第 21 天夜間結算，則不提供該指令。
+- 報告提交後清單為 `[]`，重送已提交報告的相容行為仍有效。伺服器於送出時再次驗證，先前讀到的選項可能因其他分頁操作而過期。
 
 ### 指令格式
 

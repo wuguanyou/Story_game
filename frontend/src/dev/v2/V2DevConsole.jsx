@@ -5,37 +5,12 @@ import { createV2Session, describeV2ApiError } from '../../api/v2GameApi.js';
 
 const PATIENTS = ['A', 'B', 'C'];
 const PATIENT_NAMES = { A: '沈霧', B: '夏藤', C: '赤野' };
-const ACTIONS = [
-  'rationalAnalysis', 'gentleCompanion', 'forcedPruning', 'coPlan', 'listenMemory',
-  'professionalTreatment', 'overpromise', 'transferTherapy', 'independentPractice',
-];
-const EVENT_TYPES = ['earlyEvent', 'midEvent', 'postCrisisEvent', 'finalDayAction'];
-// 後端事件 ID 的輸入提示（見 backend/src/v2 的事件定義），實際可用與否由後端判斷。
-const EVENT_IDS = [
-  'prologue', 'day1', 'day2', 'day3', 'day4', 'day5', 'day6', 'day7', 'backupE1',
-  'day8', 'day9', 'day10', 'day11', 'day12', 'day13', 'backupE3', 'makeupCore', 'prepareIsolation', 'bookBackup',
-  'day16', 'day17', 'day18', 'day19', 'day20', 'makeupL', 'organizeEvidence', 'farewell',
-];
-const PLANS = ['support', 'shutdown', 'vessel', 'evacuate'];
-const FLOW = [
-  ['advanceDay', '換日'], ['settleNight', '夜間結算'], ['beginCrisis', '危機入場'],
-  ['finishRescues', '結束救援'], ['submitReport', '提交報告'],
-];
-
-function compact(command) {
-  return Object.fromEntries(Object.entries(command).filter(([, value]) => value !== '' && value !== undefined));
-}
-
 export default function V2DevConsole({ session: injected }) {
   const session = useMemo(() => injected ?? createV2Session(), [injected]);
   const [snapshot, setSnapshot] = useState({ game: session.game, busy: session.busy });
   const [log, setLog] = useState([]);
   const [loadId, setLoadId] = useState('');
-  const [action, setAction] = useState({ id: 'coPlan', patientId: 'A' });
-  const [event, setEvent] = useState({ type: 'earlyEvent', id: 'day1', choice: '', patientId: '', core: '' });
-  const [rescue, setRescue] = useState({ patientId: 'A', choice: '' });
-  const [skillTarget, setSkillTarget] = useState('');
-  const [plan, setPlan] = useState('shutdown');
+  const [selectedCommand, setSelectedCommand] = useState('');
   const [raw, setRaw] = useState('{ "type": "freeDialogue", "patientId": "A" }');
 
   useEffect(() => session.subscribe(setSnapshot), [session]);
@@ -43,6 +18,8 @@ export default function V2DevConsole({ session: injected }) {
   const { game, busy } = snapshot;
   const state = game?.state;
   const disabled = busy || !game;
+  const commands = game?.availableCommands ?? [];
+  const selected = commands.find(command => JSON.stringify(command) === selectedCommand) ?? commands[0];
 
   const nextLogId = useRef(0);
   function addLog(ok, label, text) {
@@ -118,57 +95,20 @@ export default function V2DevConsole({ session: injected }) {
         </section>
       )}
 
-      <section aria-label="通用行動">
-        <h2>通用行動與免費對話</h2>
-        <select aria-label="行動" value={action.id} onChange={e => setAction({ ...action, id: e.target.value })}>
-          {ACTIONS.map(id => <option key={id}>{id}</option>)}
-        </select>
-        <select aria-label="行動病患" value={action.patientId} onChange={e => setAction({ ...action, patientId: e.target.value })}>
-          {PATIENTS.map(id => <option key={id}>{id}</option>)}
-        </select>
-        <button type="button" disabled={disabled} onClick={() => send({ type: 'action', ...action })}>執行行動</button>
-        <button type="button" disabled={disabled} onClick={() => send({ type: 'freeDialogue', patientId: action.patientId })}>免費對話</button>
-      </section>
-
-      <section aria-label="事件">
-        <h2>每日事件</h2>
-        <select aria-label="事件類型" value={event.type} onChange={e => setEvent({ ...event, type: e.target.value })}>
-          {EVENT_TYPES.map(type => <option key={type}>{type}</option>)}
-        </select>
-        <input aria-label="事件 ID" list="v2dev-event-ids" value={event.id} onChange={e => setEvent({ ...event, id: e.target.value })} />
-        <datalist id="v2dev-event-ids">{EVENT_IDS.map(id => <option key={id} value={id} />)}</datalist>
-        <input aria-label="選項" placeholder="choice" value={event.choice} onChange={e => setEvent({ ...event, choice: e.target.value })} />
-        <select aria-label="事件病患" value={event.patientId} onChange={e => setEvent({ ...event, patientId: e.target.value })}>
-          <option value="">（無）</option>
-          {PATIENTS.map(id => <option key={id}>{id}</option>)}
-        </select>
-        <input aria-label="核心" placeholder="core（補做用）" value={event.core} onChange={e => setEvent({ ...event, core: e.target.value })} />
-        <button type="button" disabled={disabled} onClick={() => send(compact(event))}>送出事件</button>
-      </section>
-
-      <section aria-label="流程">
-        <h2>流程</h2>
-        {FLOW.map(([type, label]) => (
-          <button key={type} type="button" disabled={disabled} onClick={() => send({ type })}>{label}</button>
-        ))}
-      </section>
-
-      <section aria-label="滿月危機">
-        <h2>滿月危機</h2>
-        <select aria-label="救援病患" value={rescue.patientId} onChange={e => setRescue({ ...rescue, patientId: e.target.value })}>
-          {PATIENTS.map(id => <option key={id}>{id}</option>)}
-        </select>
-        <input aria-label="救援選項" placeholder="choice" value={rescue.choice} onChange={e => setRescue({ ...rescue, choice: e.target.value })} />
-        <button type="button" disabled={disabled} onClick={() => send({ type: 'rescue', ...rescue })}>救援</button>
-        <select aria-label="技能目標" value={skillTarget} onChange={e => setSkillTarget(e.target.value)}>
-          <option value="">全體／不指定</option>
-          {PATIENTS.map(id => <option key={id}>{id}</option>)}
-        </select>
-        <button type="button" disabled={disabled} onClick={() => send(compact({ type: 'personalitySkill', target: skillTarget }))}>人格技能</button>
-        <select aria-label="母株方案" value={plan} onChange={e => setPlan(e.target.value)}>
-          {PLANS.map(id => <option key={id}>{id}</option>)}
-        </select>
-        <button type="button" disabled={disabled} onClick={() => send({ type: 'resolveMotherPlant', plan })}>母株方案</button>
+      <section aria-label="目前可用指令">
+        <h2>目前可用指令</h2>
+        {selected ? (
+          <select aria-label="可用指令" disabled={busy} value={JSON.stringify(selected)}
+            onChange={event => setSelectedCommand(event.target.value)}>
+            {commands.map(command => {
+              const key = JSON.stringify(command);
+              return <option key={key} value={key}>{Object.values(command).join(' / ')}</option>;
+            })}
+          </select>
+        ) : (
+          <p>{!game ? '請先建立或讀取遊戲。' : game.availableCommands ? '目前沒有可用指令。' : '後端未提供可用指令清單。'}</p>
+        )}
+        <button type="button" disabled={disabled || !selected} onClick={() => send(selected)}>執行可用指令</button>
       </section>
 
       <section aria-label="原始指令">

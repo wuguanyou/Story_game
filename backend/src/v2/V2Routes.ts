@@ -4,12 +4,15 @@
 import { randomUUID } from "node:crypto";
 import { Router, type Request, type Response } from "express";
 import type { PatientId } from "../game/GameState.js";
+import { v2CommandCandidates } from "./V2AvailableCommands.js";
 import { getV2CareMode } from "./V2Care.js";
 import { applyV2Command, createV2Game, type V2Candidates, type V2Command } from "./V2Game.js";
 import type { V2GameState } from "./V2GameState.js";
 import type { V2PersonalityChoice } from "./V2Personality.js";
 
 const PATIENTS: readonly string[] = ["A", "B", "C"];
+// Outside the public ID grammar, so it can never match a committed HTTP command.
+const PREVIEW_COMMAND_ID = "~availability";
 const COMMAND_ID = /^[A-Za-z0-9._:-]{1,128}$/;
 const TOKEN = /^[A-Za-z0-9]{1,40}$/;
 
@@ -37,6 +40,7 @@ export type V2ClientCommand = { readonly type: string } & Partial<Record<Field, 
 const scoredTypes = new Set(["action", "earlyEvent", "midEvent", "postCrisisEvent", "finalDayAction", "freeDialogue"]);
 const careTypes = new Set(["action", "postCrisisEvent", "finalDayAction", "freeDialogue"]);
 
+/** Rule callbacks must be pure: the router also calls them during read-only command previews. */
 export interface V2RouteOptions {
   /** 伺服器選用的候選設定檔名稱，僅供顯示與除錯。 */
   readonly profile: string;
@@ -119,7 +123,21 @@ export function v2GameRoutes(options?: V2RouteOptions): Router {
 
   function view(id: string, record: GameRecord, extra: Record<string, unknown> = {}) {
     const { candidates: _candidates, commandIds: _commandIds, ...state } = record.state;
-    return { id, revision: record.revision, profile: options!.profile, careMode: getV2CareMode(record.state), state, ...extra };
+    const availableCommands = record.state.finalReport ? [] : v2CommandCandidates(record.state).filter(command => {
+      const parsed = parseCommand(command);
+      if (!parsed) return false;
+      try {
+        // The transition returns a new state. Discard it and keep the stored session untouched.
+        applyV2Command(record.state, toV2Command(record.state, parsed, PREVIEW_COMMAND_ID, options!));
+        return true;
+      } catch {
+        return false;
+      }
+    });
+    return {
+      id, revision: record.revision, profile: options!.profile,
+      careMode: getV2CareMode(record.state), state, availableCommands, ...extra
+    };
   }
 
   router.use((_req, res, next) => {

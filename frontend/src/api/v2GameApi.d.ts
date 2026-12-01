@@ -10,6 +10,8 @@ export interface V2GameView {
   revision: number;
   profile: string;
   careMode: "direct" | "nurseProxy";
+  /** Commands for this revision. Absent only on servers predating command discovery. */
+  availableCommands?: readonly V2ClientCommand[];
   /** 重送已成功的指令時為 true */
   replayed?: boolean;
   /** 報告提交後重送提交指令時為 false */
