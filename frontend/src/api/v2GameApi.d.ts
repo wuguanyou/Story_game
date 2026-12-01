@@ -52,22 +52,79 @@ export interface V2StoryAsset {
   path: string;
 }
 
+export interface V2StoryScene {
+  id: string;
+  name: string;
+  assetStatus: "pending" | "ready";
+  background: V2StoryAsset | null;
+  audio: readonly V2StoryAsset[];
+  lines: readonly {
+    speaker: { id: string; name: string };
+    text: string;
+    portrait: V2StoryAsset | null;
+    audio: V2StoryAsset | null;
+  }[];
+}
+
+export interface V2StoryBlock {
+  title: string;
+  summary: string;
+  sourcePages: readonly number[];
+  dialogueStatus: "pending" | "ready";
+  scenes: readonly V2StoryScene[];
+}
+
+export interface V2StoryBeat extends V2StoryBlock {
+  id: string;
+  kind: "choice" | "outcome";
+  sourceId: string;
+}
+
+export interface V2StoryPresentation {
+  id: string;
+  revision: number;
+  commandId: string | null;
+  outcomeEventIds: readonly string[];
+  beats: readonly V2StoryBeat[];
+}
+
+export interface V2StoryCrisisView {
+  stage: "inactive" | "rescue" | "motherPlant" | "complete";
+  stagePresentation: (V2StoryBlock & { stage: "inactive" | "rescue" | "motherPlant" | "complete" }) | null;
+  patients: Record<V2PatientId, {
+    rescued: boolean;
+    choice: string | null;
+    irreversibleInjury: boolean;
+    presentation: (V2StoryBlock & { patientId: V2PatientId; choice: string }) | null;
+  }>;
+  motherPlant: {
+    plan: string;
+    presentation: (V2StoryBlock & { plan: string }) | null;
+  } | null;
+}
+
+export interface V2StoryEndingView {
+  id: string;
+  achievementId: string | null;
+  confinedToGreenhouse: boolean;
+  presentation: (V2StoryBlock & { id: string }) | null;
+  epilogues: Record<V2PatientId, readonly {
+    id: string;
+    presentation: (V2StoryBlock & { patientId: V2PatientId; epilogueId: string }) | null;
+  }[]>;
+}
+
 export interface V2StoryView {
   source: string;
-  events: readonly {
-    id: string; day: number; title: string; summary: string;
-    sourcePages: readonly number[];
-    dialogueStatus: "pending" | "ready";
-    scenes: readonly {
-      id: string; name: string; assetStatus: "pending" | "ready";
-      background: V2StoryAsset | null; audio: readonly V2StoryAsset[];
-      lines: readonly {
-        speaker: { id: string; name: string }; text: string;
-        portrait: V2StoryAsset | null; audio: V2StoryAsset | null;
-      }[];
-    }[];
+  revision: number;
+  events: readonly (V2StoryBlock & {
+    id: string;
+    day: number;
     options: readonly { id: string; label: string; command: V2ClientCommand }[];
-  }[];
+  })[];
+  presentation: V2StoryPresentation;
+  crisis?: V2StoryCrisisView;
+  ending?: V2StoryEndingView;
 }
 
 export class V2ApiError extends Error {
@@ -105,3 +162,20 @@ export function createV2Session(options?: {
 }): V2Session;
 
 export function describeV2ApiError(error: unknown): string;
+
+export interface V2PresentationProgress {
+  lastPresentationId: string | null;
+  lastRevision: number;
+}
+
+export interface V2PresentationTracker {
+  getProgress(gameId: string): V2PresentationProgress;
+  shouldPlay(view: V2GameView | null | undefined): boolean;
+  markPlayed(view: V2GameView | null | undefined): void;
+  reset(gameId: string): void;
+}
+
+export function createV2PresentationTracker(options?: {
+  storage?: Pick<Storage, "getItem" | "setItem" | "removeItem">;
+  storageKeyPrefix?: string;
+}): V2PresentationTracker;

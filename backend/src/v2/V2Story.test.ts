@@ -1,12 +1,17 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { V2_ACCEPTANCE_CANDIDATES } from "./V2CandidateProfiles.js";
+import { applyV2Command, createV2Game, getV2TransitionEventIds, isKnownV2OutcomeEventId } from "./V2Game.js";
+import { createInitialV2GameState } from "./V2GameState.js";
 import { compileV2Story, getV2StoryView } from "./V2Story.js";
 
 const sourceFile = new URL("../../stories/v2-prologue-day02.json", import.meta.url);
+const crisisEndingFile = new URL("../../stories/v2-crisis-ending.fixture.json", import.meta.url);
 const batch = () => JSON.parse(readFileSync(sourceFile, "utf8"));
+const crisisEndingFixture = () => JSON.parse(readFileSync(crisisEndingFile, "utf8"));
 
-test("V2 劇情以當日可用指令篩選事件與選項，並解析說話者與素材引用", () => {
+test("V2 劇情以當日可用指令與同日順序篩選事件，解析引用且未選前不外洩選後場景", () => {
   const input = batch();
   input.assets.push(
     { id: "screen", kind: "background", path: "/assets/backgrounds/screen.png" },
@@ -16,21 +21,125 @@ test("V2 劇情以當日可用指令篩選事件與選項，並解析說話者�
   Object.assign(input.scenes[0], { background: "screen", audio: ["static"] });
   Object.assign(input.scenes[0].lines[0], { portrait: "news", audio: "static" });
   const compiled = compileV2Story(input);
-  const command = { choice: "keepTape", id: "prologue", type: "earlyEvent" };
-  const view = getV2StoryView(compiled, 1, [command]);
-  assert.deepEqual(view.events.map(event => event.id), ["prologue"]);
-  assert.deepEqual(view.events[0].options.map(option => option.command), [command]);
-  const scene = view.events[0].scenes[0];
+  const initial = createInitialV2GameState();
+  const prologueCommand = { choice: "keepTape", id: "prologue", type: "earlyEvent" };
+  const day1Command = { choice: "acceptRules", id: "day1", type: "earlyEvent" };
+
+  // 序章與第 1 天同時可用時，先呈現序章以避免無意間跳過。
+  const day1Both = getV2StoryView(compiled, initial, [prologueCommand, day1Command], 0);
+  assert.deepEqual(day1Both.events.map(event => event.id), ["prologue"]);
+  assert.equal(day1Both.presentation.id, "rev-0:initial");
+  assert.deepEqual(day1Both.presentation.beats, []);
+  assert.equal("afterScenes" in day1Both.events[0].options[0], false);
+
+  const scene = day1Both.events[0].scenes[0];
   assert.equal(scene.background?.id, "screen");
   assert.equal(scene.audio[0].id, "static");
   assert.equal(scene.lines[0].speaker.name, "新聞主播");
   assert.equal(scene.lines[0].portrait?.id, "news");
   assert.equal(scene.lines[0].audio?.id, "static");
-  assert.deepEqual(getV2StoryView(compiled, 2, [command]).events, []);
-  assert.deepEqual(getV2StoryView(compiled, 1, []).events, []);
+
+  // 選擇序章後，回傳選後巴士轉場，且第 1 天入院事件接續出現。
+  const afterPrologue = getV2StoryView(compiled, initial, [day1Command], 1, {
+    revision: 1,
+    commandId: "cmd-1",
+    day: 1,
+    command: prologueCommand,
+    outcomeEventIds: []
+  });
+  assert.deepEqual(afterPrologue.events.map(event => event.id), ["day1"]);
+  assert.equal(afterPrologue.presentation.id, "rev-1:cmd-1");
+  assert.equal(afterPrologue.presentation.beats.length, 1);
+  assert.equal(afterPrologue.presentation.beats[0].kind, "choice");
+  assert.deepEqual(afterPrologue.presentation.beats[0].scenes.map(item => item.id), ["busTransition"]);
+
+  assert.deepEqual(getV2StoryView(compiled, { ...initial, day: 2 }, [prologueCommand]).events, []);
+  assert.deepEqual(getV2StoryView(compiled, initial, []).events, []);
 });
 
-test("V2 劇情驗證拒絕重複 ID、缺欄位、規則欄位、無效指令與錯誤引用", () => {
+test("V2 引擎延遲後果事件 ID（序章錄影帶曝光、第 2 天兩種夜間結果）可由劇情資料對應演出", () => {
+  const compiled = compileV2Story(batch());
+  assert.equal(isKnownV2OutcomeEventId("prologue_tapeExposed"), true);
+  assert.equal(isKnownV2OutcomeEventId("night_day2_askedForHelp"), true);
+  assert.equal(isKnownV2OutcomeEventId("night_day2_nurseIntervened"), true);
+  assert.equal(isKnownV2OutcomeEventId("invented_event"), false);
+
+  const game0 = createV2Game(V2_ACCEPTANCE_CANDIDATES);
+  const game1 = applyV2Command(game0, {
+    commandId: "p1", type: "earlyEvent", request: { id: "prologue", choice: "keepTape" }
+  });
+  const exposeCmd = { commandId: "p2", type: "exposePrologueTape" } as const;
+  const game2 = applyV2Command(game1, exposeCmd);
+  const emitted = getV2TransitionEventIds(game1, game2, exposeCmd);
+  assert.deepEqual(emitted, ["prologue_tapeExposed"]);
+
+  const view = getV2StoryView(compiled, game2, [], 2, {
+    revision: 2,
+    commandId: "p2",
+    day: 1,
+    command: { type: "earlyEvent", id: "day1", choice: "acceptRules" },
+    outcomeEventIds: emitted
+  });
+  assert.ok(view.presentation.beats.some(beat => beat.kind === "outcome" && beat.sourceId === "prologue_tapeExposed"));
+  assert.ok(view.presentation.beats.some(beat => beat.scenes.some(scene => scene.id === "prologueTapeExposedScene")));
+});
+
+test("V2 危機與結局測試資料可編譯並於危機階段及結局鎖定（availableCommands 為空）呈現", () => {
+  const compiled = compileV2Story(crisisEndingFixture());
+  const base = createInitialV2GameState();
+  const crisisView = getV2StoryView(compiled, {
+    ...base,
+    day: 15,
+    crisisStage: "rescue",
+    crisis: {
+      policy: V2_ACCEPTANCE_CANDIDATES.crisis,
+      nightTiming: "afterCrisis",
+      rescues: { A: "openWithConsent" },
+      routes: { support: false, vessel: false, evacuate: false, publish: false }
+    }
+  }, [
+    { type: "rescue", patientId: "B", choice: "releaseIndependently" },
+    { type: "rescue", patientId: "C", choice: "returnPhoto" }
+  ], 10);
+
+  assert.equal(crisisView.crisis?.stage, "rescue");
+  assert.equal(crisisView.crisis?.stagePresentation?.stage, "rescue");
+  assert.equal(crisisView.crisis?.patients.A.rescued, true);
+  assert.equal(crisisView.crisis?.patients.A.presentation?.scenes[0].id, "crisisRescueAOpen");
+  assert.equal(crisisView.crisis?.patients.B.rescued, false);
+  assert.deepEqual(crisisView.events.map(event => event.id), ["crisisRescueB", "crisisRescueC"]);
+
+  const endingView = getV2StoryView(compiled, {
+    ...base,
+    day: 21,
+    finalReport: {
+      ending: "fallback_ordinary",
+      achievementId: null,
+      epilogues: { A: ["autonomous_recovery"], B: ["dependent_care"], C: ["long_term_care"] },
+      personality: null,
+      skill: null,
+      confinedToGreenhouse: true,
+      crisisUncontrolled: false,
+      finalStats: { ap: 0, patients: base.patients, M: 0, W: 0, irreversibleInjuries: { A: false, B: false, C: true } },
+      decisions: {
+        earlyChoices: {}, middleChoices: {}, lateChoices: {}, rescues: {}, motherPlan: "vessel",
+        routes: { support: false, vessel: true, evacuate: false, publish: false, stay: false },
+        evidence: base.evidence, cores: base.cores, nurseAssistance: false,
+        finalDay: { evidenceOrganized: false, farewells: [] }
+      }
+    }
+  }, [], 99);
+
+  assert.deepEqual(endingView.events, []);
+  assert.equal(endingView.ending?.id, "fallback_ordinary");
+  assert.equal(endingView.ending?.confinedToGreenhouse, true);
+  assert.equal(endingView.ending?.presentation?.scenes[0].id, "endingFallbackScene");
+  assert.equal(endingView.ending?.epilogues.A[0].presentation?.scenes[0].id, "epilogueAutonomous");
+  assert.equal(endingView.ending?.epilogues.B[0].presentation?.scenes[0].id, "epilogueDependent");
+  assert.equal(endingView.ending?.epilogues.C[0].presentation?.scenes[0].id, "epilogueLongTerm");
+});
+
+test("V2 劇情驗證拒絕重複 ID、缺欄位、規則欄位、無效指令、錯誤引用與無效契約欄位", () => {
   const cases: [string, (input: ReturnType<typeof batch>) => void, RegExp][] = [
     ["事件 ID", input => { input.events[1].id = input.events[0].id; }, /events: 重複 ID/],
     ["選項 ID", input => { input.events[0].options[1].id = input.events[0].options[0].id; }, /options: 重複 ID/],
@@ -42,6 +151,11 @@ test("V2 劇情驗證拒絕重複 ID、缺欄位、規則欄位、無效指令�
     ["額外參數", input => { input.events[0].options[0].command.actor = "nurse"; }, /不存在的 V2 指令/],
     ["錯誤日期", input => { input.events[2].day = 1; }, /事件日期/],
     ["場景引用", input => { input.events[0].scenes[0] = "missing"; }, /未知引用/],
+    ["選後場景引用", input => { input.events[0].options[0].afterScenes = ["missing"]; }, /未知引用/],
+    ["同日依賴跨日", input => { input.events[2].after = ["prologue"]; }, /依賴事件須在同一天/],
+    ["同日依賴自我", input => { input.events[0].after = ["prologue"]; }, /不可依賴自己/],
+    ["同日依賴循環", input => { input.events[0].after = ["day1"]; }, /循環依賴/],
+    ["未知引擎結果事件", input => { input.outcomes[0].id = "unknown_outcome"; }, /未知的 V2 引擎結果事件 ID/],
     ["說話者引用", input => { input.scenes[0].lines[0].speaker = "missing"; }, /未知引用/],
     ["素材引用", input => { input.scenes[0].background = "missing"; }, /未知引用/],
     ["素材種類", input => {
@@ -59,6 +173,18 @@ test("V2 劇情驗證拒絕重複 ID、缺欄位、規則欄位、無效指令�
     change(input);
     assert.throws(() => compileV2Story(input), expected, name);
   }
+
+  const badEnding = crisisEndingFixture();
+  badEnding.endings[0].id = "99_invented";
+  assert.throws(() => compileV2Story(badEnding), /未知的結局 ID/);
+
+  const badEpilogue = crisisEndingFixture();
+  badEpilogue.epilogues[0].epilogueId = "invented_epilogue";
+  assert.throws(() => compileV2Story(badEpilogue), /未知的個人後日談 ID/);
+
+  const badRescue = crisisEndingFixture();
+  badRescue.crisis.rescues[0].choice = "invented_rescue";
+  assert.throws(() => compileV2Story(badRescue), /無此危機救援選項/);
 });
 
 test("V2 劇情驗證拒絕固定日期之外的指令綁定", () => {

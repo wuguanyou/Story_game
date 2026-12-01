@@ -1,10 +1,15 @@
 import { readFileSync } from "node:fs";
+import type { PatientId } from "../game/GameState.js";
 import { v2CommandCandidates } from "./V2AvailableCommands.js";
-import { createInitialV2GameState } from "./V2GameState.js";
+import { V2_MOTHER_PLANS, V2_RESCUE_OPTIONS, type V2MotherPlantPlan } from "./V2Crisis.js";
+import { V2_ENDING_IDS, V2_EPILOGUE_IDS, type V2EndingId, type V2EpilogueId } from "./V2FinalReport.js";
+import { isKnownV2OutcomeEventId } from "./V2Game.js";
+import { createInitialV2GameState, type V2GameState } from "./V2GameState.js";
 import type { V2ClientCommand } from "./V2Routes.js";
 
 type Delivery = "pending" | "ready";
 type AssetKind = "background" | "portrait" | "audio";
+type CrisisStage = V2GameState["crisisStage"];
 type Asset = { id: string; kind: AssetKind; path: string };
 type Speaker = { id: string; name: string };
 type Line = { speaker: Speaker; text: string; portrait: Asset | null; audio: Asset | null };
@@ -12,16 +17,53 @@ type Scene = {
   id: string; name: string; assetStatus: Delivery;
   background: Asset | null; audio: Asset[]; lines: Line[];
 };
-type StoryOption = { id: string; label: string; command: V2ClientCommand };
-type StoryEvent = {
-  id: string; day: number; title: string; summary: string;
-  sourcePages: number[]; dialogueStatus: Delivery; scenes: Scene[]; options: StoryOption[];
+type StoryBlock = {
+  title: string; summary: string; sourcePages: number[];
+  dialogueStatus: Delivery; scenes: Scene[];
 };
+type StoryOption = {
+  id: string; label: string; command: V2ClientCommand; afterScenes: Scene[];
+};
+type StoryEvent = StoryBlock & {
+  id: string; day: number; after: string[]; options: StoryOption[];
+};
+type StoryOutcome = StoryBlock & { id: string };
+type StoryCrisisStage = StoryBlock & { stage: CrisisStage };
+type StoryCrisisRescue = StoryBlock & { patientId: PatientId; choice: string };
+type StoryCrisisMotherPlant = StoryBlock & { plan: V2MotherPlantPlan };
+type StoryEnding = StoryBlock & { id: V2EndingId };
+type StoryEpilogue = StoryBlock & { patientId: PatientId; epilogueId: V2EpilogueId };
+
+export interface V2StoryTransition {
+  readonly revision: number;
+  readonly commandId: string;
+  readonly day: number;
+  readonly command: V2ClientCommand;
+  readonly outcomeEventIds: readonly string[];
+}
+
+export interface V2StoryBeat extends StoryBlock {
+  readonly id: string;
+  readonly kind: "choice" | "outcome";
+  readonly sourceId: string;
+}
 
 export type V2Story = {
   source: string;
   eventsByDay: ReadonlyMap<number, readonly StoryEvent[]>;
+  optionByDayCommand: ReadonlyMap<string, { event: StoryEvent; option: StoryOption }>;
+  outcomes: ReadonlyMap<string, StoryOutcome>;
+  crisis: {
+    stages: ReadonlyMap<CrisisStage, StoryCrisisStage>;
+    rescues: ReadonlyMap<string, StoryCrisisRescue>;
+    motherPlants: ReadonlyMap<V2MotherPlantPlan, StoryCrisisMotherPlant>;
+  };
+  endings: ReadonlyMap<V2EndingId, StoryEnding>;
+  epilogues: ReadonlyMap<string, StoryEpilogue>;
 };
+
+const PATIENTS: readonly PatientId[] = ["A", "B", "C"];
+const CRISIS_STAGES: readonly CrisisStage[] = ["inactive", "rescue", "motherPlant", "complete"];
 
 function fail(at: string, reason: string): never {
   throw new Error(`${at}: ${reason}`);
@@ -32,10 +74,12 @@ function record(value: unknown, at: string): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
-function fields(value: unknown, names: string[], at: string) {
+function fields(value: unknown, required: string[], at: string, optional: string[] = []) {
   const object = record(value, at);
-  for (const key of names) if (!Object.hasOwn(object, key)) fail(`${at}.${key}`, "缺少欄位");
-  for (const key of Object.keys(object)) if (!names.includes(key)) fail(`${at}.${key}`, "未知欄位");
+  for (const key of required) if (!Object.hasOwn(object, key)) fail(`${at}.${key}`, "缺少欄位");
+  for (const key of Object.keys(object)) {
+    if (!required.includes(key) && !optional.includes(key)) fail(`${at}.${key}`, "未知欄位");
+  }
   return object;
 }
 
@@ -67,13 +111,23 @@ function delivery(value: unknown, at: string): Delivery {
   return value;
 }
 
-function indexById<T extends { id: string }>(items: readonly T[], at: string): Map<string, T> {
+function patientId(value: unknown, at: string): PatientId {
+  if (value !== "A" && value !== "B" && value !== "C") fail(at, "須為 A、B 或 C");
+  return value;
+}
+
+function indexByKey<T>(items: readonly T[], keyOf: (item: T) => string, at: string): Map<string, T> {
   const index = new Map<string, T>();
   for (const item of items) {
-    if (index.has(item.id)) fail(at, `重複 ID：${item.id}`);
-    index.set(item.id, item);
+    const key = keyOf(item);
+    if (index.has(key)) fail(at, `重複 ID：${key}`);
+    index.set(key, item);
   }
   return index;
+}
+
+function indexById<T extends { id: string }>(items: readonly T[], at: string): Map<string, T> {
+  return indexByKey(items, item => item.id, at);
 }
 
 function reference<T>(index: ReadonlyMap<string, T>, value: unknown, at: string): T {
@@ -85,8 +139,57 @@ function commandKey(command: Record<string, unknown>): string {
   return JSON.stringify(Object.keys(command).sort().map(key => [key, command[key]]));
 }
 
+function parseStoryBlock(item: Record<string, unknown>, scenes: ReadonlyMap<string, Scene>, at: string): StoryBlock {
+  const blockScenes = list(item.scenes, `${at}.scenes`, (value, path) => reference(scenes, value, path));
+  indexById(blockScenes, `${at}.scenes`);
+  const sourcePages = list(item.sourcePages, `${at}.sourcePages`, (value, path) => numberIn(value, 1, Number.MAX_SAFE_INTEGER, path));
+  const dialogueStatus = delivery(item.dialogueStatus, `${at}.dialogueStatus`);
+  if (!blockScenes.length || !sourcePages.length) fail(at, "須提供至少一個場景及來源頁");
+  if (dialogueStatus === "ready" && !blockScenes.some(scene => scene.lines.length > 0)) {
+    fail(`${at}.dialogueStatus`, "ready 事件須有台詞");
+  }
+  return {
+    title: text(item.title, `${at}.title`),
+    summary: text(item.summary, `${at}.summary`),
+    sourcePages,
+    dialogueStatus,
+    scenes: blockScenes
+  };
+}
+
+function validateSameDayOrder(events: readonly StoryEvent[]): void {
+  const byId = new Map(events.map(event => [event.id, event]));
+  for (const event of events) {
+    const seen = new Set<string>();
+    for (const dep of event.after) {
+      if (dep === event.id) fail(`events.${event.id}.after`, "事件不可依賴自己");
+      if (seen.has(dep)) fail(`events.${event.id}.after`, `重複依賴：${dep}`);
+      seen.add(dep);
+      const target = byId.get(dep);
+      if (!target) fail(`events.${event.id}.after`, `未知同日依賴：${dep}`);
+      if (target.day !== event.day) fail(`events.${event.id}.after`, `依賴事件須在同一天：${dep}`);
+    }
+  }
+  const visiting = new Set<string>();
+  const visited = new Set<string>();
+  function visit(eventId: string) {
+    if (visited.has(eventId)) return;
+    if (visiting.has(eventId)) fail(`events.${eventId}.after`, "同日事件順序出現循環依賴");
+    visiting.add(eventId);
+    for (const dep of byId.get(eventId)!.after) visit(dep);
+    visiting.delete(eventId);
+    visited.add(eventId);
+  }
+  for (const event of events) visit(event.id);
+}
+
 export function compileV2Story(input: unknown): V2Story {
-  const root = fields(input, ["schemaVersion", "source", "speakers", "assets", "scenes", "events"], "story");
+  const root = fields(
+    input,
+    ["schemaVersion", "source", "speakers", "assets", "scenes", "events"],
+    "story",
+    ["outcomes", "crisis", "endings", "epilogues"]
+  );
   if (root.schemaVersion !== 1) fail("story.schemaVersion", "僅支援版本 1");
   const source = text(root.source, "story.source");
 
@@ -134,36 +237,138 @@ export function compileV2Story(input: unknown): V2Story {
 
   const initial = createInitialV2GameState();
   const bindings = new Set<string>();
+  const optionByDayCommand = new Map<string, { event: StoryEvent; option: StoryOption }>();
+
   const events = list(root.events, "events", (entry, at): StoryEvent => {
-    const item = fields(entry, ["id", "day", "title", "summary", "sourcePages", "dialogueStatus", "scenes", "options"], at);
+    const item = fields(
+      entry,
+      ["id", "day", "title", "summary", "sourcePages", "dialogueStatus", "scenes", "options"],
+      at,
+      ["after"]
+    );
     const day = numberIn(item.day, 1, 21, `${at}.day`);
     const candidates = new Map(v2CommandCandidates({ ...initial, day }).map(command => [commandKey(command), command]));
     const options = list(item.options, `${at}.options`, (value, path): StoryOption => {
-      const option = fields(value, ["id", "label", "command"], path);
+      const option = fields(value, ["id", "label", "command"], path, ["afterScenes"]);
       const key = commandKey(record(option.command, `${path}.command`));
       const command = candidates.get(key);
       if (!command) fail(`${path}.command`, "不存在的 V2 指令、參數或事件日期");
       const binding = `${day}:${key}`;
       if (bindings.has(binding)) fail(`${path}.command`, "當日指令重複綁定");
       bindings.add(binding);
-      return { id: id(option.id, `${path}.id`), label: text(option.label, `${path}.label`), command };
+      const afterScenes = option.afterScenes === undefined
+        ? []
+        : list(option.afterScenes, `${path}.afterScenes`, (sceneId, scenePath) => reference(scenes, sceneId, scenePath));
+      indexById(afterScenes, `${path}.afterScenes`);
+      return { id: id(option.id, `${path}.id`), label: text(option.label, `${path}.label`), command, afterScenes };
     });
     indexById(options, `${at}.options`);
-    const eventScenes = list(item.scenes, `${at}.scenes`, (value, path) => reference(scenes, value, path));
-    indexById(eventScenes, `${at}.scenes`);
-    const sourcePages = list(item.sourcePages, `${at}.sourcePages`, (value, path) => numberIn(value, 1, Number.MAX_SAFE_INTEGER, path));
-    const dialogueStatus = delivery(item.dialogueStatus, `${at}.dialogueStatus`);
-    if (!options.length || !eventScenes.length || !sourcePages.length) fail(at, "須提供至少一個選項、場景及來源頁");
-    if (dialogueStatus === "ready" && !eventScenes.some(scene => scene.lines.length > 0)) {
-      fail(`${at}.dialogueStatus`, "ready 事件須有台詞");
+    if (!options.length) fail(at, "須提供至少一個選項、場景及來源頁");
+    const block = parseStoryBlock(item, scenes, at);
+    const after = item.after === undefined
+      ? []
+      : list(item.after, `${at}.after`, (value, path) => id(value, path));
+    const event: StoryEvent = { id: id(item.id, `${at}.id`), day, after, ...block, options };
+    for (const option of options) {
+      optionByDayCommand.set(`${day}:${commandKey(option.command)}`, { event, option });
     }
-    return {
-      id: id(item.id, `${at}.id`), day, title: text(item.title, `${at}.title`),
-      summary: text(item.summary, `${at}.summary`), sourcePages, dialogueStatus, scenes: eventScenes, options
-    };
+    return event;
   });
   if (!events.length) fail("events", "須提供至少一個事件");
   indexById(events, "events");
+  validateSameDayOrder(events);
+
+  const outcomes = indexById(
+    root.outcomes === undefined
+      ? []
+      : list(root.outcomes, "outcomes", (entry, at): StoryOutcome => {
+          const item = fields(entry, ["id", "title", "summary", "sourcePages", "dialogueStatus", "scenes"], at);
+          const eventId = id(item.id, `${at}.id`);
+          if (!isKnownV2OutcomeEventId(eventId)) fail(`${at}.id`, `未知的 V2 引擎結果事件 ID：${eventId}`);
+          return { id: eventId, ...parseStoryBlock(item, scenes, at) };
+        }),
+    "outcomes"
+  );
+
+  const crisisRaw = root.crisis === undefined
+    ? {}
+    : fields(root.crisis, [], "crisis", ["stages", "rescues", "motherPlants"]);
+
+  const crisisStages = indexByKey(
+    crisisRaw.stages === undefined
+      ? []
+      : list(crisisRaw.stages, "crisis.stages", (entry, at): StoryCrisisStage => {
+          const item = fields(entry, ["stage", "title", "summary", "sourcePages", "dialogueStatus", "scenes"], at);
+          const stage = item.stage;
+          if (typeof stage !== "string" || !(CRISIS_STAGES as readonly string[]).includes(stage)) {
+            fail(`${at}.stage`, "無效的危機階段");
+          }
+          return { stage: stage as CrisisStage, ...parseStoryBlock(item, scenes, at) };
+        }),
+    item => item.stage,
+    "crisis.stages"
+  ) as Map<CrisisStage, StoryCrisisStage>;
+
+  const crisisRescues = indexByKey(
+    crisisRaw.rescues === undefined
+      ? []
+      : list(crisisRaw.rescues, "crisis.rescues", (entry, at): StoryCrisisRescue => {
+          const item = fields(entry, ["patientId", "choice", "title", "summary", "sourcePages", "dialogueStatus", "scenes"], at);
+          const pid = patientId(item.patientId, `${at}.patientId`);
+          const choice = id(item.choice, `${at}.choice`);
+          if (!Object.hasOwn(V2_RESCUE_OPTIONS[pid], choice)) {
+            fail(`${at}.choice`, `病患 ${pid} 無此危機救援選項：${choice}`);
+          }
+          return { patientId: pid, choice, ...parseStoryBlock(item, scenes, at) };
+        }),
+    item => `${item.patientId}:${item.choice}`,
+    "crisis.rescues"
+  );
+
+  const crisisMotherPlants = indexByKey(
+    crisisRaw.motherPlants === undefined
+      ? []
+      : list(crisisRaw.motherPlants, "crisis.motherPlants", (entry, at): StoryCrisisMotherPlant => {
+          const item = fields(entry, ["plan", "title", "summary", "sourcePages", "dialogueStatus", "scenes"], at);
+          const plan = item.plan;
+          if (typeof plan !== "string" || !(V2_MOTHER_PLANS as readonly string[]).includes(plan)) {
+            fail(`${at}.plan`, "無效的母株方案");
+          }
+          return { plan: plan as V2MotherPlantPlan, ...parseStoryBlock(item, scenes, at) };
+        }),
+    item => item.plan,
+    "crisis.motherPlants"
+  ) as Map<V2MotherPlantPlan, StoryCrisisMotherPlant>;
+
+  const endings = indexById(
+    root.endings === undefined
+      ? []
+      : list(root.endings, "endings", (entry, at): StoryEnding => {
+          const item = fields(entry, ["id", "title", "summary", "sourcePages", "dialogueStatus", "scenes"], at);
+          const endingId = id(item.id, `${at}.id`);
+          if (!(V2_ENDING_IDS as readonly string[]).includes(endingId)) {
+            fail(`${at}.id`, `未知的結局 ID：${endingId}`);
+          }
+          return { id: endingId as V2EndingId, ...parseStoryBlock(item, scenes, at) };
+        }),
+    "endings"
+  ) as Map<V2EndingId, StoryEnding>;
+
+  const epilogues = indexByKey(
+    root.epilogues === undefined
+      ? []
+      : list(root.epilogues, "epilogues", (entry, at): StoryEpilogue => {
+          const item = fields(entry, ["patientId", "epilogueId", "title", "summary", "sourcePages", "dialogueStatus", "scenes"], at);
+          const pid = patientId(item.patientId, `${at}.patientId`);
+          const epilogueId = id(item.epilogueId, `${at}.epilogueId`);
+          if (!(V2_EPILOGUE_IDS as readonly string[]).includes(epilogueId)) {
+            fail(`${at}.epilogueId`, `未知的個人後日談 ID：${epilogueId}`);
+          }
+          return { patientId: pid, epilogueId: epilogueId as V2EpilogueId, ...parseStoryBlock(item, scenes, at) };
+        }),
+    item => `${item.patientId}:${item.epilogueId}`,
+    "epilogues"
+  );
 
   const eventsByDay = new Map<number, StoryEvent[]>();
   for (const event of events) {
@@ -171,7 +376,16 @@ export function compileV2Story(input: unknown): V2Story {
     if (today) today.push(event);
     else eventsByDay.set(event.day, [event]);
   }
-  return { source, eventsByDay };
+
+  return {
+    source,
+    eventsByDay,
+    optionByDayCommand,
+    outcomes,
+    crisis: { stages: crisisStages, rescues: crisisRescues, motherPlants: crisisMotherPlants },
+    endings,
+    epilogues
+  };
 }
 
 export function loadV2Story(path: string): V2Story {
@@ -182,11 +396,114 @@ export function loadV2Story(path: string): V2Story {
   }
 }
 
-export function getV2StoryView(story: V2Story, day: number, availableCommands: readonly V2ClientCommand[]) {
+type StoryViewState = Pick<V2GameState, "day" | "crisisStage" | "crisis" | "irreversibleInjuries" | "finalReport">;
+
+export function getV2StoryView(
+  story: V2Story,
+  state: StoryViewState,
+  availableCommands: readonly V2ClientCommand[],
+  revision = 0,
+  lastTransition?: V2StoryTransition
+) {
   const available = new Set(availableCommands.map(commandKey));
-  const events = (story.eventsByDay.get(day) ?? []).flatMap(event => {
-    const options = event.options.filter(option => available.has(commandKey(option.command)));
-    return options.length ? [{ ...event, options }] : [];
+  const matched = (story.eventsByDay.get(state.day) ?? []).flatMap(event => {
+    const options = event.options
+      .filter(option => available.has(commandKey(option.command)))
+      .map(({ id: optionId, label, command }) => ({ id: optionId, label, command }));
+    return options.length ? [{ event, options }] : [];
   });
-  return { source: story.source, events };
+
+  // 同日順序：若前置事件仍為可用狀態，暫不露出依賴它的後續事件，避免 UI 意外跳過序章等前置演出。
+  const activeEventIds = new Set(matched.map(entry => entry.event.id));
+  const events = matched
+    .filter(entry => !entry.event.after.some(dep => activeEventIds.has(dep)))
+    .map(({ event: { after: _after, ...rest }, options }) => ({ ...rest, options }));
+
+  const beats: V2StoryBeat[] = [];
+  if (lastTransition) {
+    const chosen = story.optionByDayCommand.get(`${lastTransition.day}:${commandKey(lastTransition.command)}`);
+    if (chosen && chosen.option.afterScenes.length > 0) {
+      beats.push({
+        id: `rev-${lastTransition.revision}:choice:${chosen.event.id}:${chosen.option.id}`,
+        kind: "choice",
+        sourceId: `${chosen.event.id}/${chosen.option.id}`,
+        title: chosen.event.title,
+        summary: chosen.event.summary,
+        sourcePages: chosen.event.sourcePages,
+        dialogueStatus: chosen.event.dialogueStatus,
+        scenes: chosen.option.afterScenes
+      });
+    }
+    for (const eventId of lastTransition.outcomeEventIds) {
+      const outcome = story.outcomes.get(eventId);
+      if (outcome) {
+        beats.push({
+          id: `rev-${lastTransition.revision}:outcome:${eventId}`,
+          kind: "outcome",
+          sourceId: eventId,
+          title: outcome.title,
+          summary: outcome.summary,
+          sourcePages: outcome.sourcePages,
+          dialogueStatus: outcome.dialogueStatus,
+          scenes: outcome.scenes
+        });
+      }
+    }
+  }
+
+  const presentation = {
+    id: lastTransition ? `rev-${lastTransition.revision}:${lastTransition.commandId}` : `rev-${revision}:initial`,
+    revision: lastTransition ? lastTransition.revision : revision,
+    commandId: lastTransition ? lastTransition.commandId : null,
+    outcomeEventIds: lastTransition ? [...lastTransition.outcomeEventIds] : [],
+    beats
+  };
+
+  const crisisPatient = (pid: PatientId) => {
+    const choice = state.crisis?.rescues[pid] ?? null;
+    return {
+      rescued: choice !== null,
+      choice,
+      irreversibleInjury: state.irreversibleInjuries[pid],
+      presentation: choice ? (story.crisis.rescues.get(`${pid}:${choice}`) ?? null) : null
+    };
+  };
+
+  const crisis = state.day === 15
+    ? {
+        stage: state.crisisStage,
+        stagePresentation: story.crisis.stages.get(state.crisisStage) ?? null,
+        patients: { A: crisisPatient("A"), B: crisisPatient("B"), C: crisisPatient("C") },
+        motherPlant: state.crisis?.motherPlan
+          ? {
+              plan: state.crisis.motherPlan,
+              presentation: story.crisis.motherPlants.get(state.crisis.motherPlan) ?? null
+            }
+          : null
+      }
+    : undefined;
+
+  const epiloguesFor = (pid: PatientId) => state.finalReport!.epilogues[pid].map(epilogueId => ({
+    id: epilogueId,
+    presentation: story.epilogues.get(`${pid}:${epilogueId}`) ?? null
+  }));
+
+  const ending = state.finalReport
+    ? {
+        id: state.finalReport.ending,
+        achievementId: state.finalReport.achievementId,
+        confinedToGreenhouse: state.finalReport.confinedToGreenhouse,
+        presentation: story.endings.get(state.finalReport.ending) ?? null,
+        epilogues: { A: epiloguesFor("A"), B: epiloguesFor("B"), C: epiloguesFor("C") }
+      }
+    : undefined;
+
+  return {
+    source: story.source,
+    revision,
+    events,
+    presentation,
+    ...(crisis ? { crisis } : {}),
+    ...(ending ? { ending } : {})
+  };
 }

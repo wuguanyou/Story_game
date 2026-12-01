@@ -428,7 +428,8 @@ test("server.js：前端 client 透過 V2_STORY_FILE 取得首批劇情，選完
     const client = createV2Client({ baseUrl: `${baseUrl}/api/v2/games` });
     const game = createV2Session({ client });
     const first = await game.start();
-    assert.deepEqual(first.story?.events.map(event => event.id), ["prologue", "day1"]);
+    // 同日順序：第 1 天先呈現序章，避免無意間跳過；availableCommands 仍依引擎規則保留 day1。
+    assert.deepEqual(first.story?.events.map(event => event.id), ["prologue"]);
     const prologue = first.story!.events[0];
     assert.deepEqual(prologue.sourcePages, [4]);
     assert.equal(prologue.dialogueStatus, "pending");
@@ -437,10 +438,14 @@ test("server.js：前端 client 透過 V2_STORY_FILE 取得首批劇情，選完
     assert.deepEqual(await client.getGame(first.id), first);
     const chosePrologue = await game.send(prologue.options[0].command);
     assert.deepEqual(chosePrologue.story?.events.map(event => event.id), ["day1"]);
+    assert.deepEqual(chosePrologue.story?.presentation.beats[0]?.scenes.map(scene => scene.id), ["busTransition"]);
 
-    await game.send(chosePrologue.story!.events[0].options[0].command);
+    const choseDay1 = await game.send(chosePrologue.story!.events[0].options[0].command);
+    assert.deepEqual(choseDay1.story?.presentation.beats[0]?.scenes.map(scene => scene.id), ["day1AfterAcceptRules"]);
     for (let i = 0; i < 5; i++) await game.send({ type: "action", id: "coPlan", patientId: "A" });
     const day2 = await game.send({ type: "advanceDay" });
+    assert.ok(day2.story?.presentation.outcomeEventIds.includes("night_day1"));
+    assert.ok(day2.story?.presentation.beats.some(beat => beat.sourceId === "night_day1"));
     assert.deepEqual(day2.story?.events.map(event => event.id), ["day2"]);
     const encounter = day2.story!.events[0];
     assert.equal(encounter.scenes[0].lines[0].text, "上一個醫生說不會碰我，結果呢？");
@@ -450,6 +455,11 @@ test("server.js：前端 client 透過 V2_STORY_FILE 取得首批劇情，選完
     const result = await game.send(encounter.options[2].command);
     assert.equal(result.state.ap, 4);
     assert.deepEqual(result.story?.events, []);
+    assert.deepEqual(result.story?.presentation.beats[0]?.scenes.map(scene => scene.id), ["day2AfterCoPlan"]);
+    for (let i = 0; i < 4; i++) await game.send({ type: "action", id: "coPlan", patientId: "A" });
+    const day3 = await game.send({ type: "advanceDay" });
+    assert.ok(day3.story?.presentation.outcomeEventIds.includes("night_day2_askedForHelp"));
+    assert.ok(day3.story?.presentation.beats.some(beat => beat.sourceId === "night_day2_askedForHelp"));
 
     const v1 = await fetchWithTimeout(`${baseUrl}/api/games`, { method: "POST" });
     assert.equal(v1.status, 201);

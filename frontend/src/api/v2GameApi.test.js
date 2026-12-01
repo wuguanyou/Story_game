@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { V2ApiError, createV2Client, createV2Session, describeV2ApiError } from './v2GameApi.js';
+import { V2ApiError, createV2Client, createV2PresentationTracker, createV2Session, describeV2ApiError } from './v2GameApi.js';
 
 const json = (status, body) => new Response(JSON.stringify(body), {
   status, headers: { 'Content-Type': 'application/json' },
@@ -247,5 +247,72 @@ describe('describeV2ApiError', () => {
     expect(describeV2ApiError(new V2ApiError('busy', 0))).toBe('上一個操作還在處理中，請稍候。');
     expect(describeV2ApiError(new V2ApiError('v2_unconfigured', 503))).toMatch(/V2_CANDIDATE_PROFILE/);
     expect(describeV2ApiError(new Error('x'))).toBe('發生未預期的錯誤。');
+  });
+});
+
+describe('createV2PresentationTracker', () => {
+  function memoryStorage() {
+    const map = new Map();
+    return {
+      getItem: key => map.get(key) ?? null,
+      setItem: (key, value) => map.set(key, String(value)),
+      removeItem: key => map.delete(key),
+    };
+  }
+
+  function storyView(revision, commandId, beatIds) {
+    return {
+      ...view(revision),
+      story: {
+        source: 'test.pdf',
+        revision,
+        events: [],
+        presentation: {
+          id: commandId ? `rev-${revision}:${commandId}` : `rev-${revision}:initial`,
+          revision,
+          commandId,
+          outcomeEventIds: [],
+          beats: beatIds.map(id => ({ id, kind: 'choice', sourceId: id, title: id, summary: id, sourcePages: [4], dialogueStatus: 'pending', scenes: [] })),
+        },
+      },
+    };
+  }
+
+  it('避免冪等重送、頁面重新整理與跨分頁造成重複播放', () => {
+    const storage = memoryStorage();
+    const tabA = createV2PresentationTracker({ storage });
+    const rev0 = storyView(0, null, []);
+    const rev1 = storyView(1, 'cmd-1', ['busTransition']);
+
+    expect(tabA.shouldPlay(rev0)).toBe(false);
+    expect(tabA.shouldPlay(rev1)).toBe(true);
+    tabA.markPlayed(rev1);
+
+    // 冪等重送相同 presentation.id 不再重播
+    expect(tabA.shouldPlay({ ...rev1, replayed: true })).toBe(false);
+
+    // 重新整理或跨分頁建立新 tracker，從 storage 讀回進度，不重複播放 rev-1
+    const refreshed = createV2PresentationTracker({ storage });
+    expect(refreshed.shouldPlay(rev1)).toBe(false);
+    expect(refreshed.getProgress('g1')).toEqual({ lastPresentationId: 'rev-1:cmd-1', lastRevision: 1 });
+
+    // 新版本演出仍正常觸發
+    const rev2 = storyView(2, 'cmd-2', ['day1AfterAcceptRules']);
+    expect(refreshed.shouldPlay(rev2)).toBe(true);
+  });
+
+  it('驗證 story.revision 與回應 revision 不符時拒絕為 invalid_response', async () => {
+    const bad = {
+      ...view(1),
+      story: {
+        source: 'test.pdf',
+        revision: 0,
+        events: [],
+        presentation: { id: 'rev-0:initial', revision: 0, commandId: null, outcomeEventIds: [], beats: [] },
+      },
+    };
+    const { fetch } = scriptedFetch(json(200, bad));
+    const client = createV2Client({ fetch });
+    await expect(client.getGame('g1')).rejects.toMatchObject({ code: 'invalid_response' });
   });
 });

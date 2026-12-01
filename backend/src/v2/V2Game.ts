@@ -5,6 +5,7 @@ import { executeV2Action, type V2ActionRequest } from "./V2ActionEngine.js";
 import { validateV2CarePolicy } from "./V2Care.js";
 import {
   beginV2Crisis, finishV2Rescues, rescueV2Patient, resolveV2MotherPlant, validateV2CrisisPolicy,
+  V2_MOTHER_PLANS, V2_RESCUE_OPTIONS,
   type V2CrisisPolicy, type V2MotherPlantPlan, type V2RescueRequest
 } from "./V2Crisis.js";
 import {
@@ -13,12 +14,13 @@ import {
 } from "./V2EarlyEvents.js";
 import {
   executeV2FinalDayAction, submitV2FinalReport, validateV2FinalDayPolicy, validateV2ReportPolicy,
+  V2_ENDING_IDS, V2_EPILOGUE_IDS,
   type V2FinalDayAction, type V2FinalDayPolicy, type V2ReportPolicy
 } from "./V2FinalReport.js";
 import { createInitialV2GameState, type V2GameState } from "./V2GameState.js";
 import { executeV2MidEvent, validateV2MidEventPolicy, type V2MidEventPolicy, type V2MidEventRequest } from "./V2MidEvents.js";
 import { recordV2PersonalityChoice, type V2PersonalityChoice } from "./V2Personality.js";
-import { useV2PersonalitySkill } from "./V2PersonalitySkills.js";
+import { useV2PersonalitySkill, V2_PERSONALITY_SKILLS } from "./V2PersonalitySkills.js";
 import {
   executeV2PostCrisisEvent, validateV2PostCrisisPolicy, type V2PostCrisisPolicy, type V2PostCrisisRequest
 } from "./V2PostCrisisEvents.js";
@@ -142,4 +144,120 @@ export function applyV2Command(state: V2GameState, command: V2Command): V2GameSt
   if (command.personality) next = recordV2PersonalityChoice(next, { ...command.personality, commandId });
   if (next.candidates !== candidates) throw new Error("指令不得更換本局候選設定");
   return { ...next, commandIds: [...commandIds, commandId] };
+}
+
+const PATIENTS: readonly PatientId[] = ["A", "B", "C"];
+
+const KNOWN_OUTCOME_EVENT_IDS: ReadonlySet<string> = new Set([
+  ...Array.from({ length: 21 }, (_, index) => `night_day${index + 1}`),
+  "night_day2_askedForHelp",
+  "night_day2_nurseIntervened",
+  "night_day4_promise_kept",
+  "night_day4_promise_missed",
+  "night_resonance",
+  ...PATIENTS.map(id => `night_alarm_${id}`),
+  "prologue_tapeExposed",
+  "day5_sisterDisclosed",
+  "day5_needsTrustFollowup",
+  "day11_childhoodFlashback",
+  "day13_originExplained",
+  "crisis_begin",
+  ...Object.entries(V2_RESCUE_OPTIONS).flatMap(([patientId, choices]) =>
+    Object.keys(choices).map(choice => `crisis_rescue_${patientId}_${choice}`)),
+  ...Object.keys(V2_PERSONALITY_SKILLS).map(type => `crisis_skill_${type}`),
+  "crisis_motherPlant_ready",
+  ...V2_MOTHER_PLANS.map(plan => `crisis_motherPlant_${plan}`),
+  ...PATIENTS.map(id => `crisis_injury_${id}`),
+  "crisis_complete",
+  ...V2_ENDING_IDS.map(ending => `ending_${ending}`),
+  ...PATIENTS.flatMap(patientId => V2_EPILOGUE_IDS.map(epilogueId => `epilogue_${patientId}_${epilogueId}`))
+]);
+
+/** 檢查事件 ID 是否為 V2 引擎可輸出的結果或延遲後果事件 ID。 */
+export function isKnownV2OutcomeEventId(eventId: string): boolean {
+  return KNOWN_OUTCOME_EVENT_IDS.has(eventId);
+}
+
+/**
+ * 依指令前後的引擎狀態差異，輸出本次轉換觸發的結果與延遲後果事件 ID（依發生順序）。
+ * 引擎為唯一規則來源；劇情資料只能對應這些 ID 安排演出，不能另寫判定條件。
+ */
+export function getV2TransitionEventIds(
+  before: V2GameState,
+  after: V2GameState,
+  command: V2Command
+): readonly string[] {
+  if (before === after) return [];
+  const events: string[] = [];
+
+  if (!before.earlyEvents.tapeExposed && after.earlyEvents.tapeExposed) {
+    events.push("prologue_tapeExposed");
+  }
+  if (!before.earlyEvents.sisterDisclosed && after.earlyEvents.sisterDisclosed) {
+    events.push("day5_sisterDisclosed");
+  }
+  if (!before.earlyEvents.needsTrustFollowup && after.earlyEvents.needsTrustFollowup) {
+    events.push("day5_needsTrustFollowup");
+  }
+  if (!before.midEvents.childhoodFlashback && after.midEvents.childhoodFlashback) {
+    events.push("day11_childhoodFlashback");
+  }
+  if (!before.midEvents.originExplained && after.midEvents.originExplained) {
+    events.push("day13_originExplained");
+  }
+
+  const nightSettledNow =
+    (command.type === "settleNight" && !before.nightSettled && after.nightSettled)
+    || (command.type === "advanceDay" && !before.nightSettled
+      && !(before.day === 15 && before.candidates?.schedule.day15Night === "skip"))
+    || (command.type === "submitReport" && !before.nightSettled && after.nightSettled);
+
+  if (nightSettledNow) {
+    events.push(`night_day${before.day}`);
+    if (before.earlyEvents.day2NightOutcome === undefined && after.earlyEvents.day2NightOutcome !== undefined) {
+      events.push(`night_day2_${after.earlyEvents.day2NightOutcome}`);
+    }
+    if (before.earlyEvents.promiseOutcome === undefined && after.earlyEvents.promiseOutcome !== undefined) {
+      events.push(`night_day4_promise_${after.earlyEvents.promiseOutcome}`);
+    }
+    if (before.M >= 60) events.push("night_resonance");
+    for (const id of PATIENTS) {
+      if (after.patients[id].R >= 80) events.push(`night_alarm_${id}`);
+    }
+  }
+
+  if (before.crisisStage === "inactive" && after.crisisStage === "rescue") {
+    events.push("crisis_begin");
+  }
+  if (command.type === "rescue") {
+    events.push(`crisis_rescue_${command.request.patientId}_${command.request.choice}`);
+  }
+  if (!before.personalitySkillUsed && after.personalitySkillUsed && after.personality.locked?.type) {
+    events.push(`crisis_skill_${after.personality.locked.type}`);
+  }
+  if (before.crisisStage === "rescue" && after.crisisStage === "motherPlant") {
+    events.push("crisis_motherPlant_ready");
+  }
+  if (command.type === "resolveMotherPlant") {
+    events.push(`crisis_motherPlant_${command.plan}`);
+  }
+  for (const id of PATIENTS) {
+    if (!before.irreversibleInjuries[id] && after.irreversibleInjuries[id]) {
+      events.push(`crisis_injury_${id}`);
+    }
+  }
+  if (before.crisisStage !== "complete" && after.crisisStage === "complete") {
+    events.push("crisis_complete");
+  }
+
+  if (!before.finalReport && after.finalReport) {
+    events.push(`ending_${after.finalReport.ending}`);
+    for (const id of PATIENTS) {
+      for (const epilogue of after.finalReport.epilogues[id]) {
+        events.push(`epilogue_${id}_${epilogue}`);
+      }
+    }
+  }
+
+  return events;
 }

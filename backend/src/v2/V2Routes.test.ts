@@ -9,7 +9,9 @@ import {
   dawnGateRoute, entangledRoute, ordinaryFallbackRoute, sterileGreenhouseRoute,
   symbioticFlowerRoute, whiteGardenRoute, witheredAllRoute
 } from "./V2PlaythroughRoutes.js";
+import { fileURLToPath } from "node:url";
 import { v2GameRoutes, type V2ClientCommand, type V2RouteOptions } from "./V2Routes.js";
+import { loadV2Story } from "./V2Story.js";
 
 // 測試用的暫定人格映射（非正式「選項 → 軸向」表），與驗收路線的 ISFJ 映射相同。
 const PROVISIONAL_PERSONALITY: V2RouteOptions["personality"] = command => {
@@ -473,5 +475,92 @@ test("V2 API：未設定候選設定檔時回傳 503，並有遊戲數量上限"
     assert.equal((await api.create()).status, 201);
     assert.equal((await api.create()).status, 201);
     assert.deepEqual(await api.create(), { status: 503, body: { error: "session_limit" } });
+  });
+});
+
+test("V2 API 劇情契約：序章至第 2 天同日順序、巴士轉場、選後演出、兩種夜間結果與重送一致", async () => {
+  const story = loadV2Story(fileURLToPath(new URL("../../stories/v2-prologue-day02.json", import.meta.url)));
+  await withApi({ ...acceptance, story }, async api => {
+    const created = await api.create();
+    assert.equal(created.status, 201);
+    // 同日順序：畫面只先露出序章，但 acceptance 引擎規則未改動（availableCommands 仍含 day1）。
+    assert.deepEqual(created.body.story.events.map((e: { id: string }) => e.id), ["prologue"]);
+    assert.equal(created.body.story.presentation.id, "rev-0:initial");
+    assertListed(created.body, { type: "earlyEvent", id: "day1", choice: "acceptRules" });
+
+    // 選序章 -> 巴士轉場 -> 露出 day1；重送同一 commandId 回傳完全一致的 presentation.id 且不重複計分。
+    const p1 = await api.send(created.body.id, {
+      revision: 0, commandId: "pro-1", command: { type: "earlyEvent", id: "prologue", choice: "keepTape" }
+    });
+    assert.equal(p1.status, 200);
+    assert.equal(p1.body.story.presentation.id, "rev-1:pro-1");
+    assert.deepEqual(p1.body.story.presentation.beats[0].scenes.map((s: { id: string }) => s.id), ["busTransition"]);
+    assert.deepEqual(p1.body.story.events.map((e: { id: string }) => e.id), ["day1"]);
+
+    const replay = await api.send(created.body.id, {
+      revision: 0, commandId: "pro-1", command: { type: "earlyEvent", id: "prologue", choice: "keepTape" }
+    });
+    assert.equal(replay.body.replayed, true);
+    assert.deepEqual(replay.body.story, p1.body.story);
+    assert.deepEqual((await api.get(created.body.id)).body.story, p1.body.story);
+
+    // 第 2 天兩種夜間結果：coPlan -> askedForHelp；inspect -> nurseIntervened（settleNight 後再 advanceDay 不重複觸發）。
+    const playerA = new Player(api, p1.body);
+    await playerA.command({ type: "earlyEvent", id: "day1", choice: "acceptRules" });
+    for (let i = 0; i < 5; i++) await playerA.command({ type: "action", id: "coPlan", patientId: "A" });
+    await playerA.command({ type: "advanceDay" });
+    assert.ok(playerA.view.state.day === 2);
+    await playerA.command({ type: "earlyEvent", id: "day2", choice: "coPlan" });
+    for (let i = 0; i < 4; i++) await playerA.command({ type: "action", id: "coPlan", patientId: "A" });
+    await playerA.command({ type: "advanceDay" });
+    const storyA = (playerA.view as unknown as { story: { presentation: { outcomeEventIds: string[]; beats: { sourceId: string }[] } } }).story;
+    assert.ok(storyA.presentation.outcomeEventIds.includes("night_day2_askedForHelp"));
+    assert.ok(storyA.presentation.beats.some(beat => beat.sourceId === "night_day2_askedForHelp"));
+
+    const playerB = new Player(api, (await api.create()).body);
+    await playerB.command({ type: "earlyEvent", id: "prologue", choice: "photoOnly" });
+    await playerB.command({ type: "earlyEvent", id: "day1", choice: "acceptRules" });
+    for (let i = 0; i < 5; i++) await playerB.command({ type: "action", id: "coPlan", patientId: "A" });
+    await playerB.command({ type: "advanceDay" });
+    await playerB.command({ type: "earlyEvent", id: "day2", choice: "inspect" });
+    for (let i = 0; i < 4; i++) await playerB.command({ type: "action", id: "coPlan", patientId: "A" });
+    await playerB.command({ type: "settleNight" });
+    const settledStory = (playerB.view as unknown as { story: { presentation: { outcomeEventIds: string[]; beats: { sourceId: string }[] } } }).story;
+    assert.ok(settledStory.presentation.outcomeEventIds.includes("night_day2_nurseIntervened"));
+    assert.ok(settledStory.presentation.beats.some(beat => beat.sourceId === "night_day2_nurseIntervened"));
+    await playerB.command({ type: "advanceDay" });
+    const afterAdvance = (playerB.view as unknown as { story: { presentation: { outcomeEventIds: string[] } } }).story;
+    assert.deepEqual(afterAdvance.presentation.outcomeEventIds, []);
+  });
+});
+
+test("V2 API 劇情契約：七條路線全程驗證第 15 天危機演出與第 21 天六結局＋普通後備＋個人後日談", async () => {
+  const story = loadV2Story(fileURLToPath(new URL("../../stories/v2-crisis-ending.fixture.json", import.meta.url)));
+  await withApi({ ...acceptance, story }, async api => {
+    for (const [route, ending] of routes) {
+      const player = await playOverHttp(api, route);
+      const view = player.view as View & {
+        story: {
+          events: unknown[];
+          presentation: { id: string; outcomeEventIds: string[] };
+          ending?: {
+            id: string;
+            achievementId: string | null;
+            presentation: { id: string; scenes: { id: string }[] } | null;
+            epilogues: Record<"A" | "B" | "C", { id: string; presentation: { scenes: { id: string }[] } | null }[]>;
+          };
+        };
+      };
+      assert.deepEqual(view.availableCommands, [], route.name);
+      assert.deepEqual(view.story.events, [], route.name);
+      assert.equal(view.story.ending?.id, ending, route.name);
+      assert.ok(view.story.ending?.presentation, route.name);
+      assert.ok(view.story.presentation.outcomeEventIds.includes(`ending_${ending}`), route.name);
+      for (const pid of ["A", "B", "C"] as const) {
+        assert.ok(view.story.ending!.epilogues[pid].length > 0, `${route.name}:${pid}`);
+        assert.ok(view.story.ending!.epilogues[pid].every(entry => entry.presentation !== null), `${route.name}:${pid}`);
+      }
+      assert.deepEqual((await api.get(view.id)).body, view, route.name);
+    }
   });
 });

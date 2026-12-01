@@ -50,6 +50,20 @@ function isGameState(state) {
       && (finalReport.achievementId === null || typeof finalReport.achievementId === 'string')));
 }
 
+function isStoryView(story, revision) {
+  if (!isRecord(story) || !isNonEmptyString(story.source) || !Array.isArray(story.events)) return false;
+  if (story.revision !== undefined && (!Number.isSafeInteger(story.revision) || story.revision !== revision)) return false;
+  if (story.presentation !== undefined) {
+    const p = story.presentation;
+    if (!isRecord(p) || !isNonEmptyString(p.id) || !Number.isSafeInteger(p.revision) || p.revision < 0
+      || (p.commandId !== null && !isNonEmptyString(p.commandId))
+      || !Array.isArray(p.outcomeEventIds) || !Array.isArray(p.beats)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 function validateView(view, status, { id, initial = false, commandRevision } = {}) {
   if (!isRecord(view) || !isNonEmptyString(view.id) || (id !== undefined && view.id !== id)
     || !isNonEmptyString(view.profile) || !['direct', 'nurseProxy'].includes(view.careMode)
@@ -58,6 +72,7 @@ function validateView(view, status, { id, initial = false, commandRevision } = {
     || (view.changed !== undefined && typeof view.changed !== 'boolean')
     || (view.availableCommands !== undefined && (!Array.isArray(view.availableCommands)
       || !view.availableCommands.every(isAvailableCommand)))
+    || (view.story !== undefined && !isStoryView(view.story, view.revision))
     || !isGameState(view.state)) {
     throw new V2ApiError('invalid_response', status);
   }
@@ -274,4 +289,72 @@ export function describeV2ApiError(error) {
   const text = MESSAGES[error.code] ?? '後端回傳無法處理的錯誤。';
   const detail = error.serverMessage ? `：${error.serverMessage}` : '';
   return error.status ? `${text}${detail}（HTTP ${error.status} ${error.code}）` : `${text}${detail}`;
+}
+
+/**
+ * 演出播放進度追蹤器：以遊戲 ID 與後端回傳的 presentation.id / revision 辨識是否已播放，
+ * 避免冪等重送、頁面重新整理或跨分頁同步時重複播放同一段演出。
+ * @param {{ storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>, storageKeyPrefix?: string }} [options]
+ */
+export function createV2PresentationTracker({ storage, storageKeyPrefix = 'v2-story-progress:' } = {}) {
+  const memory = new Map();
+
+  function read(gameId) {
+    if (storage) {
+      try {
+        const raw = storage.getItem(storageKeyPrefix + gameId);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (isRecord(parsed) && Number.isSafeInteger(parsed.lastRevision)
+            && (parsed.lastPresentationId === null || typeof parsed.lastPresentationId === 'string')) {
+            return { lastPresentationId: parsed.lastPresentationId, lastRevision: parsed.lastRevision };
+          }
+        }
+      } catch {
+        // 忽略受損的本機進度紀錄，退回記憶體狀態
+      }
+    }
+    return memory.get(gameId) ?? { lastPresentationId: null, lastRevision: -1 };
+  }
+
+  function write(gameId, progress) {
+    memory.set(gameId, progress);
+    if (storage) {
+      try {
+        storage.setItem(storageKeyPrefix + gameId, JSON.stringify(progress));
+      } catch {
+        // 儲存空間受限時維持記憶體追蹤
+      }
+    }
+  }
+
+  return {
+    getProgress: gameId => read(gameId),
+    shouldPlay(view) {
+      const presentation = view?.story?.presentation;
+      if (!view?.id || !presentation || !Array.isArray(presentation.beats) || presentation.beats.length === 0) {
+        return false;
+      }
+      const { lastPresentationId, lastRevision } = read(view.id);
+      if (presentation.id === lastPresentationId) return false;
+      return presentation.revision > lastRevision;
+    },
+    markPlayed(view) {
+      const presentation = view?.story?.presentation;
+      if (!view?.id || !presentation) return;
+      const current = read(view.id);
+      if (presentation.revision < current.lastRevision) return;
+      write(view.id, { lastPresentationId: presentation.id, lastRevision: presentation.revision });
+    },
+    reset(gameId) {
+      memory.delete(gameId);
+      if (storage) {
+        try {
+          storage.removeItem(storageKeyPrefix + gameId);
+        } catch {
+          // 忽略清除錯誤
+        }
+      }
+    },
+  };
 }

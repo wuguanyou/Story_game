@@ -91,4 +91,49 @@ describe('V2DevConsole', () => {
     await act(async () => fireEvent.click(screen.getByRole('button', { name: '建立遊戲' })));
     expect(screen.getByTestId('ending').textContent).toBe('06_dawn_gate');
   });
+
+  it('顯示劇情事件、選後演出段落並支援標記已播放', async () => {
+    const prologueOption = { type: 'earlyEvent', id: 'prologue', choice: 'keepTape' };
+    const initialWithStory = {
+      ...view(0),
+      availableCommands: [prologueOption],
+      story: {
+        source: 'test.pdf',
+        revision: 0,
+        events: [{
+          id: 'prologue', day: 1, title: '被刪除的錄影帶', summary: '序章摘要', sourcePages: [4], dialogueStatus: 'pending',
+          scenes: [{ id: 'newsBroadcast', name: '新聞畫面', assetStatus: 'pending', background: null, audio: [], lines: [] }],
+          options: [{ id: 'keepTape', label: '保存錄影帶', command: prologueOption }],
+        }],
+        presentation: { id: 'rev-0:initial', revision: 0, commandId: null, outcomeEventIds: [], beats: [] },
+      },
+    };
+    const afterPrologue = {
+      ...view(1),
+      availableCommands: [],
+      story: {
+        source: 'test.pdf',
+        revision: 1,
+        events: [],
+        presentation: {
+          id: 'rev-1:id-1', revision: 1, commandId: 'id-1', outcomeEventIds: [],
+          beats: [{
+            id: 'rev-1:choice:prologue:keepTape', kind: 'choice', sourceId: 'prologue/keepTape',
+            title: '被刪除的錄影帶', summary: '選後轉場', sourcePages: [4], dialogueStatus: 'pending',
+            scenes: [{ id: 'busTransition', name: '轉場：巴士駛入森林', assetStatus: 'pending', background: null, audio: [], lines: [] }],
+          }],
+        },
+      },
+    };
+    setup(json(201, initialWithStory), json(200, afterPrologue));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '建立遊戲' })));
+    expect(screen.getByTestId('story-event-prologue')).toBeTruthy();
+
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '保存錄影帶' })));
+    expect(screen.getByTestId('presentation-beats').textContent).toContain('轉場：巴士駛入森林');
+    expect(screen.getByTestId('presentation-id').textContent).toContain('待播放');
+
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '標記本次演出已播放' })));
+    expect(screen.getByTestId('presentation-id').textContent).toContain('無新段落或已播放');
+  });
 });
