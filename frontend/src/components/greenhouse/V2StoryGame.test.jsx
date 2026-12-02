@@ -150,6 +150,7 @@ describe('V2StoryGame 溫室正式畫面整合（Issue #35）', () => {
 
     await act(async () => fireEvent.click(screen.getByRole('button', { name: '開始新的 21 天考核' })));
     expect(screen.getByText('白棘療養院近日發生重大醫療事故。')).toBeTruthy();
+    expect(screen.getByTestId('v2-event-dialogue').textContent).toContain('被刪除的錄影帶');
 
     await act(async () => fireEvent.click(screen.getByRole('button', { name: '保存錄影帶' })));
     expect(calls[1].body.command).toEqual(prologueCmd);
@@ -159,6 +160,11 @@ describe('V2StoryGame 溫室正式畫面整合（Issue #35）', () => {
     await act(async () => fireEvent.click(screen.getByTestId('v2-presentation-next')));
     expect(screen.queryByTestId('v2-presentation-stage')).toBeNull();
     expect(screen.getByTestId('v2-event-dialogue')).toBeTruthy();
+
+    // 標記已播後，紀錄彈窗須立即反映剛播完的演出（無須等待下一次後端回應）
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '紀錄' })));
+    expect(screen.getByRole('dialog').textContent).toContain('巴士駛入森林。');
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '關閉視窗' })));
 
     // 重新建立 tracker 並以 GET 同步同一局：已播演出不得重複播放
     unmount();
