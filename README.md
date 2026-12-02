@@ -15,7 +15,7 @@
 
 ## 開發進度
 
-截至 2026-12-02，`main`（`ad34ea9`）已包含 [PR #68](https://github.com/wuguanyou/Story_game/pull/68)～[PR #77](https://github.com/wuguanyou/Story_game/pull/77)：V2 演出契約（`story.presentations` 與 `createV2PresentationTracker`）、完整 21 天累積式正式劇情 [v2-story.json](backend/stories/v2-story.json)（序章～第 21 天＋滿月危機＋16 人格技能＋6 結局／普通後備＋15 後日談）、獨立待核定候選設定 `acceptanceMidCandidate`，以及溫室正式畫面 V2 整合（#35）。
+截至 2026-12-02，`main`（`ad34ea9`）已包含 [PR #68](https://github.com/wuguanyou/Story_game/pull/68)～[PR #77](https://github.com/wuguanyou/Story_game/pull/77)：V2 演出契約（`story.presentations` 與 `createV2PresentationTracker`）、完整 21 天累積式正式劇情 [v2-story.json](backend/stories/v2-story.json)（序章～第 21 天＋滿月危機＋16 人格技能＋6 結局／普通後備＋15 後日談）、獨立待核定候選設定 `acceptanceMidCandidate`，以及溫室正式畫面 V2 整合（#35）。PR #78～#80 另補上真實瀏覽器 E2E 修正，並讓正式畫面不再顯示劇情檔的企劃摘要（`summary`）、隱藏數值與 K／E 代號，狀態面板依企劃 p.7、p.10 只顯示設備警報、不可逆傷害與證據／核心名稱（完整數值改由 [V2 開發測試台](http://127.0.0.1:5173/v2-dev.html) 檢視）。
 
 | 範圍 | main 上可用的成果 |
 | --- | --- |
@@ -79,7 +79,7 @@ flowchart LR
 | 檢查 | 結果 |
 | --- | --- |
 | 後端 | **275／275** 通過，涵蓋 V1、V2、第 15 天 `crisis_alarm` 與人格技能互斥、21 天完整 `v2-story.json`（七條結局路線）與 `acceptanceMidCandidate`。 |
-| 前端 | **45／45** 通過（Vitest，含溫室正式版 `V2StoryGame.test.jsx` 與 V1 `BackendGame.test.jsx`）。 |
+| 前端 | **46／46** 通過（Vitest，含溫室正式版 `V2StoryGame.test.jsx` 的企劃摘要不外洩、講者欄不重複標題與狀態面板回歸測試，以及 V1 `BackendGame.test.jsx`）。 |
 | 建置與型別 | 前端建置與後端 TypeScript 檢查均通過。 |
 | 劇情驗證（6 份） | V1 21 天 fixture 無警告、深度範本含 2 項預期警告；V2 四份劇情檔（完整 21 天 `v2-story.json`、`v2-prologue-day02.json`、`v2-crisis-ending.fixture.json`、`v2-mid-candidate.fixture.json`）均通過，未交付台詞／素材列出 `pending`。 |
 

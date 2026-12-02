@@ -90,6 +90,7 @@
   - [PR #75](https://github.com/wuguanyou/Story_game/pull/75)：清理 31 條本機與 29 條遠端歷史已合併分支、移除空殘留目錄，同步文件並建立 [P0/P1 規則決議清單](V2_RULE_DECISION_CHECKLIST.md)。
   - [PR #76](https://github.com/wuguanyou/Story_game/pull/76)：完成《植心溫室 2.0》第 15～21 天、16 種人格技能、危機專用區塊、6 結局＋普通後備與 15 後日談整合至 `backend/stories/v2-story.json`，並修復兩項第 15 天 P3（禁止 `personalitySkill` `afterScenes` 重複演出，新增第 14→15 天換日 `crisis_alarm`）。
   - [PR #77](https://github.com/wuguanyou/Story_game/pull/77)：完成溫室正式版 V2 畫面 `V2StoryGame`（零規則、單次演出播放、防連點、`stale_revision` 處理、危機與報告唯讀介面），保留本機預覽與 V1 後端測試模式。
+  - [PR #79](https://github.com/wuguanyou/Story_game/pull/79)（含已併入的 [PR #80](https://github.com/wuguanyou/Story_game/pull/80)）：講者欄退回事件標題時不重複顯示標籤；場景無逐句台詞時顯示「（本段正式台詞製作中）」，正式畫面、紀錄與結局頁不再顯示企劃摘要；依企劃 p.6、p.7、p.20 把玩家可見的標題、選項與場景名稱改為核心名稱與中文方案名，拿掉數值門檻與「待核定候選」字樣；狀態面板依企劃 p.7、p.10 改為只顯示設備警報、不可逆傷害與證據／核心名稱；修正「過度承諾」按鈕的指令 ID（`overpromise`）。
 - **驗證與 E2E 紀錄**（`main ad34ea9` 合併後四組 CI [46917127487](https://github.com/wuguanyou/Story_game/actions/runs/46917127487) 全數通過）：
-  - 後端 `275/275`、前端 `45/45`、型別檢查／建置／6 份劇情驗證（完整 21 天 `v2-story.json`）全數通過。
+  - 後端 `275/275`、前端 `45/45`（PR #79／#80 後為 `46/46`）、型別檢查／建置／6 份劇情驗證（完整 21 天 `v2-story.json`）全數通過。
   - 啟動本地前後端（`V2_CANDIDATE_PROFILE=acceptance` + `v2-story.json`）執行真實瀏覽器 E2E 驗收：通過點亮溫室、進入正式版 V2、序章選「保存錄影帶」取得 `E1`、第 1 天入院考核、耗盡 5 AP 換日至第 2 天並單次播放 `night_day1`、重整與載入不重播驗證（Console Error 與 API 失敗均為 0），並修正瀏覽器檢查發現的演目標籤排版與歷史紀錄即時更新問題。
