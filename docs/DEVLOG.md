@@ -66,3 +66,19 @@
 - **驗收**　PR #63 建立 21 天技術基準；HTTP 重播六個編號結局與普通後備，前端 client 以真實 HTTP 重播其中三條。main `c0f4b0f` 的後端 246 項、前端 35 項、建置和型別檢查通過，深度 fixture 保留兩項預期警告。
 - **正式交付**　候選規則核定、正式劇情與素材、正式畫面串接及正式遊戲試玩由既有 Issues 追蹤。[交接清單](NEXT_STEPS.md)
 - **公開部署前**　本輪未執行 HawkScan、完整安全性審查或部署環境負載測試。V1、V2 各使用程序記憶體保存遊戲，預設上限各 100 局，達上限拒絕建局，重啟清除。部署前需確認工作階段回收、容量、濫用防護及正式部署設定。[API 契約](V2_HTTP_API.md) · [部署 PR #43](https://github.com/wuguanyou/Story_game/pull/43)
+
+---
+
+## 2026-12-02｜V2 演出契約、序章～第 14 天正式劇情與中盤候選修正
+
+- **完成內容**：
+  - [PR #68](https://github.com/wuguanyou/Story_game/pull/68)、[PR #69](https://github.com/wuguanyou/Story_game/pull/69)：補齊團隊交接文件與 `availableCommands` 合法指令清單。
+  - [PR #70](https://github.com/wuguanyou/Story_game/pull/70)、[PR #71](https://github.com/wuguanyou/Story_game/pull/71)：建立 V2 劇情載入／驗證器、選後與引擎結果統一演出佇列 `story.presentations` 及前端 `createV2PresentationTracker`，確保重整、冪等重送與跨分頁不重播、不漏播。
+  - [PR #72](https://github.com/wuguanyou/Story_game/pull/72)、[PR #73](https://github.com/wuguanyou/Story_game/pull/73)：依《植心溫室 2.0》正式企劃 PDF（pp. 4、7、9～15、21）累積整合**序章至第 14 天**劇情至 `backend/stories/v2-story.json`。
+  - [PR #74](https://github.com/wuguanyou/Story_game/pull/74)：新增獨立待核定候選設定 `acceptanceMidCandidate`（第 10～14 天 0 AP 補信任事件、`k2MakeupRequiresPractice: false`、`coreMakeupWindow: "afterMainDay"`、`trustGateScope: "wholeEvent"`），並與 `v2-story.json` 完成整合驗證；原有 `acceptance` 基準保持不變。
+- **測試紀錄**（`main db6d9fb` 合併後四組 CI [46894570441](https://github.com/wuguanyou/Story_game/actions/runs/46894570441) 全數通過）：
+  - 後端 `273/273`、前端 `40/40`、後端 TypeScript 型別檢查與前端建置通過，2 份 V1 劇情與 4 份 V2 劇情檔驗證通過。
+- **已知保留項（待後續處理／核定）**：
+  - 第 15～21 天正式劇情與兩項第 15 天 P3（人格技能雙段演出風險、`crisis_alarm` 觸發事件）。
+  - 11 項正式企劃 vs 引擎差異（詳見 [V2 劇情指南](V2_STORY_GUIDE.md)）及 1 項 K2 重複數值 P2（`acceptanceMidCandidate` 下第 6 天未練習且第 9 天選 `day9/alone` 後再 `makeupCore K2`）。
+  - 正式前後端畫面整合（Issue #35）與團隊 P0／P1 規則核定（見 [P0/P1 規則決議清單](V2_RULE_DECISION_CHECKLIST.md)）。
