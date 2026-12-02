@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import BackendGame from './components/BackendGame.jsx';
 import TitleScreen, { readSettings } from './components/greenhouse/TitleScreen.jsx';
 import StoryGame from './components/greenhouse/StoryGame.jsx';
+import V2StoryGame from './components/greenhouse/V2StoryGame.jsx';
 import { story, START_NODE } from './stories/index.js';
 
 const STORAGE_KEY = 'greenhouse-ui-progress-v1';
@@ -89,6 +90,17 @@ export default function App() {
     );
   }
 
+  if (screen === 'v2') {
+    return (
+      <div className={`greenhouse-app text-${settings.textSize}${settings.reducedMotion ? ' reduce-motion' : ''}`}>
+        <V2StoryGame
+          settings={settings}
+          onExit={() => setScreen('home')}
+        />
+      </div>
+    );
+  }
+
   if (screen === 'game') {
     return (
       <StoryGame
@@ -110,6 +122,7 @@ export default function App() {
       <TitleScreen
         onBackend={() => setScreen('backend')}
         onStart={start}
+        onStartV2={() => setScreen('v2')}
         onContinue={resume}
         hasSave={hasSave}
         settings={settings}
