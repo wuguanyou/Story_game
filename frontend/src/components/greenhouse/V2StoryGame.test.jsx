@@ -267,7 +267,10 @@ describe('V2StoryGame 溫室正式畫面整合（Issue #35）', () => {
         { type: 'resolveMotherPlant', plan: 'evacuate' },
         { type: 'rescue', patientId: 'A', choice: 'openWithConsent' },
       ],
-      state: { day: 2, ap: 5, patients: {
+      state: { day: 2, ap: 5,
+        evidence: { E1: false, E2: false, E3: true, E4: false, E5: false },
+        cores: { K1: false, K2: true, K3: false },
+        patients: {
         A: { H: 20, T: 10, R: 85, D: 0 },
         B: { H: 15, T: 30, R: 30, D: 0 },
         C: { H: 10, T: 5, R: 40, D: 0 },
@@ -296,6 +299,16 @@ describe('V2StoryGame 溫室正式畫面整合（Issue #35）', () => {
     expect(screen.getByRole('button', { name: '危機救援（沈霧）：由他決定開門' })).toBeTruthy();
     expect(document.body.textContent).toContain('警報：沈霧');
     expect(document.body.textContent).not.toContain('R≥80');
+
+    // 狀態面板：只顯示警報與名稱，不列數值與代號（企劃 p.7、p.10）
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: /狀態/ })));
+    const panel = screen.getByTestId('v2-status-panel');
+    expect(panel.textContent).toContain('⚠ 警報中');
+    expect(panel.textContent).not.toMatch(/H 治癒|T 信任|R 暴走|D 依賴|母株負荷|rev |候選設定檔/);
+    expect(panel.textContent).not.toContain('85');
+    expect(panel.textContent).toContain('設備圖');
+    expect(panel.textContent).toContain('夏藤（自我成長）');
+    expect(panel.textContent).not.toMatch(/\bE3\b|\bK2\b/);
   });
 
   it('第 15 天危機唯讀面板與第 21 天最終報告正確渲染且不重複播放演出', async () => {

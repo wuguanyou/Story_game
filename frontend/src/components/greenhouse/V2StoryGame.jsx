@@ -35,6 +35,15 @@ const CORE_LABELS = {
   K3: '赤野（放下自責）',
 };
 
+// 企劃證據名稱（E1 p.4、E2 p.12、E3 p.14、E4 p.15、E5 p.17）；玩家畫面不顯示 E1～E5 代號。
+const EVIDENCE_LABELS = {
+  E1: '事故錄影',
+  E2: '病歷編號',
+  E3: '設備圖',
+  E4: '母株紀錄',
+  E5: '顧岑錄音',
+};
+
 // 企劃 p.20 危機救援與母株方案名稱，避免顯示英文指令 id。
 const RESCUE_LABELS = {
   openWithConsent: '由他決定開門',
@@ -676,29 +685,26 @@ export default function V2StoryGame({ session: injectedSession, tracker: injecte
 
       {panel === 'status' && (
         <ModalDialog title="考核狀態與檔案" onClose={() => setPanel(null)}>
-          <div className="v2-status-grid">
+          {/* 企劃 p.7：第 15 天前只顯示病患反應及設備警報；p.10：母株代價暫不直接顯示。
+              正式畫面不列 H／T／R／D／M／W 數值與 K／E 代號，完整數值請用開發主控台。 */}
+          <div className="v2-status-grid" data-testid="v2-status-panel">
             <dl className="v2-kv">
               <div><dt>遊戲 ID</dt><dd>{game.id}</dd></div>
-              <div><dt>候選設定檔</dt><dd>{game.profile}（未核定）</dd></div>
-              <div><dt>日期 / AP / 版本</dt><dd>{`第 ${state.day} 天 / ${state.ap} AP / rev ${game.revision}`}</dd></div>
-              <div><dt>M（母株負荷）／ W（警戒）</dt><dd>{`${state.M} ／ ${state.W}`}{state.day < 15 ? '（第 15 天前僅供開發階段檢視 M）' : ''}</dd></div>
-              <div><dt>已取得證據</dt><dd>{Object.entries(state.evidence).filter(([, has]) => has).map(([id]) => id).join(' ') || '尚無'}</dd></div>
-              <div><dt>已完成核心</dt><dd>{Object.entries(state.cores).filter(([, has]) => has).map(([id]) => id).join(' ') || '尚無'}</dd></div>
-              <div><dt>MBTI 人格鎖定</dt><dd>{state.personality?.locked?.type ?? (state.day < 15 ? '第 15 天鎖定（第 15 天前不顯示結局）' : '未完整判定')}</dd></div>
+              <div><dt>日期 / AP</dt><dd>{`第 ${state.day} 天 / ${state.ap} AP`}</dd></div>
+              <div><dt>已取得證據</dt><dd>{Object.entries(state.evidence).filter(([, has]) => has).map(([id]) => EVIDENCE_LABELS[id] ?? id).join('、') || '尚無'}</dd></div>
+              <div><dt>已完成核心</dt><dd>{Object.entries(state.cores).filter(([, has]) => has).map(([id]) => CORE_LABELS[id] ?? id).join('、') || '尚無'}</dd></div>
+              <div><dt>人格</dt><dd>{state.personality?.locked?.type ?? (state.day < 15 ? '第 15 天鎖定' : '未完整判定')}</dd></div>
             </dl>
             <table className="v2-status-table">
               <thead>
-                <tr><th>病患</th><th>H 治癒</th><th>T 信任</th><th>R 暴走</th><th>D 依賴</th><th>危機／傷害</th></tr>
+                <tr><th>病患</th><th>設備警報</th><th>不可逆傷害</th></tr>
               </thead>
               <tbody>
                 {PATIENTS.map(pid => (
                   <tr key={pid}>
                     <td>{PATIENT_NAMES[pid]}</td>
-                    <td>{state.patients[pid].H}</td>
-                    <td>{state.patients[pid].T}</td>
-                    <td>{state.patients[pid].R}{state.patients[pid].R >= 80 ? ' ⚠' : ''}</td>
-                    <td>{state.patients[pid].D}</td>
-                    <td>{state.irreversibleInjuries?.[pid] ? '不可逆傷害' : '正常'}</td>
+                    <td>{state.patients[pid].R >= 80 ? '⚠ 警報中' : '無'}</td>
+                    <td>{state.irreversibleInjuries?.[pid] ? '有' : '無'}</td>
                   </tr>
                 ))}
               </tbody>
