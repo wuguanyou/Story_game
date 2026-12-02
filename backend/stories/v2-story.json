@@ -325,7 +325,9 @@
     { "id": "makeupCoreK3After", "name": "補做核心完成：赤野（K3）", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "fullMoonEveDay14", "name": "滿月前夕：中央溫室與病房準備", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "day14AfterPrepareIsolation", "name": "滿月前夕：準備隔離設備完成", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
-    { "id": "day14AfterBookBackup", "name": "滿月前夕：預約外援完成", "assetStatus": "pending", "background": null, "audio": [], "lines": [] }
+    { "id": "day14AfterBookBackup", "name": "滿月前夕：預約外援完成", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "trustFollowupPrompt", "name": "補信任事件：赤野的家庭合照（待核定候選）", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day10TrustFollowupScene", "name": "第 10～14 天補信任事件完成", "assetStatus": "pending", "background": null, "audio": [], "lines": [] }
   ],
   "events": [
     {
@@ -657,10 +659,9 @@
     {
       "id": "makeupCoreDay9",
       "day": 9,
-      "after": ["day9"],
-      "title": "核心補做（第 9 天）",
-      "summary": "未於主事件取得核心標記者，達信任門檻後可花 1 AP 補做。",
-      "sourcePages": [7, 12, 13],
+      "title": "核心補做（第 9 天：沈霧 K1）",
+      "summary": "未於主事件取得核心標記者，達信任門檻後可花 1 AP 補做（不因他人的當日主事件受阻）。",
+      "sourcePages": [7, 12],
       "dialogueStatus": "pending",
       "scenes": ["coreMakeupEntry"],
       "options": [
@@ -669,12 +670,40 @@
           "label": "補做核心：沈霧（K1）",
           "command": { "type": "midEvent", "id": "makeupCore", "core": "K1" },
           "afterScenes": ["makeupCoreK1After"]
-        },
+        }
+      ]
+    },
+    {
+      "id": "makeupCoreK2Day9",
+      "day": 9,
+      "after": ["day9"],
+      "title": "核心補做（第 9 天：夏藤 K2）",
+      "summary": "僅於允許當日補做之基準設定（days8To14）時於第 9 天主事件後開放補做 K2。",
+      "sourcePages": [7, 13],
+      "dialogueStatus": "pending",
+      "scenes": ["coreMakeupEntry"],
+      "options": [
         {
           "id": "makeupK2",
           "label": "補做核心：夏藤（K2）",
           "command": { "type": "midEvent", "id": "makeupCore", "core": "K2" },
           "afterScenes": ["makeupCoreK2After"]
+        }
+      ]
+    },
+    {
+      "id": "trustFollowupDay10",
+      "day": 10,
+      "title": "補信任事件（第 10 天，待核定候選）",
+      "summary": "僅於啟用補信任候選設定且 needsTrustFollowup 為真時可用，0 AP、無數值獎勵並一次性清除旗標。",
+      "sourcePages": [11, 13],
+      "dialogueStatus": "pending",
+      "scenes": ["trustFollowupPrompt"],
+      "options": [
+        {
+          "id": "trustFollowup",
+          "label": "進行補信任對話",
+          "command": { "type": "midEvent", "id": "trustFollowup" }
         }
       ]
     },
@@ -710,9 +739,8 @@
     {
       "id": "makeupCoreDay10",
       "day": 10,
-      "after": ["day10"],
-      "title": "核心補做（第 10 天）",
-      "summary": "未於主事件取得核心標記者，達信任門檻後可花 1 AP 補做。",
+      "title": "核心補做（第 10 天：K1／K2）",
+      "summary": "未於主事件取得核心標記者，達信任門檻後可花 1 AP 補做（不因他人的當日主事件受阻）。",
       "sourcePages": [7, 12, 13],
       "dialogueStatus": "pending",
       "scenes": ["coreMakeupEntry"],
@@ -728,12 +756,40 @@
           "label": "補做核心：夏藤（K2）",
           "command": { "type": "midEvent", "id": "makeupCore", "core": "K2" },
           "afterScenes": ["makeupCoreK2After"]
-        },
+        }
+      ]
+    },
+    {
+      "id": "makeupCoreK3Day10",
+      "day": 10,
+      "after": ["day10"],
+      "title": "核心補做（第 10 天：赤野 K3）",
+      "summary": "僅於允許當日補做之基準設定（days8To14）時於第 10 天主事件後開放補做 K3。",
+      "sourcePages": [7, 13],
+      "dialogueStatus": "pending",
+      "scenes": ["coreMakeupEntry"],
+      "options": [
         {
           "id": "makeupK3",
           "label": "補做核心：赤野（K3）",
           "command": { "type": "midEvent", "id": "makeupCore", "core": "K3" },
           "afterScenes": ["makeupCoreK3After"]
+        }
+      ]
+    },
+    {
+      "id": "trustFollowupDay11",
+      "day": 11,
+      "title": "補信任事件（第 11 天，待核定候選）",
+      "summary": "僅於啟用補信任候選設定且 needsTrustFollowup 為真時可用，0 AP、無數值獎勵並一次性清除旗標。",
+      "sourcePages": [11, 13],
+      "dialogueStatus": "pending",
+      "scenes": ["trustFollowupPrompt"],
+      "options": [
+        {
+          "id": "trustFollowup",
+          "label": "進行補信任對話",
+          "command": { "type": "midEvent", "id": "trustFollowup" }
         }
       ]
     },
@@ -780,9 +836,8 @@
     {
       "id": "makeupCoreDay11",
       "day": 11,
-      "after": ["day11"],
       "title": "核心補做（第 11 天）",
-      "summary": "未於主事件取得核心標記者，達信任門檻後可花 1 AP 補做。",
+      "summary": "未於主事件取得核心標記者，達信任門檻後可花 1 AP 補做（不因當日主事件受阻）。",
       "sourcePages": [7, 12, 13],
       "dialogueStatus": "pending",
       "scenes": ["coreMakeupEntry"],
@@ -804,6 +859,22 @@
           "label": "補做核心：赤野（K3）",
           "command": { "type": "midEvent", "id": "makeupCore", "core": "K3" },
           "afterScenes": ["makeupCoreK3After"]
+        }
+      ]
+    },
+    {
+      "id": "trustFollowupDay12",
+      "day": 12,
+      "title": "補信任事件（第 12 天，待核定候選）",
+      "summary": "僅於啟用補信任候選設定且 needsTrustFollowup 為真時可用，0 AP、無數值獎勵並一次性清除旗標。",
+      "sourcePages": [11, 13],
+      "dialogueStatus": "pending",
+      "scenes": ["trustFollowupPrompt"],
+      "options": [
+        {
+          "id": "trustFollowup",
+          "label": "進行補信任對話",
+          "command": { "type": "midEvent", "id": "trustFollowup" }
         }
       ]
     },
@@ -839,9 +910,8 @@
     {
       "id": "makeupCoreDay12",
       "day": 12,
-      "after": ["day12"],
       "title": "核心補做（第 12 天）",
-      "summary": "未於主事件取得核心標記者，達信任門檻後可花 1 AP 補做。",
+      "summary": "未於主事件取得核心標記者，達信任門檻後可花 1 AP 補做（不因當日主事件受阻）。",
       "sourcePages": [7, 12, 13],
       "dialogueStatus": "pending",
       "scenes": ["coreMakeupEntry"],
@@ -863,6 +933,22 @@
           "label": "補做核心：赤野（K3）",
           "command": { "type": "midEvent", "id": "makeupCore", "core": "K3" },
           "afterScenes": ["makeupCoreK3After"]
+        }
+      ]
+    },
+    {
+      "id": "trustFollowupDay13",
+      "day": 13,
+      "title": "補信任事件（第 13 天，待核定候選）",
+      "summary": "僅於啟用補信任候選設定且 needsTrustFollowup 為真時可用，0 AP、無數值獎勵並一次性清除旗標。",
+      "sourcePages": [11, 13],
+      "dialogueStatus": "pending",
+      "scenes": ["trustFollowupPrompt"],
+      "options": [
+        {
+          "id": "trustFollowup",
+          "label": "進行補信任對話",
+          "command": { "type": "midEvent", "id": "trustFollowup" }
         }
       ]
     },
@@ -914,9 +1000,8 @@
     {
       "id": "makeupCoreDay13",
       "day": 13,
-      "after": ["day13"],
       "title": "核心補做（第 13 天）",
-      "summary": "未於主事件取得核心標記者，達信任門檻後可花 1 AP 補做。",
+      "summary": "未於主事件取得核心標記者，達信任門檻後可花 1 AP 補做（不因當日主事件受阻）。",
       "sourcePages": [7, 12, 13],
       "dialogueStatus": "pending",
       "scenes": ["coreMakeupEntry"],
@@ -938,6 +1023,22 @@
           "label": "補做核心：赤野（K3）",
           "command": { "type": "midEvent", "id": "makeupCore", "core": "K3" },
           "afterScenes": ["makeupCoreK3After"]
+        }
+      ]
+    },
+    {
+      "id": "trustFollowupDay14",
+      "day": 14,
+      "title": "補信任事件（第 14 天，待核定候選）",
+      "summary": "僅於啟用補信任候選設定且 needsTrustFollowup 為真時可用，0 AP、無數值獎勵並一次性清除旗標。",
+      "sourcePages": [11, 13],
+      "dialogueStatus": "pending",
+      "scenes": ["trustFollowupPrompt"],
+      "options": [
+        {
+          "id": "trustFollowup",
+          "label": "進行補信任對話",
+          "command": { "type": "midEvent", "id": "trustFollowup" }
         }
       ]
     },
@@ -1095,6 +1196,14 @@
       "sourcePages": [15],
       "dialogueStatus": "pending",
       "scenes": ["day13OriginExplainedScene"]
+    },
+    {
+      "id": "day10_trustFollowup",
+      "title": "第 10～14 天補信任事件完成",
+      "summary": "以免費對話完成補信任事件，一次性清除 needsTrustFollowup，解鎖第 10 天主事件及 K3 補做入口（待核定候選）。",
+      "sourcePages": [11, 13],
+      "dialogueStatus": "pending",
+      "scenes": ["day10TrustFollowupScene"]
     }
   ]
 }

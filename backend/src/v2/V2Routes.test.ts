@@ -1124,12 +1124,12 @@ test("V2 API 正式累積劇情 v2-story.json：第 8～14 天核心取得、信
     await player.command({ type: "action", id: "listenMemory", patientId: "C" });
     await player.command({ type: "advanceDay" }); // Day 10: C.T=36
 
-    // Day 10: needsTrustFollowup 封鎖 day10；C.T>=50 後露出 makeupCoreDay10（僅 makeupK3），不在此日補做留給第 14 天
+    // Day 10: needsTrustFollowup 封鎖 day10；C.T>=50 後露出 makeupCoreK3Day10（僅 makeupK3），不在此日補做留給第 14 天
     assert.equal(player.view.state.day, 10);
     assert.deepEqual(storyEvents(player), []);
     for (let i = 0; i < 2; i++) await player.command({ type: "action", id: "listenMemory", patientId: "C" });
     assert.ok(player.view.state.patients.C.T >= 50);
-    assert.deepEqual(storyEvents(player).map(e => e.id), ["makeupCoreDay10"]);
+    assert.deepEqual(storyEvents(player).map(e => e.id), ["makeupCoreK3Day10"]);
     assert.deepEqual(storyEvents(player)[0].options.map(o => o.id), ["makeupK3"]);
     for (let i = 0; i < 3; i++) await player.command({ type: "action", id: "listenMemory", patientId: "B" });
     await player.command({ type: "advanceDay" }); // Day 11: B.T=45

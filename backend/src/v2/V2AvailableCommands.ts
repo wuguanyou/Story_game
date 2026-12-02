@@ -44,6 +44,7 @@ export function v2CommandCandidates(state: V2GameState): V2ClientCommand[] {
   );
   if (day >= 8 && day <= 14) {
     commands.push(...Object.keys(V2_CORE_DETAILS).map(core => ({ type: "midEvent", id: "makeupCore", core })));
+    if (day >= 10) commands.push({ type: "midEvent", id: "trustFollowup" });
   }
   if (day === 14) {
     commands.push({ type: "midEvent", id: "prepareIsolation" }, { type: "midEvent", id: "bookBackup" });

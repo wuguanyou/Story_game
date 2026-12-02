@@ -9,7 +9,8 @@ const policy: V2MidEventPolicy = {
   trustGateScope: "wholeEvent", basementAccess: "sameVisit",
   treatmentInvestigationCost: 1, patientEventCountsAsVisit: true,
   day9AllDayCost: 3, coreMakeupLimit: "globalOnce", coreMakeupWindow: "afterMainDay",
-  k2MakeupRequiresPractice: true, cutRootsBlocksE3Backup: true, bookBackupCost: 0
+  k2MakeupRequiresPractice: true, cutRootsBlocksE3Backup: true, bookBackupCost: 0,
+  day10TrustFollowup: "disabled"
 };
 
 const earlyPolicy: V2EarlyEventPolicy = {
@@ -194,4 +195,53 @@ test("Day 13 E4 使 W 從 2 升到 3 時，E3 補查依入場候選口徑處理"
   assert.deepEqual(afterE4, before);
   const reverse = executeV2MidEvent(executeV2MidEvent(state, e3, recheck), e4, recheck);
   assert.equal(reverse.evidence.E3 && reverse.evidence.E4, true);
+});
+
+test("候選規則：第 10～14 天一次性 0 AP 補信任事件清除旗標，並與 K3 補做一致檢查", () => {
+  const candidatePolicy: V2MidEventPolicy = {
+    ...policy,
+    day10TrustFollowup: "freeDialogue",
+    k2MakeupRequiresPractice: false
+  };
+  const missed = executeV2EarlyEvent(withTrust(5, 10), { id: "day5", choice: "askPhoto" }, earlyPolicy);
+  assert.equal(missed.earlyEvents.needsTrustFollowup, true);
+
+  // 未啟用候選設定時維持原有拒絕行為，且一般狀態不可執行
+  const day10Low = { ...withTrust(10, 50), earlyEvents: missed.earlyEvents };
+  assert.throws(() => executeV2MidEvent(day10Low, { id: "trustFollowup" }, policy), /未啟用/);
+  assert.throws(() => executeV2MidEvent({ ...withTrust(9, 50), earlyEvents: missed.earlyEvents }, { id: "trustFollowup" }, candidatePolicy), /第 10～14 天/);
+  assert.throws(() => executeV2MidEvent({ ...withTrust(15, 50), earlyEvents: missed.earlyEvents }, { id: "trustFollowup" }, candidatePolicy), /第 8～14 天/);
+  assert.throws(() => executeV2MidEvent(withTrust(10, 50), { id: "trustFollowup" }, candidatePolicy), /不需要補信任/);
+  assert.throws(() => executeV2MidEvent({ ...day10Low, nightSettled: true }, { id: "trustFollowup" }, candidatePolicy), /已結算/);
+  assert.throws(
+    () => executeV2MidEvent(day10Low, { id: "trustFollowup", choice: "extra" } as unknown as V2MidEventRequest, candidatePolicy),
+    /額外參數/
+  );
+
+  // 旗標未清除前，Day 10 主事件與後續 K3 補做皆遭封鎖
+  const day11Blocked = { ...withTrust(11, 50), earlyEvents: missed.earlyEvents };
+  assert.throws(() => executeV2MidEvent(day10Low, { id: "day10", choice: "writeLetter" }, candidatePolicy), /補信任事件/);
+  assert.throws(() => executeV2MidEvent(day11Blocked, { id: "makeupCore", core: "K3" }, candidatePolicy), /補做 K3 前需要先完成補信任事件/);
+
+  // Day 10 執行一次：0 AP、不改數值與探訪、僅清除旗標並記錄完成
+  const clearedDay10 = executeV2MidEvent(day10Low, { id: "trustFollowup" }, candidatePolicy);
+  assert.equal(clearedDay10.ap, day10Low.ap);
+  assert.deepEqual(clearedDay10.patients, day10Low.patients);
+  assert.deepEqual(clearedDay10.visitedToday, []);
+  assert.equal(clearedDay10.earlyEvents.needsTrustFollowup, false);
+  assert.equal(clearedDay10.midEvents.trustFollowupCompleted, true);
+  assert.throws(() => executeV2MidEvent(clearedDay10, { id: "trustFollowup" }, candidatePolicy), /補信任事件已完成/);
+
+  // 清除後 K3 仍須符合 T>=50
+  assert.throws(
+    () => executeV2MidEvent({ ...clearedDay10, patients: { ...clearedDay10.patients, C: { ...clearedDay10.patients.C, T: 49 } } }, { id: "day10", choice: "writeLetter" }, candidatePolicy),
+    /T≥50/
+  );
+  assert.equal(executeV2MidEvent(clearedDay10, { id: "day10", choice: "writeLetter" }, candidatePolicy).cores.K3, true);
+
+  // 錯過第 10 天後，第 11～14 天仍可執行一次並解鎖 K3 補做，避免永久封鎖
+  const day14Blocked = { ...withTrust(14, 50), earlyEvents: missed.earlyEvents };
+  const clearedDay14 = executeV2MidEvent(day14Blocked, { id: "trustFollowup" }, candidatePolicy);
+  assert.equal(clearedDay14.earlyEvents.needsTrustFollowup, false);
+  assert.equal(executeV2MidEvent(clearedDay14, { id: "makeupCore", core: "K3" }, candidatePolicy).cores.K3, true);
 });
