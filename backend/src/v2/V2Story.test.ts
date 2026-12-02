@@ -197,6 +197,9 @@ test("V2 危機與結局測試資料可編譯並於危機階段及結局鎖定�
 
 test("V2 劇情驗證拒絕專用危機／結局／後日談與 outcomes 或危機 afterScenes 重複綁定", () => {
   const duplicateCases: [string, (input: ReturnType<typeof crisisEndingFixture>) => void, RegExp][] = [
+    ["crisis.stages.inactive + outcomes.crisis_alarm", input => {
+      input.outcomes.push({ id: "crisis_alarm", title: "重複", summary: "重複", sourcePages: [16], dialogueStatus: "pending", scenes: ["crisisAlarm"] });
+    }, /outcomes\.crisis_alarm: 與專用演出區塊重複綁定/],
     ["crisis.stages.complete + outcomes.crisis_complete", input => {
       input.outcomes.push({ id: "crisis_complete", title: "重複", summary: "重複", sourcePages: [20], dialogueStatus: "pending", scenes: ["crisisStageComplete"] });
     }, /outcomes\.crisis_complete: 與專用演出區塊重複綁定/],
@@ -223,7 +226,25 @@ test("V2 劇情驗證拒絕專用危機／結局／後日談與 outcomes 或危�
     }, /events\.crisisRescueA\.options\.openWithConsent\.afterScenes: 與結果演出重複綁定/],
     ["resolveMotherPlant afterScenes + crisis.motherPlants", input => {
       input.events.find((e: { id: string }) => e.id === "crisisMotherPlant").options[0].afterScenes = ["crisisMotherSupport"];
-    }, /events\.crisisMotherPlant\.options\.support\.afterScenes: 與結果演出重複綁定/]
+    }, /events\.crisisMotherPlant\.options\.support\.afterScenes: 與結果演出重複綁定/],
+    ["personalitySkill afterScenes + outcomes.crisis_skill_*", input => {
+      input.events.push({
+        id: "crisisPersonalitySkill",
+        day: 15,
+        after: ["crisisBegin"],
+        title: "人格技能",
+        summary: "發動技能",
+        sourcePages: [8, 20],
+        dialogueStatus: "pending",
+        scenes: ["crisisStageRescue"],
+        options: [{
+          id: "useISFJ",
+          label: "安全庇護",
+          command: { type: "personalitySkill", target: "A" },
+          afterScenes: ["crisisSkillISFJ"]
+        }]
+      });
+    }, /events\.crisisPersonalitySkill\.options\.useISFJ\.afterScenes: 與結果演出重複綁定（outcomes\.crisis_skill_ISFJ）/]
   ];
 
   for (const [name, mutate, expected] of duplicateCases) {
@@ -338,7 +359,41 @@ test("V2 劇情允許正確日期的指令，即使仍需在遊戲中達成解�
   }
 });
 
-test("累積式正式劇情檔 v2-story.json 涵蓋序章至第 14 天台詞、選項、夜間與延遲後果", () => {
+test("第 14→15 天換日自動發出 crisis_alarm 並解析 crisis.stages.inactive（不漏播）", () => {
+  const compiled = compileV2Story(crisisEndingFixture());
+  assert.equal(isKnownV2OutcomeEventId("crisis_alarm"), true);
+
+  let state = createV2Game(V2_ACCEPTANCE_CANDIDATES);
+  const dailyCare = ["A", "B", "C", "A", "B"] as const;
+  while (state.day < 14) {
+    for (let ap = 0; ap < 5; ap++) {
+      state = applyV2Command(state, { commandId: `d${state.day}-a${ap}`, type: "action", request: { id: "coPlan", patientId: dailyCare[ap] } });
+    }
+    state = applyV2Command(state, { commandId: `d${state.day}-adv`, type: "advanceDay" });
+  }
+  for (let ap = 0; ap < 5; ap++) {
+    state = applyV2Command(state, { commandId: `d14-a${ap}`, type: "action", request: { id: "coPlan", patientId: dailyCare[ap] } });
+  }
+  const adv15 = { commandId: "d14-adv", type: "advanceDay" } as const;
+  const day15 = applyV2Command(state, adv15);
+  assert.equal(day15.day, 15);
+  const emitted = getV2TransitionEventIds(state, day15, adv15);
+  assert.deepEqual(emitted, ["night_day14", "crisis_alarm"]);
+
+  const pres = resolveV2TransitionPresentation(compiled, {
+    revision: 80,
+    commandId: "d14-adv",
+    day: 14,
+    command: { type: "advanceDay" },
+    outcomeEventIds: emitted
+  });
+  assert.deepEqual(
+    pres.beats.map(beat => ({ kind: beat.kind, sourceId: beat.sourceId, scenes: beat.scenes.map(s => s.id) })),
+    [{ kind: "outcome", sourceId: "crisis_alarm", scenes: ["crisisAlarm"] }]
+  );
+});
+
+test("累積式正式劇情檔 v2-story.json 涵蓋序章至第 21 天台詞、選項、夜間、危機、結局與後日談", () => {
   const officialFile = new URL("../../stories/v2-story.json", import.meta.url);
   const compiled = compileV2Story(JSON.parse(readFileSync(officialFile, "utf8")));
   const allEvents = [...compiled.eventsByDay.values()].flat();
@@ -374,11 +429,32 @@ test("累積式正式劇情檔 v2-story.json 涵蓋序章至第 14 天台詞、�
       "13:backupE3",
       "13:makeupCoreDay13",
       "14:trustFollowupDay14",
-      "14:day14"
+      "14:day14",
+      "15:crisisBegin",
+      "15:crisisRescueA",
+      "15:crisisRescueB",
+      "15:crisisRescueC",
+      "15:crisisPersonalitySkill",
+      "15:crisisProceedMotherPlant",
+      "15:crisisMotherPlant",
+      "16:day16",
+      "17:day17",
+      "18:day18",
+      "18:makeupL",
+      "19:day19",
+      "20:day20",
+      "21:day21",
+      "21:day21SubmitReport"
     ]
   );
+  assert.equal(compiled.outcomes.size, 34);
+  assert.equal(compiled.crisis.stages.size, 4);
+  assert.equal(compiled.crisis.rescues.size, 9);
+  assert.equal(compiled.crisis.motherPlants.size, 4);
+  assert.equal(compiled.endings.size, 7);
+  assert.equal(compiled.epilogues.size, 15);
   assert.deepEqual(
-    [...compiled.outcomes.keys()],
+    [...compiled.outcomes.keys()].slice(0, 15),
     [
       "night_day1",
       "night_day2_askedForHelp",
@@ -398,7 +474,7 @@ test("累積式正式劇情檔 v2-story.json 涵蓋序章至第 14 天台詞、�
     ]
   );
 
-  // 核對第 3～14 天企劃原文引文與選項
+  // 核對第 3～21 天企劃原文引文與選項
   assert.equal(compiled.eventsByDay.get(3)?.[0].scenes[0].lines[0].text, "你走了以後，還會回來嗎？");
   assert.equal(compiled.eventsByDay.get(4)?.[0].scenes[0].lines[0].text, "數字下降，不代表他們真的好起來。");
   assert.equal(compiled.eventsByDay.get(5)?.[0].scenes[0].lines[0].text, "誰准你們翻我的東西？");
@@ -424,6 +500,14 @@ test("累積式正式劇情檔 v2-story.json 涵蓋序章至第 14 天台詞、�
     compiled.eventsByDay.get(14)?.find(e => e.id === "day14")?.options.map(o => o.id),
     ["makeupK1", "makeupK2", "makeupK3", "prepareIsolation", "bookBackup"]
   );
+  assert.equal(compiled.eventsByDay.get(15)?.find(e => e.id === "crisisBegin")?.scenes[0].lines[0].text, "我不值得被救");
+  assert.deepEqual(
+    compiled.eventsByDay.get(20)?.find(e => e.id === "day20")?.scenes[0].lines.map(l => l.text),
+    ["謝謝你讓我決定。", "離別不代表我不值得被愛。", "活下去不是背叛過去。"]
+  );
+  assert.equal(compiled.eventsByDay.get(21)?.find(e => e.id === "day21")?.scenes[0].lines[0].text, "你找到自己想成為的植心師了嗎？");
+  assert.equal(compiled.endings.get("01_symbiotic_flower")?.scenes[0].lines[0].text, "這一次，是我自己選擇相信你。");
+  assert.equal(compiled.endings.get("06_dawn_gate")?.scenes[0].lines[1].text, "去任何我們自己想去的地方。");
 
   // 驗證第 10～14 天補信任事件、第 11 天童年閃回與第 13 天身世資訊僅由 outcomes 解析單一段落，不重複播放
   const day10Followup = resolveV2TransitionPresentation(compiled, {

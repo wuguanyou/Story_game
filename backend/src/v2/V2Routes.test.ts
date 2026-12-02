@@ -633,6 +633,7 @@ test("V2 API 劇情契約：七條路線全程驗證第 15 天危機演出與第
       // 唯一自動播放來源驗證：每個一次性的危機、結局與後日談事件在 story.presentations 恰好出現 1 次
       const beatSourceIds = view.story.presentations.flatMap(item => item.beats.map(beat => beat.sourceId));
       const countOf = (sourceId: string) => beatSourceIds.filter(id => id === sourceId).length;
+      assert.equal(countOf("crisis_alarm"), 1, route.name);
       assert.equal(countOf("crisis_begin"), 1, route.name);
       assert.equal(countOf("crisis_motherPlant_ready"), 1, route.name);
       assert.equal(countOf("crisis_complete"), 1, route.name);
@@ -701,6 +702,7 @@ test("V2 API 劇情契約：第 15 天危機各階段、冪等重送與重新讀
     const orderedSources = fetched.body.story!.presentations.flatMap((item: { beats: { sourceId: string }[] }) =>
       item.beats.map(beat => beat.sourceId));
     assert.deepEqual(orderedSources, [
+      "crisis_alarm",
       "crisis_begin",
       "crisis_rescue_A_openWithConsent",
       "crisis_rescue_B_releaseIndependently",
@@ -1314,5 +1316,161 @@ test("V2 API 正式累積劇情 v2-story.json：第 8～14 天核心取得、信
     assert.equal(player.view.state.W, 3);
     assert.equal(player.view.state.evidence.E4, true);
     assert.equal(player.view.story!.events.some((e: { id: string }) => e.id === "backupE3"), false);
+  });
+});
+
+test("V2 API 正式累積劇情 v2-story.json：序章至第 21 天七條結局路線與第 15～21 天分支驗證", async () => {
+  const story = loadV2Story(fileURLToPath(new URL("../../stories/v2-story.json", import.meta.url)));
+  const spendRemainingAp = async (player: Player, patientId: "A" | "B" | "C" = "A") => {
+    while (player.view.state.ap > 0) {
+      await player.command({ type: "action", id: "coPlan", patientId });
+    }
+  };
+  await withApi({ ...acceptance, story }, async api => {
+    for (const [route, ending] of routes) {
+      const player = await playOverHttp(api, route);
+      const view = player.view as View & {
+        story: {
+          events: unknown[];
+          presentation: { id: string; outcomeEventIds: string[] };
+          presentations: { id: string; revision: number; outcomeEventIds: string[]; beats: { sourceId: string; scenes: { id: string }[] }[] }[];
+          ending?: {
+            id: string;
+            achievementId: string | null;
+            confinedToGreenhouse: boolean;
+            presentation: { id: string; scenes: { id: string }[] } | null;
+            epilogues: Record<"A" | "B" | "C", { id: string; presentation: { scenes: { id: string }[] } | null }[]>;
+          };
+        };
+      };
+
+      assert.equal(view.state.day, 21, route.name);
+      assert.deepEqual(view.availableCommands, [], route.name);
+      assert.deepEqual(view.story.events, [], route.name);
+      assert.equal(view.story.ending?.id, ending, route.name);
+      assert.ok(view.story.ending?.presentation, route.name);
+      assert.ok(view.story.presentation.outcomeEventIds.includes(`ending_${ending}`), route.name);
+      for (const pid of ["A", "B", "C"] as const) {
+        assert.ok(view.story.ending!.epilogues[pid].length > 0, `${route.name}:${pid}`);
+        assert.ok(view.story.ending!.epilogues[pid].every(entry => entry.presentation !== null), `${route.name}:${pid}`);
+      }
+
+      const beatSourceIds = view.story.presentations.flatMap(item => item.beats.map(beat => beat.sourceId));
+      const countOf = (sourceId: string) => beatSourceIds.filter(id => id === sourceId).length;
+      assert.equal(countOf("crisis_alarm"), 1, route.name);
+      assert.equal(countOf("crisis_begin"), 1, route.name);
+      assert.equal(countOf("crisis_motherPlant_ready"), 1, route.name);
+      assert.equal(countOf("crisis_complete"), 1, route.name);
+      assert.equal(countOf(`ending_${ending}`), 1, route.name);
+      assert.equal(beatSourceIds.filter(id => id.startsWith("crisis_rescue_")).length, 3, route.name);
+      assert.equal(beatSourceIds.filter(id => /^crisis_motherPlant_(?!ready$)/.test(id)).length, 1, route.name);
+      if (route === symbioticFlowerRoute) {
+        assert.equal(countOf("crisis_skill_ISFJ"), 1, "正式劇情中人格技能僅播放單一段落");
+      }
+
+      // 冪等重送 submitReport 與 GET 均一致、不重複新增演出
+      const replay = await api.send(view.id, {
+        revision: view.revision, commandId: "resubmit-v2-story", command: { type: "submitReport" }
+      });
+      assert.equal(replay.status, 200);
+      assert.equal(replay.body.changed, false);
+      assert.deepEqual(replay.body.story, view.story, route.name);
+      assert.deepEqual((await api.get(view.id)).body, view, route.name);
+    }
+  });
+
+  // 額外驗證第 15 天階段曝光順序與第 16～21 天事件選項（含第 18 天 makeupL 與第 21 天最終評估引文）
+  const careAllThree = async (player: Player) => {
+    const queue = ["A", "B", "C", "A", "B"] as const;
+    let index = 0;
+    while (player.view.state.ap > 0) {
+      await player.command({ type: "action", id: "coPlan", patientId: queue[index % queue.length] });
+      index += 1;
+    }
+  };
+  await withApi({ ...acceptance, story }, async api => {
+    const player = new Player(api, (await api.create()).body);
+    await player.command({ type: "earlyEvent", id: "prologue", choice: "keepTape" }); // E1
+    await careAllThree(player);
+    await player.command({ type: "advanceDay" }); // Day 2
+    for (let day = 2; day <= 6; day++) {
+      await careAllThree(player);
+      await player.command({ type: "advanceDay" });
+    }
+    await player.command({ type: "earlyEvent", id: "day7", choice: "noteCode" }); // E2
+    await careAllThree(player);
+    await player.command({ type: "advanceDay" }); // Day 8
+    for (let day = 8; day <= 10; day++) {
+      await careAllThree(player);
+      await player.command({ type: "advanceDay" });
+    }
+    await player.command({ type: "midEvent", id: "day11", choice: "tracePower" }); // E3
+    await careAllThree(player);
+    await player.command({ type: "advanceDay" }); // Day 12: 不在此日取 L，改留給第 18 天補取
+    await player.command({ type: "midEvent", id: "day12", choice: "guaranteeAnonymity" });
+    await careAllThree(player);
+    await player.command({ type: "advanceDay" }); // Day 13
+    await player.command({ type: "midEvent", id: "day13", choice: "backupE4" }); // E4
+    await careAllThree(player);
+    await player.command({ type: "advanceDay" }); // Day 14
+    await careAllThree(player);
+    await player.command({ type: "advanceDay" }); // Day 15
+
+    assert.equal(player.view.state.day, 15);
+    assert.deepEqual(player.view.story!.presentation.outcomeEventIds, ["night_day14", "crisis_alarm"]);
+    assert.deepEqual(player.view.story!.presentation.beats.map((b: { sourceId: string }) => b.sourceId), ["crisis_alarm"]);
+    assert.deepEqual(player.view.story!.events.map((e: { id: string }) => e.id), ["crisisBegin"]);
+    await player.command({ type: "beginCrisis" });
+    assert.deepEqual(
+      player.view.story!.events.map((e: { id: string }) => e.id),
+      ["crisisRescueA", "crisisRescueB", "crisisRescueC"]
+    );
+    await player.command({ type: "rescue", patientId: "A", choice: "wait" });
+    await player.command({ type: "rescue", patientId: "B", choice: "cutVine" });
+    await player.command({ type: "rescue", patientId: "C", choice: "accompany" });
+    assert.deepEqual(player.view.story!.events.map((e: { id: string }) => e.id), ["crisisProceedMotherPlant"]);
+    await player.command({ type: "finishRescues" });
+    assert.deepEqual(player.view.story!.events.map((e: { id: string }) => e.id), ["crisisMotherPlant"]);
+    await player.command({ type: "resolveMotherPlant", plan: "shutdown" });
+    await player.command({ type: "advanceDay" }); // Day 16
+
+    await player.command({ type: "postCrisisEvent", id: "day16", choice: "repairEquipment" });
+    assert.deepEqual(player.view.story!.presentation.beats[0].scenes.map((s: { id: string }) => s.id), ["day16AfterRepairEquipment"]);
+    await spendRemainingAp(player, "A");
+    await player.command({ type: "advanceDay" }); // Day 17
+
+    await player.command({ type: "postCrisisEvent", id: "day17", choice: "groupActivity" });
+    assert.deepEqual(player.view.story!.presentation.beats[0].scenes.map((s: { id: string }) => s.id), ["day17AfterGroupActivity"]);
+    await spendRemainingAp(player, "A");
+    await player.command({ type: "advanceDay" }); // Day 18
+
+    assert.deepEqual(player.view.story!.events.map((e: { id: string }) => e.id), ["day18", "makeupL"]);
+    await player.command({ type: "postCrisisEvent", id: "makeupL" });
+    assert.equal(player.view.state.midEvents.nurseAssistance, true);
+    assert.deepEqual(player.view.story!.presentation.beats[0].scenes.map((s: { id: string }) => s.id), ["day18AfterMakeupL"]);
+    await player.command({ type: "postCrisisEvent", id: "day18", choice: "releaseRecording" });
+    assert.equal(player.view.state.evidence.E5, true);
+    await spendRemainingAp(player, "A");
+    await player.command({ type: "advanceDay" }); // Day 19
+
+    await player.command({ type: "postCrisisEvent", id: "day19", choice: "planFuture", patientId: "A" });
+    await spendRemainingAp(player, "A");
+    await player.command({ type: "advanceDay" }); // Day 20
+
+    assert.deepEqual(
+      player.view.story!.events[0].scenes[0].lines.map((l: { text: string }) => l.text),
+      ["謝謝你讓我決定。", "離別不代表我不值得被愛。", "活下去不是背叛過去。"]
+    );
+    await player.command({ type: "postCrisisEvent", id: "day20", choice: "handOverEvidence" });
+    await spendRemainingAp(player, "A");
+    await player.command({ type: "advanceDay" }); // Day 21
+
+    assert.equal(player.view.story!.events.find((e: { id: string }) => e.id === "day21")?.scenes[0].lines[0].text, "你找到自己想成為的植心師了嗎？");
+    await player.command({ type: "finalDayAction", id: "organizeEvidence" });
+    await player.command({ type: "finalDayAction", id: "farewell", patientId: "A" });
+    await spendRemainingAp(player, "A");
+    await player.command({ type: "submitReport" });
+    assert.ok(player.view.state.finalReport);
+    assert.deepEqual(player.view.availableCommands, []);
   });
 });
