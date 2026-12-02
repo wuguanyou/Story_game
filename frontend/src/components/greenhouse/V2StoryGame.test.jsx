@@ -168,6 +168,7 @@ describe('V2StoryGame 溫室正式畫面整合（Issue #35）', () => {
     await act(async () => fireEvent.click(screen.getByRole('button', { name: '紀錄' })));
     expect(screen.getByRole('dialog').textContent).toContain('被刪除的錄影帶');
     expect(screen.getByRole('dialog').textContent).not.toContain('巴士駛入森林。');
+    expect(screen.getByRole('dialog').textContent).not.toMatch(/rev \d|outcome:|earlyEvent:/);
     await act(async () => fireEvent.click(screen.getByRole('button', { name: '關閉視窗' })));
 
     // 重新建立 tracker 並以 GET 同步同一局：已播演出不得重複播放

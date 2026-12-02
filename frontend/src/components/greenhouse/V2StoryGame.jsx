@@ -721,7 +721,7 @@ export default function V2StoryGame({ session: injectedSession, tracker: injecte
             ) : (
               playedPresentations.map(item => (
                 <article key={item.id}>
-                  <span>{`rev ${item.revision}`} <small>{item.id}</small></span>
+                  {/* 演出 ID（如 outcome:day5_needsTrustFollowup）與 revision 屬開發資訊，正式紀錄不顯示 */}
                   {item.beats.map(beat => (
                     <div key={beat.id}>
                       <p><strong>{beat.title}</strong></p>
