@@ -28,6 +28,33 @@ const ACTION_LABELS = {
 // 場景尚無逐句台詞時改顯示中性占位文案（措辭待團隊確認）。
 export const PENDING_DIALOGUE_TEXT = '（本段正式台詞製作中）';
 
+// 企劃 p.6 核心標記名稱；玩家畫面不顯示 K1～K3 代號。
+const CORE_LABELS = {
+  K1: '沈霧（重建界線）',
+  K2: '夏藤（自我成長）',
+  K3: '赤野（放下自責）',
+};
+
+// 企劃 p.20 危機救援與母株方案名稱，避免顯示英文指令 id。
+const RESCUE_LABELS = {
+  openWithConsent: '由他決定開門',
+  forceOpen: '強制開門',
+  wait: '等待',
+  releaseIndependently: '引導自行鬆開',
+  cutVine: '切斷',
+  acceptClinging: '接受依附',
+  returnPhoto: '交還照片並承認悲傷',
+  sedate: '鎮靜處置',
+  accompany: '陪伴',
+};
+
+const MOTHER_PLAN_LABELS = {
+  support: '支持實驗',
+  shutdown: '關閉裝置',
+  vessel: '成為容器',
+  evacuate: '公開並疏散',
+};
+
 const CRISIS_STAGE_LABELS = {
   inactive: '危機前夕',
   rescue: '個別救援階段',
@@ -81,23 +108,23 @@ function formatCommandLabel(command) {
     case 'beginCrisis':
       return '進入滿月危機';
     case 'rescue':
-      return `危機救援（${PATIENT_NAMES[command.patientId] ?? command.patientId}）：${command.choice}`;
+      return `危機救援（${PATIENT_NAMES[command.patientId] ?? command.patientId}）：${RESCUE_LABELS[command.choice] ?? command.choice}`;
     case 'personalitySkill':
       return command.target ? `發動人格技能${patient}` : '發動全體人格技能';
     case 'finishRescues':
       return '前往母株最終選擇';
     case 'resolveMotherPlant':
-      return `母株方案：${command.plan}`;
+      return `母株方案：${MOTHER_PLAN_LABELS[command.plan] ?? command.plan}`;
     case 'submitReport':
       return '提交 21 天最終報告';
     case 'midEvent':
-      if (command.id === 'makeupCore') return `補做核心：${command.core}`;
+      if (command.id === 'makeupCore') return `補做核心：${CORE_LABELS[command.core] ?? command.core}`;
       if (command.id === 'prepareIsolation') return '準備隔離設備';
       if (command.id === 'bookBackup') return '預約外援';
       if (command.id === 'trustFollowup') return '進行補信任對話';
       return `${command.id}/${command.choice ?? ''}${patient}`;
     case 'postCrisisEvent':
-      if (command.id === 'makeupL') return '補取葉眠作證（L）';
+      if (command.id === 'makeupL') return '補取葉眠作證';
       return `${command.id}/${command.choice ?? ''}${patient}`;
     case 'finalDayAction':
       return command.id === 'organizeEvidence' ? '整理證據' : `最終告別${patient}`;
@@ -367,7 +394,7 @@ export default function V2StoryGame({ session: injectedSession, tracker: injecte
             )}
             {alarmPatients.length > 0 && (
               <span className="v2-hud-pill is-alert">
-                警報：{alarmPatients.map(pid => PATIENT_NAMES[pid]).join('、')} R≥80
+                警報：{alarmPatients.map(pid => PATIENT_NAMES[pid]).join('、')}
               </span>
             )}
           </div>

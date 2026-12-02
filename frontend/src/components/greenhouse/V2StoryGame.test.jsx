@@ -260,11 +260,18 @@ describe('V2StoryGame 溫室正式畫面整合（Issue #35）', () => {
       availableCommands: [{ type: 'advanceDay' }],
     });
     const day2Start = makeView(2, {
-      state: { day: 2, ap: 5 },
       availableCommands: [
         { type: 'action', id: 'coPlan', patientId: 'B' },
         { type: 'action', id: 'overpromise', patientId: 'B' },
+        { type: 'midEvent', id: 'makeupCore', core: 'K2' },
+        { type: 'resolveMotherPlant', plan: 'evacuate' },
+        { type: 'rescue', patientId: 'A', choice: 'openWithConsent' },
       ],
+      state: { day: 2, ap: 5, patients: {
+        A: { H: 20, T: 10, R: 85, D: 0 },
+        B: { H: 15, T: 30, R: 30, D: 0 },
+        C: { H: 10, T: 5, R: 40, D: 0 },
+      } },
     });
     const { calls, renderView } = setupV2(
       json(201, makeView(0)),
@@ -283,6 +290,12 @@ describe('V2StoryGame 溫室正式畫面整合（Issue #35）', () => {
     // 後端行動 id 為小寫 overpromise，須顯示中文標籤
     expect(screen.getByRole('button', { name: '過度承諾：夏藤' })).toBeTruthy();
     expect(screen.queryByText(/overpromise/)).toBeNull();
+    // 企劃 p.6／p.20 名稱取代 K 代號與英文指令 id；警報不顯示數值門檻（企劃 p.7）
+    expect(screen.getByRole('button', { name: '補做核心：夏藤（自我成長）' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '母株方案：公開並疏散' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '危機救援（沈霧）：由他決定開門' })).toBeTruthy();
+    expect(document.body.textContent).toContain('警報：沈霧');
+    expect(document.body.textContent).not.toContain('R≥80');
   });
 
   it('第 15 天危機唯讀面板與第 21 天最終報告正確渲染且不重複播放演出', async () => {
