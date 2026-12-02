@@ -79,6 +79,17 @@
 - **測試紀錄**（`main db6d9fb` 合併後四組 CI [46894570441](https://github.com/wuguanyou/Story_game/actions/runs/46894570441) 全數通過）：
   - 後端 `273/273`、前端 `40/40`、後端 TypeScript 型別檢查與前端建置通過，2 份 V1 劇情與 4 份 V2 劇情檔驗證通過。
 - **已知保留項（待後續處理／核定）**：
-  - 第 15～21 天正式劇情與兩項第 15 天 P3（人格技能雙段演出風險、`crisis_alarm` 觸發事件）。
   - 11 項正式企劃 vs 引擎差異（詳見 [V2 劇情指南](V2_STORY_GUIDE.md)）及 1 項 K2 重複數值 P2（`acceptanceMidCandidate` 下第 6 天未練習且第 9 天選 `day9/alone` 後再 `makeupCore K2`）。
-  - 正式前後端畫面整合（Issue #35）與團隊 P0／P1 規則核定（見 [P0/P1 規則決議清單](V2_RULE_DECISION_CHECKLIST.md)）。
+  - 團隊 P0／P1 規則核定（見 [P0/P1 規則決議清單](V2_RULE_DECISION_CHECKLIST.md)）、逐鏡正式台詞與正式美術／音效素材交付。
+
+---
+
+## 2026-12-02｜第 15～21 天正式劇情整合、溫室 V2 正式畫面與真實瀏覽器 E2E 驗收
+
+- **完成內容**：
+  - [PR #75](https://github.com/wuguanyou/Story_game/pull/75)：清理 31 條本機與 29 條遠端歷史已合併分支、移除空殘留目錄，同步文件並建立 [P0/P1 規則決議清單](V2_RULE_DECISION_CHECKLIST.md)。
+  - [PR #76](https://github.com/wuguanyou/Story_game/pull/76)：完成《植心溫室 2.0》第 15～21 天、16 種人格技能、危機專用區塊、6 結局＋普通後備與 15 後日談整合至 `backend/stories/v2-story.json`，並修復兩項第 15 天 P3（禁止 `personalitySkill` `afterScenes` 重複演出，新增第 14→15 天換日 `crisis_alarm`）。
+  - [PR #77](https://github.com/wuguanyou/Story_game/pull/77)：完成溫室正式版 V2 畫面 `V2StoryGame`（零規則、單次演出播放、防連點、`stale_revision` 處理、危機與報告唯讀介面），保留本機預覽與 V1 後端測試模式。
+- **驗證與 E2E 紀錄**（`main ad34ea9` 合併後四組 CI [46917127487](https://github.com/wuguanyou/Story_game/actions/runs/46917127487) 全數通過）：
+  - 後端 `275/275`、前端 `45/45`、型別檢查／建置／6 份劇情驗證（完整 21 天 `v2-story.json`）全數通過。
+  - 啟動本地前後端（`V2_CANDIDATE_PROFILE=acceptance` + `v2-story.json`）執行真實瀏覽器 E2E 驗收：通過點亮溫室、進入正式版 V2、序章選「保存錄影帶」取得 `E1`、第 1 天入院考核、耗盡 5 AP 換日至第 2 天並單次播放 `night_day1`、重整與載入不重播驗證（Console Error 與 API 失敗均為 0），並修正瀏覽器檢查發現的演目標籤排版與歷史紀錄即時更新問題。

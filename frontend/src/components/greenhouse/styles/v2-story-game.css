@@ -232,9 +232,19 @@
 .v2-beat-tag {
   margin-left: 8px;
   padding: 2px 8px;
+  width: auto;
+  height: auto;
   border: 1px solid #8ea37e44;
+  background: #0c1a13cc;
   font-size: 11px;
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+  white-space: nowrap;
   color: #b7caa8;
+}
+
+.vn-speaker {
+  flex-wrap: wrap;
 }
 
 .v2-pending-note {

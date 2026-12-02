@@ -183,7 +183,7 @@ export default function V2StoryGame({ session: injectedSession, tracker: injecte
   );
 
   const [snapshot, setSnapshot] = useState(() => ({ game: session.game, busy: session.busy }));
-  const [, setTrackerTick] = useState(0);
+  const [trackerTick, setTrackerTick] = useState(0);
   const [loadId, setLoadId] = useState(() => readLastGameId());
   const [errorInfo, setErrorInfo] = useState(null);
   const [notice, setNotice] = useState('');
@@ -242,7 +242,7 @@ export default function V2StoryGame({ session: injectedSession, tracker: injecte
     if (!game?.id || !Array.isArray(story?.presentations)) return [];
     const { lastRevision } = tracker.getProgress(game.id);
     return story.presentations.filter(item => item.revision <= lastRevision);
-  }, [game?.id, story?.presentations, tracker]);
+  }, [game?.id, story?.presentations, tracker, trackerTick]);
 
   async function runTask(task, onSuccessNotice = '') {
     setErrorInfo(null);
@@ -520,10 +520,10 @@ export default function V2StoryGame({ session: injectedSession, tracker: injecte
                     <div className="vn-speaker">
                       <span aria-hidden="true" />
                       {currentStep.line?.speaker?.name ?? currentStep.scene.name}
-                      <span className="v2-beat-tag">
+                      <small className="v2-beat-tag">
                         {currentStep.beat.title}
                         {pendingPresentations.length > 1 ? ` · 待播 ${pendingPresentations.length} 段` : ''}
-                      </span>
+                      </small>
                     </div>
                     <button
                       type="button"
@@ -608,6 +608,7 @@ export default function V2StoryGame({ session: injectedSession, tracker: injecte
                     <div className="vn-speaker">
                       <span aria-hidden="true" />
                       {activeScene?.lines?.[0]?.speaker?.name ?? (activeEvent ? activeEvent.title : `第 ${state.day} 天自由時段`)}
+                      {activeEvent && <small className="v2-beat-tag">{activeEvent.title}</small>}
                     </div>
                     <div className="vn-dialogue-text">
                       {activeEvent ? (
