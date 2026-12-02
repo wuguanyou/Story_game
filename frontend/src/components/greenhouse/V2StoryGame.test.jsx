@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import App from '../../App.jsx';
 import { createV2Client, createV2PresentationTracker, createV2Session } from '../../api/v2GameApi.js';
-import V2StoryGame from './V2StoryGame.jsx';
+import V2StoryGame, { PENDING_DIALOGUE_TEXT } from './V2StoryGame.jsx';
 
 const json = (status, body) => new Response(JSON.stringify(body), {
   status, headers: { 'Content-Type': 'application/json' },
@@ -154,8 +154,11 @@ describe('V2StoryGame 溫室正式畫面整合（Issue #35）', () => {
 
     await act(async () => fireEvent.click(screen.getByRole('button', { name: '保存錄影帶' })));
     expect(calls[1].body.command).toEqual(prologueCmd);
-    expect(screen.getByTestId('v2-presentation-stage')).toBeTruthy();
-    expect(screen.getByText('巴士駛入森林。')).toBeTruthy();
+    const stage = screen.getByTestId('v2-presentation-stage');
+    // 選後場景無台詞時顯示中性占位文案，不得退回顯示企劃摘要
+    expect(stage.textContent).toContain(PENDING_DIALOGUE_TEXT);
+    expect(stage.textContent).toContain('轉場：巴士駛入森林');
+    expect(stage.textContent).not.toContain('巴士駛入森林。');
 
     await act(async () => fireEvent.click(screen.getByTestId('v2-presentation-next')));
     expect(screen.queryByTestId('v2-presentation-stage')).toBeNull();
@@ -163,7 +166,8 @@ describe('V2StoryGame 溫室正式畫面整合（Issue #35）', () => {
 
     // 標記已播後，紀錄彈窗須立即反映剛播完的演出（無須等待下一次後端回應）
     await act(async () => fireEvent.click(screen.getByRole('button', { name: '紀錄' })));
-    expect(screen.getByRole('dialog').textContent).toContain('巴士駛入森林。');
+    expect(screen.getByRole('dialog').textContent).toContain('被刪除的錄影帶');
+    expect(screen.getByRole('dialog').textContent).not.toContain('巴士駛入森林。');
     await act(async () => fireEvent.click(screen.getByRole('button', { name: '關閉視窗' })));
 
     // 重新建立 tracker 並以 GET 同步同一局：已播演出不得重複播放
@@ -211,6 +215,9 @@ describe('V2StoryGame 溫室正式畫面整合（Issue #35）', () => {
     const speaker = dialogue.querySelector('.vn-speaker');
     expect(speaker.textContent).toBe('延伸向宿舍的藤蔓');
     expect(speaker.querySelector('.v2-beat-tag')).toBeNull();
+    // 無台詞事件不得把企劃摘要（可能含隱藏數值與未來劇情）顯示給玩家
+    expect(dialogue.textContent).toContain(PENDING_DIALOGUE_TEXT);
+    expect(dialogue.textContent).not.toContain('第 9 天摘要');
   });
 
   it('busy 鎖定防連點、409 stale_revision 自動刷新且不重送，503 v2_unconfigured 顯示友善訊息', async () => {
@@ -253,8 +260,21 @@ describe('V2StoryGame 溫室正式畫面整合（Issue #35）', () => {
       availableCommands: [{ type: 'advanceDay' }],
     });
     const day2Start = makeView(2, {
-      state: { day: 2, ap: 5 },
-      availableCommands: [{ type: 'action', id: 'coPlan', patientId: 'B' }],
+      availableCommands: [
+        { type: 'action', id: 'coPlan', patientId: 'B' },
+        { type: 'action', id: 'overpromise', patientId: 'B' },
+        { type: 'midEvent', id: 'makeupCore', core: 'K2' },
+        { type: 'resolveMotherPlant', plan: 'evacuate' },
+        { type: 'rescue', patientId: 'A', choice: 'openWithConsent' },
+      ],
+      state: { day: 2, ap: 5,
+        evidence: { E1: false, E2: false, E3: true, E4: false, E5: false },
+        cores: { K1: false, K2: true, K3: false },
+        patients: {
+        A: { H: 20, T: 10, R: 85, D: 0 },
+        B: { H: 15, T: 30, R: 30, D: 0 },
+        C: { H: 10, T: 5, R: 40, D: 0 },
+      } },
     });
     const { calls, renderView } = setupV2(
       json(201, makeView(0)),
@@ -270,6 +290,25 @@ describe('V2StoryGame 溫室正式畫面整合（Issue #35）', () => {
     expect(calls.at(-1).body.command).toEqual({ type: 'advanceDay' });
     expect(screen.getByTestId('v2-day').textContent).toContain('2');
     expect(screen.getByTestId('v2-ap').textContent).toContain('5');
+    // 後端行動 id 為小寫 overpromise，須顯示中文標籤
+    expect(screen.getByRole('button', { name: '過度承諾：夏藤' })).toBeTruthy();
+    expect(screen.queryByText(/overpromise/)).toBeNull();
+    // 企劃 p.6／p.20 名稱取代 K 代號與英文指令 id；警報不顯示數值門檻（企劃 p.7）
+    expect(screen.getByRole('button', { name: '補做核心：夏藤（自我成長）' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '母株方案：公開並疏散' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '危機救援（沈霧）：由他決定開門' })).toBeTruthy();
+    expect(document.body.textContent).toContain('警報：沈霧');
+    expect(document.body.textContent).not.toContain('R≥80');
+
+    // 狀態面板：只顯示警報與名稱，不列數值與代號（企劃 p.7、p.10）
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: /狀態/ })));
+    const panel = screen.getByTestId('v2-status-panel');
+    expect(panel.textContent).toContain('⚠ 警報中');
+    expect(panel.textContent).not.toMatch(/H 治癒|T 信任|R 暴走|D 依賴|母株負荷|rev |候選設定檔/);
+    expect(panel.textContent).not.toContain('85');
+    expect(panel.textContent).toContain('設備圖');
+    expect(panel.textContent).toContain('夏藤（自我成長）');
+    expect(panel.textContent).not.toMatch(/\bE3\b|\bK2\b/);
   });
 
   it('第 15 天危機唯讀面板與第 21 天最終報告正確渲染且不重複播放演出', async () => {
@@ -361,6 +400,7 @@ describe('V2StoryGame 溫室正式畫面整合（Issue #35）', () => {
     expect(screen.getByTestId('v2-final-report').textContent).toContain('06 破曉之門｜Secret True End');
     expect(screen.getByTestId('v2-final-report').textContent).toContain('去任何我們自己想去的地方。');
     expect(screen.getByTestId('v2-final-report').textContent).toContain('沈霧：自主康復');
+    expect(screen.getByTestId('v2-final-report').textContent).not.toContain('白衡接受調查，三人轉往獨立照護。');
   });
 
   it('從 App 首頁可分別進入 V2 正式版與既有 V1 後端測試模式', async () => {

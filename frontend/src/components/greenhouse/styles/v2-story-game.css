@@ -245,12 +245,6 @@
   flex-wrap: wrap;
 }
 
-.v2-pending-note {
-  margin-top: 8px;
-  color: #93a78a;
-  font-size: 12px;
-}
-
 .v2-dialogue-actions {
   display: flex;
   flex-wrap: wrap;
