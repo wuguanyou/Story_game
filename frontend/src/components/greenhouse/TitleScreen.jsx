@@ -43,7 +43,7 @@ function Overlay({ title, eyebrow, onClose, children, wide = false }) {
   </div>;
 }
 
-export default function TitleScreen({ onStart, onContinue, hasSave, onBackend, settings, onSettings }) {
+export default function TitleScreen({ onStart, onStartV2, onContinue, hasSave, onBackend, settings, onSettings }) {
   const [lit, setLit] = useState(false);
   const [pull, setPull] = useState(0);
   const [panel, setPanel] = useState(null);
@@ -207,7 +207,9 @@ export default function TitleScreen({ onStart, onContinue, hasSave, onBackend, s
       <p className="gh-prose">《植心溫室》</p><p className="gh-prose">你將扮演新入職的「植心師」，走進一座隱蔽的療養院。這裡的人們，因心中的創傷而長出了奇異植物。</p><p className="gh-fine-print">開發中版本 · 正式劇情尚未開放</p><button className="gh-dev-entry" onClick={onBackend}>後端測試模式</button>
     </Overlay>}
     {panel === 'start' && <Overlay title="開始新遊戲" onClose={closePanel}>
-      <p className="gh-prose">正式劇情製作中。<br/>目前將進入對話與存檔的流程預覽。</p><button className="gh-dialog-primary" onClick={onStart}>進入流程預覽 <ArrowRight size={17}/></button>
+      <p className="gh-prose">可連線後端遊玩 21 天完整規則（V2），或進入本機流程預覽。</p>
+      <button className="gh-dialog-primary" onClick={onStartV2}>進入正式版（V2 後端） <ArrowRight size={17}/></button>
+      <button className="gh-dev-entry" onClick={onStart}>進入本機流程預覽</button>
     </Overlay>}
   </main>;
 }
