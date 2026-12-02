@@ -15,17 +15,17 @@
 
 ## 開發進度
 
-截至 2026-11-30，main 已包含 [PR #66](https://github.com/wuguanyou/Story_game/pull/66) 的 V2 API client 與獨立開發測試台。
+截至 2026-12-02，`main`（`db6d9fb`）已包含 [PR #68](https://github.com/wuguanyou/Story_game/pull/68)～[PR #74](https://github.com/wuguanyou/Story_game/pull/74)：V2 演出契約（`story.presentations` 與 `createV2PresentationTracker`）、累積式正式劇情 [v2-story.json](backend/stories/v2-story.json)（序章～第 14 天），以及獨立的中盤候選修正設定 `acceptanceMidCandidate`。
 
 | 範圍 | main 上可用的成果 |
 | --- | --- |
 | 首頁與本機示範 | 溫室標題畫面、分支對話、瀏覽器本機存讀檔。示範劇情位於 `frontend/src/stories/`。 |
 | V1 後端測試 | AP、換日、病患狀態、深度劇情、第 15 天測試事件與劇情 JSON 驗證。可用 21 天 fixture 走完整個測試流程。 |
-| V2 候選流程 | 從序章、每日事件、核心與人格技能，走到滿月危機及第 21 天報告。HTTP 測試覆蓋七條候選結局路線，前端 client 另以真實 HTTP 驗證其中三條。 |
-| 正式交付 | 劇情與素材、正式畫面串接、候選規則核定，以及正式版試玩驗收，仍由團隊追蹤。 |
+| V2 候選流程與正式劇情 | 21 天規則引擎（`acceptance` 基準與待核定 `acceptanceMidCandidate`）；正式累積檔 [v2-story.json](backend/stories/v2-story.json) 已涵蓋序章～第 14 天（含選項後場景、夜間與延遲後果）；HTTP 測試覆蓋七條候選結局路線與 V2 演出單次播放契約。 |
+| 正式交付 | 第 15～21 天正式劇情整合、正式美術與音效素材、正式畫面串接（#35）、候選規則核定（見[規則決議清單](docs/V2_RULE_DECISION_CHECKLIST.md)）與正式試玩驗收，仍由團隊追蹤。 |
 
 > [!IMPORTANT]
-> V2 的 `acceptance` 設定供開發與驗收使用。正式規則以團隊核定後寫入的[決策紀錄](docs/DECISIONS.md)為準。各工作包的證據、缺口與相依見[交接清單](docs/NEXT_STEPS.md)。
+> V2 的 `acceptance` 與 `acceptanceMidCandidate` 均屬待核定之開發／驗收候選設定，不代表團隊正式決議。正式規則以團隊核定後寫入的[決策紀錄](docs/DECISIONS.md)為準。待勾選的差異與候選清單見[規則決議清單](docs/V2_RULE_DECISION_CHECKLIST.md)，各工作包的證據、缺口與相依見[交接清單](docs/NEXT_STEPS.md)。
 
 ## 快速開始
 
@@ -33,7 +33,8 @@
 
 ```powershell
 npm ci
-$env:V2_CANDIDATE_PROFILE = 'acceptance'
+$env:V2_CANDIDATE_PROFILE = 'acceptance' # 或選用待核定候選 'acceptanceMidCandidate'
+$env:V2_STORY_FILE = (Resolve-Path backend/stories/v2-story.json).Path
 $env:GAME_STORY_FILE = (Resolve-Path backend/stories/day-1-21.fixture.json).Path
 npm run dev
 ```
@@ -42,10 +43,10 @@ npm run dev
 | --- | --- |
 | [正式畫面入口／本機示範](http://127.0.0.1:5173/) | 拉繩開燈，選「開始遊戲」試走示範分支。正式 V2 劇情串接由 #35 追蹤。 |
 | [V1 後端測試](http://127.0.0.1:5173/) | 拉繩開燈，開啟「關於遊戲」中的「後端測試模式」，建立新局。一般日用完 AP 後換日，第 15 天選擇「標記第 15 天測試事件完成」。 |
-| [V2 開發測試台](http://127.0.0.1:5173/v2-dev.html) | 建立新局。第 1 天可先送出 `earlyEvent` 的 `prologue`／`keepTape`，接著送 `day1`／`acceptRules`。試跑路線見[前端串接交接](docs/V2_FRONTEND_INTEGRATION.md)。 |
+| [V2 開發測試台](http://127.0.0.1:5173/v2-dev.html) | 建立新局。若搭配 `v2-story.json`，第 1 天先進行序章（`prologue`），完成後再出現入院考核（`day1`）。試跑路線見[前端串接交接](docs/V2_FRONTEND_INTEGRATION.md)與[V2 劇情指南](docs/V2_STORY_GUIDE.md)。 |
 | [API 健康檢查](http://127.0.0.1:3001/api/health) | 確認後端已啟動。 |
 
-以上為本機網址。前端埠以 Vite 終端顯示為準，按 `Ctrl+C` 停止服務。V2 候選設定預設停用。可用 `Remove-Item Env:V2_CANDIDATE_PROFILE, Env:GAME_STORY_FILE` 清除以上設定。只需開前端看本機示範時，執行 `npm run dev --workspace frontend`。
+以上為本機網址。前端埠以 Vite 終端顯示為準，按 `Ctrl+C` 停止服務。V2 候選設定預設停用。可用 `Remove-Item Env:V2_CANDIDATE_PROFILE, Env:V2_STORY_FILE, Env:GAME_STORY_FILE` 清除以上設定。只需開前端看本機示範時，執行 `npm run dev --workspace frontend`。
 
 ## 架構
 
@@ -73,14 +74,14 @@ flowchart LR
 
 ## 測試結果
 
-以 main `c0f4b0f` 在 Windows 實測，四組[合併後 CI](https://github.com/wuguanyou/Story_game/actions/runs/46451924267)也通過。
+以 `main` `db6d9fb`（PR #74 合併後）實測，四組[合併後 CI](https://github.com/wuguanyou/Story_game/actions/runs/46894570441)（Ubuntu／Windows × Node.js 20.19.0／24）全數通過。
 
 | 檢查 | 結果 |
 | --- | --- |
-| 後端 | **246／246** 通過，涵蓋 V1、V2 與 HTTP 串接。 |
-| 前端 | **35／35** 通過，共 3 個測試檔。 |
+| 後端 | **273／273** 通過，涵蓋 V1、V2、演出不重複契約、`v2-story.json`（序章～第 14 天）與 `acceptanceMidCandidate`。 |
+| 前端 | **40／40** 通過（Vitest）。 |
 | 建置與型別 | 前端建置與後端 TypeScript 檢查均通過。 |
-| V1 劇情驗證 | 21 天 fixture 無警告；深度劇情範本通過，含兩項預期警告 `crisis_blocked`、`crisis_missing`。兩者皆指向該範本缺少可達的危機完成路徑。 |
+| 劇情驗證（6 份） | V1 21 天 fixture 無警告、深度範本含 2 項預期警告；V2 四份劇情檔（`v2-story.json`、`v2-prologue-day02.json`、`v2-crisis-ending.fixture.json`、`v2-mid-candidate.fixture.json`）均通過，未交付台詞／素材列出 `pending`。 |
 
 ```powershell
 npm run typecheck --workspace backend
@@ -89,6 +90,10 @@ npm test --workspace frontend
 npm run build
 npm run story:validate --workspace backend -- ./stories/day-1-21.fixture.json
 npm run story:validate --workspace backend -- ./stories/depth.example.json
+npm run story:validate:v2 --workspace backend -- ./stories/v2-story.json
+npm run story:validate:v2 --workspace backend -- ./stories/v2-prologue-day02.json
+npm run story:validate:v2 --workspace backend -- ./stories/v2-crisis-ending.fixture.json
+npm run story:validate:v2 --workspace backend -- ./stories/v2-mid-candidate.fixture.json
 ```
 
 ## 交接文件
@@ -99,6 +104,6 @@ npm run story:validate --workspace backend -- ./stories/depth.example.json
 | --- | --- |
 | 下一步、工作分工、整合依賴 | [交接清單](docs/NEXT_STEPS.md) · [提案原訂分工](docs/TEAM_PLAN.md) |
 | 前端串接與 API | [V2 前端交接](docs/V2_FRONTEND_INTEGRATION.md) · [V2 HTTP API](docs/V2_HTTP_API.md) · [V1 API](docs/BACKEND_GAME_API.md) |
-| 劇情製作及驗收 | [V1 劇情指南](docs/STORY_GUIDE.md) · [V2 企劃](docs/V2_SPEC.md) · [V2 後端實作](docs/V2_BACKEND_FOUNDATION.md) |
-| 正式規則與提案 | [決策紀錄](docs/DECISIONS.md) · [V2 待決案例](docs/V2_RULES_DECISION_CASES.md) · [遷移盤點](docs/V2_MIGRATION.md) · [課程提案](docs/PROJECT_PROPOSAL.md) |
+| 劇情製作及驗收 | [V2 劇情指南](docs/V2_STORY_GUIDE.md) · [V1 劇情指南](docs/STORY_GUIDE.md) · [V2 企劃](docs/V2_SPEC.md) · [V2 後端實作](docs/V2_BACKEND_FOUNDATION.md) |
+| 正式規則與團隊核定 | [決策紀錄](docs/DECISIONS.md) · [P0/P1 規則決議清單](docs/V2_RULE_DECISION_CHECKLIST.md) · [V2 待決案例](docs/V2_RULES_DECISION_CASES.md) · [遷移盤點](docs/V2_MIGRATION.md) · [課程提案](docs/PROJECT_PROPOSAL.md) |
 | 分支、審查、素材 Credits | [協作規範](docs/COLLABORATION.md) · [開發紀錄](docs/DEVLOG.md) |
