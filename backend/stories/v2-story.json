@@ -121,7 +121,7 @@
     { "id": "day2AfterCoPlan", "name": "沈霧病房選後：共同制定療程", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "day2NightAskedForHelp", "name": "第 2 天夜間：玻璃破裂與主動求助", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "day2NightNurseIntervened", "name": "第 2 天夜間：玻璃破裂與葉眠代處置", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
-    { "id": "prologueTapeExposedScene", "name": "延遲後果：白衡發現序章錄影帶", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "prologueTapeExposedScene", "name": "白衡發現錄影帶", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     {
       "id": "xiaTengRoomDay3",
       "name": "夏藤病房：紙花與門把藤蔓",
@@ -178,8 +178,8 @@
     { "id": "day5AfterCalm", "name": "赤野病房選後：要求冷靜", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "day5AfterAskPhoto", "name": "赤野病房選後：詢問照片", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "day5AfterReturnPhoto", "name": "赤野病房選後：歸還照片", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
-    { "id": "day5SisterDisclosedScene", "name": "延遲後果：赤野透露妹妹", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
-    { "id": "day5NeedsTrustFollowupScene", "name": "延遲後果：赤野收起照片（第 10 天須補做信任事件）", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day5SisterDisclosedScene", "name": "赤野談起妹妹", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day5NeedsTrustFollowupScene", "name": "赤野收起照片", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     {
       "id": "xiaTengRoomDay6",
       "name": "夏藤病房：無法寄出的信",
@@ -281,7 +281,7 @@
     { "id": "day11AfterSettlePatientB", "name": "停電選後：先安置夏藤", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "day11AfterSettlePatientC", "name": "停電選後：先安置赤野", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "day11AfterTracePower", "name": "停電選後：追查電源，找到設備圖", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
-    { "id": "day11ChildhoodFlashbackScene", "name": "延遲後果：觸碰白花獲得童年閃回", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day11ChildhoodFlashbackScene", "name": "觸碰白花：童年閃回", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     {
       "id": "nurseSecretDay12",
       "name": "護士的秘密：葉眠手臂的植物紋路",
@@ -298,7 +298,7 @@
       ]
     },
     { "id": "day12AfterGuaranteeAnonymity", "name": "護士的秘密選後：保證匿名取得鑰匙", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
-    { "id": "day12AfterAskTestimony", "name": "護士的秘密選後：要求公開作證取得協助 L", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day12AfterAskTestimony", "name": "護士的秘密選後：要求公開作證", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "day12AfterDeferToDirector", "name": "護士的秘密選後：交給白衡處理", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     {
       "id": "basementLabDay13",
@@ -316,7 +316,7 @@
       ]
     },
     { "id": "day13AfterBackupE4", "name": "地下研究室選後：備份母株紀錄", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
-    { "id": "day13OriginExplainedScene", "name": "延遲後果：要求白衡解釋取得身世資訊", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day13OriginExplainedScene", "name": "白衡的解釋：身世", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "day13AfterCutRoots", "name": "地下研究室選後：先切斷支根", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "basementBackupE3", "name": "地下研究室：補查設備圖", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "day13AfterBackupE3", "name": "地下研究室補查完成：找到設備圖", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
@@ -425,8 +425,8 @@
     { "id": "day20AfterFarewellA", "name": "第 20 天選後：告別（沈霧）", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "day20AfterFarewellB", "name": "第 20 天選後：告別（夏藤）", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "day20AfterFarewellC", "name": "第 20 天選後：告別（赤野）", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
-    { "id": "day20AfterApplyStay", "name": "第 20 天選後：申請留院（記錄 Stay）", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
-    { "id": "day20AfterHandOverEvidence", "name": "第 20 天選後：完成外部證據移交（記錄 Publish）", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day20AfterApplyStay", "name": "第 20 天選後：申請留院", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day20AfterHandOverEvidence", "name": "第 20 天選後：完成外部證據移交", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     {
       "id": "finalEvalDay21",
       "name": "第 21 天：植心師最終評估",
