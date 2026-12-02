@@ -162,6 +162,7 @@ const KNOWN_OUTCOME_EVENT_IDS: ReadonlySet<string> = new Set([
   "day10_trustFollowup",
   "day11_childhoodFlashback",
   "day13_originExplained",
+  "crisis_alarm",
   "crisis_begin",
   ...Object.entries(V2_RESCUE_OPTIONS).flatMap(([patientId, choices]) =>
     Object.keys(choices).map(choice => `crisis_rescue_${patientId}_${choice}`)),
@@ -228,6 +229,10 @@ export function getV2TransitionEventIds(
     for (const id of PATIENTS) {
       if (after.patients[id].R >= 80) events.push(`night_alarm_${id}`);
     }
+  }
+
+  if (before.day < 15 && after.day === 15) {
+    events.push("crisis_alarm");
   }
 
   if (before.crisisStage === "inactive" && after.crisisStage === "rescue") {

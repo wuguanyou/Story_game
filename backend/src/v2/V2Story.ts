@@ -202,6 +202,7 @@ function crisisCommandOutcomeEventId(command: V2ClientCommand): string | undefin
 }
 
 function resolveOutcomeBlock(story: V2Story, eventId: string): StoryBlock | undefined {
+  if (eventId === "crisis_alarm") return story.crisis.stages.get("inactive") ?? story.outcomes.get(eventId);
   if (eventId === "crisis_begin") return story.crisis.stages.get("rescue") ?? story.outcomes.get(eventId);
   if (eventId === "crisis_motherPlant_ready") return story.crisis.stages.get("motherPlant") ?? story.outcomes.get(eventId);
   if (eventId === "crisis_complete") return story.crisis.stages.get("complete") ?? story.outcomes.get(eventId);
@@ -232,6 +233,7 @@ function validateNoDuplicateOutcomeBindings(
   epilogues: ReadonlyMap<string, StoryEpilogue>
 ): void {
   const dedicatedByEventId = new Map<string, string>();
+  if (crisis.stages.has("inactive")) dedicatedByEventId.set("crisis_alarm", "crisis.stages.inactive");
   if (crisis.stages.has("rescue")) dedicatedByEventId.set("crisis_begin", "crisis.stages.rescue");
   if (crisis.stages.has("motherPlant")) dedicatedByEventId.set("crisis_motherPlant_ready", "crisis.stages.motherPlant");
   if (crisis.stages.has("complete")) dedicatedByEventId.set("crisis_complete", "crisis.stages.complete");
@@ -257,6 +259,12 @@ function validateNoDuplicateOutcomeBindings(
   for (const event of events) {
     for (const option of event.options) {
       if (option.afterScenes.length === 0) continue;
+      if (option.command.type === "personalitySkill") {
+        const skillConflict = [...outcomes.keys()].find(key => key.startsWith("crisis_skill_"));
+        if (skillConflict) {
+          fail(`events.${event.id}.options.${option.id}.afterScenes`, `與結果演出重複綁定（outcomes.${skillConflict}）`);
+        }
+      }
       const outcomeId = crisisCommandOutcomeEventId(option.command);
       if (!outcomeId) continue;
       const conflict = dedicatedByEventId.get(outcomeId) ?? (outcomes.has(outcomeId) ? `outcomes.${outcomeId}` : undefined);
