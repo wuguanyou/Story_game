@@ -340,6 +340,7 @@ export default function V2StoryGame({ session: injectedSession, tracker: injecte
   const alarmPatients = PATIENTS.filter(pid => state.patients[pid].R >= 80);
   const canShowReport = Boolean(state.finalReport) && !currentPresentation;
   const activeScene = activeEvent?.scenes?.[0] ?? null;
+  const activeSpeakerName = activeScene?.lines?.[0]?.speaker?.name ?? null;
 
   return (
     <main className={rootClass + (hiddenUI ? ' ui-hidden' : '')}>
@@ -607,8 +608,9 @@ export default function V2StoryGame({ session: injectedSession, tracker: injecte
                   <div className="vn-dialogue-content">
                     <div className="vn-speaker">
                       <span aria-hidden="true" />
-                      {activeScene?.lines?.[0]?.speaker?.name ?? (activeEvent ? activeEvent.title : `第 ${state.day} 天自由時段`)}
-                      {activeEvent && <small className="v2-beat-tag">{activeEvent.title}</small>}
+                      {activeSpeakerName ?? (activeEvent ? activeEvent.title : `第 ${state.day} 天自由時段`)}
+                      {/* 講者欄已退回顯示事件標題時不再重複顯示標籤 */}
+                      {activeEvent && activeSpeakerName && <small className="v2-beat-tag">{activeEvent.title}</small>}
                     </div>
                     <div className="vn-dialogue-text">
                       {activeEvent ? (

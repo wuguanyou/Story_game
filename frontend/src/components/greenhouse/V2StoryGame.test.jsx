@@ -174,6 +174,45 @@ describe('V2StoryGame 溫室正式畫面整合（Issue #35）', () => {
     expect(screen.queryByTestId('v2-presentation-stage')).toBeNull();
   });
 
+  it('事件首場景無台詞時，講者欄退回顯示事件標題且不重複顯示標題標籤', async () => {
+    const day9Cmd = { type: 'coreEvent', id: 'day9', choice: 'stayAllDay' };
+    const view = makeView(0, {
+      state: { day: 9 },
+      availableCommands: [day9Cmd],
+      story: {
+        source: 'v2-story.json',
+        revision: 0,
+        events: [{
+          id: 'day9',
+          day: 9,
+          title: '延伸向宿舍的藤蔓',
+          summary: '第 9 天摘要',
+          sourcePages: [12],
+          dialogueStatus: 'pending',
+          scenes: [{
+            id: 'xiaTengRoomDay9',
+            name: '夏藤病房：延伸向宿舍的藤蔓',
+            assetStatus: 'pending',
+            background: null,
+            audio: [],
+            lines: [],
+          }],
+          options: [{ id: 'stayAllDay', label: '整天陪著她', command: day9Cmd }],
+        }],
+        presentation: { id: 'rev-0:initial', revision: 0, commandId: null, outcomeEventIds: [], beats: [] },
+        presentations: [],
+      },
+    });
+    const { renderView } = setupV2(json(201, view));
+    renderView();
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '開始新的 21 天考核' })));
+
+    const dialogue = screen.getByTestId('v2-event-dialogue');
+    const speaker = dialogue.querySelector('.vn-speaker');
+    expect(speaker.textContent).toBe('延伸向宿舍的藤蔓');
+    expect(speaker.querySelector('.v2-beat-tag')).toBeNull();
+  });
+
   it('busy 鎖定防連點、409 stale_revision 自動刷新且不重送，503 v2_unconfigured 顯示友善訊息', async () => {
     let releaseAction;
     const initial = makeView(0);
