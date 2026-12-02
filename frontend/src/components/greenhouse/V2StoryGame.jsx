@@ -19,10 +19,14 @@ const ACTION_LABELS = {
   coPlan: '共同制定療程',
   listenMemory: '聆聽回憶',
   professionalTreatment: '專業治療',
-  overPromise: '過度承諾',
+  overpromise: '過度承諾',
   transferTherapy: '轉移療法',
   independentPractice: '獨立練習',
 };
+
+// 劇情檔的 summary 是企劃摘要，可能含隱藏數值、觸發條件與未來天數劇情，正式畫面一律不顯示。
+// 場景尚無逐句台詞時改顯示中性占位文案（措辭待團隊確認）。
+export const PENDING_DIALOGUE_TEXT = '（本段正式台詞製作中）';
 
 const CRISIS_STAGE_LABELS = {
   inactive: '危機前夕',
@@ -396,9 +400,6 @@ export default function V2StoryGame({ session: injectedSession, tracker: injecte
             <h1>
               最終結局：{story?.ending?.presentation?.title ?? state.finalReport.ending}
             </h1>
-            {story?.ending?.presentation?.summary && (
-              <p className="v2-muted">{story.ending.presentation.summary}</p>
-            )}
             {story?.ending?.presentation?.scenes?.[0]?.lines?.map((line, idx) => (
               <p key={idx}><strong>{line.speaker.name}：</strong>{line.text}</p>
             ))}
@@ -531,13 +532,8 @@ export default function V2StoryGame({ session: injectedSession, tracker: injecte
                       className="vn-dialogue-text"
                       onClick={advancePresentation}
                     >
-                      <span>{currentStep.line ? currentStep.line.text : currentStep.beat.summary}</span>
+                      <span>{currentStep.line ? currentStep.line.text : PENDING_DIALOGUE_TEXT}</span>
                     </button>
-                    {!currentStep.line && (
-                      <p className="v2-pending-note">
-                        場景：{currentStep.scene.name}（正式逐句台詞標記為 {currentStep.beat.dialogueStatus}）
-                      </p>
-                    )}
                     <div className="vn-dialogue-foot">
                       <span>{currentStep.scene.name} · 點擊文字繼續</span>
                       <span className="vn-dialogue-diamond" aria-hidden="true" />
@@ -621,7 +617,7 @@ export default function V2StoryGame({ session: injectedSession, tracker: injecte
                             </p>
                           ))
                         ) : (
-                          <span>{activeEvent.summary}</span>
+                          <span>{PENDING_DIALOGUE_TEXT}</span>
                         )
                       ) : (
                         <span>
@@ -695,7 +691,7 @@ export default function V2StoryGame({ session: injectedSession, tracker: injecte
                   <span>{`rev ${item.revision}`} <small>{item.id}</small></span>
                   {item.beats.map(beat => (
                     <div key={beat.id}>
-                      <p><strong>{beat.title}</strong>：{beat.summary}</p>
+                      <p><strong>{beat.title}</strong></p>
                       {beat.scenes.flatMap(scene => scene.lines).map((line, i) => (
                         <small key={i}>{line.speaker.name}：{line.text}</small>
                       ))}
