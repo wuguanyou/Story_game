@@ -112,7 +112,11 @@ function makeupCore(state: V2GameState, core: V2CoreId, policy: V2MidEventPolicy
   if (core === "K2" && policy.k2MakeupRequiresPractice && !state.earlyEvents.practicedIndependence) {
     throw new Error("補做 K2 需要第 6 天獨立練習");
   }
-  const result = applyEventEffect(state, 1, { patient: { id: patientId, delta } }, policy);
+  // Day 9 awards the choice's numeric effect even when it does not award K2.
+  const alreadyAppliedK2Effect = core === "K2" && state.midEvents.choices.day9 === "alone";
+  const result = applyEventEffect(state, 1, {
+    patient: { id: patientId, delta: alreadyAppliedK2Effect ? {} : delta }
+  }, policy);
   return {
     ...result,
     cores: { ...result.cores, [core]: true },

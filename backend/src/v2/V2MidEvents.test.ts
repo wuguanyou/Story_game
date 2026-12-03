@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { V2_CANDIDATE_PROFILES } from "./V2CandidateProfiles.js";
 import { executeV2EarlyEvent, type V2EarlyEventPolicy } from "./V2EarlyEvents.js";
 import { createInitialV2GameState, type V2GameState } from "./V2GameState.js";
 import { executeV2MidEvent, type V2MidEventPolicy, type V2MidEventRequest } from "./V2MidEvents.js";
@@ -57,6 +58,64 @@ test("K2 同時需要選擇前 T≥50 及 Day 6 獨立練習", () => {
   assert.equal(qualified.cores.K2, true);
   assert.equal(qualified.patients.B.T, 58);
 });
+
+for (const [profile, candidates] of Object.entries(V2_CANDIDATE_PROFILES)) {
+  const makeup = { id: "makeupCore", core: "K2" } as const;
+  const alone = { id: "day9", choice: "alone" } as const;
+  const day9 = (T: number, practicedIndependence: boolean) => {
+    const state = withTrust(9, T);
+    return {
+      ...state,
+      patients: { ...state.patients, B: { H: 40, T, R: 40, D: 55 } },
+      earlyEvents: { ...state.earlyEvents, practicedIndependence }
+    };
+  };
+  const advance = (state: V2GameState) => advanceV2Day({ ...state, ap: 0 }, candidates.schedule);
+
+  for (const practiced of [true, false]) {
+    test(`${profile} 的 K2 跨日補做只補旗標（第 6 天練習：${practiced}）`, () => {
+      const main = executeV2MidEvent(day9(49, practiced), alone, candidates.mid);
+      assert.equal(main.cores.K2, false);
+      assert.deepEqual(main.patients.B, { H: 48, T: 57, R: 32, D: 35 });
+      const next = advance(main);
+      const result = executeV2MidEvent(next, makeup, candidates.mid);
+      assert.deepEqual(result.patients.B, next.patients.B);
+      assert.equal(result.cores.K2, true);
+      assert.equal(result.ap, next.ap - 1);
+      assert.deepEqual(result.visitedToday, ["B"]);
+      assert.throws(() => executeV2MidEvent(result, makeup, candidates.mid), /已完成或已補做/);
+    });
+  }
+
+  test(`${profile} 維持 K2 同日補做窗口`, () => {
+    const main = executeV2MidEvent(day9(49, true), alone, candidates.mid);
+    if (profile === "acceptanceMidCandidate") {
+      assert.throws(() => executeV2MidEvent(main, makeup, candidates.mid), /主事件日後/);
+    } else {
+      const result = executeV2MidEvent(main, makeup, candidates.mid);
+      assert.deepEqual(result.patients.B, main.patients.B);
+      assert.equal(result.cores.K2, true);
+      assert.equal(result.ap, main.ap - 1);
+    }
+  });
+
+  test(`${profile} 未領過第 9 天獨處數值，且未練習，補做 K2 仍給完整數值`, () => {
+    const alternate = executeV2MidEvent(day9(55, false), { id: "day9", choice: "askNurse" }, candidates.mid);
+    const next = advance(alternate);
+    const { H, T, R, D } = next.patients.B;
+    const result = executeV2MidEvent(next, makeup, candidates.mid);
+    assert.deepEqual(result.patients.B, { H: H + 8, T: T + 8, R: R - 8, D: D - 20 });
+    assert.equal(result.cores.K2, true);
+    assert.equal(result.ap, next.ap - 1);
+  });
+
+  test(`${profile} 第 9 天直接取得 K2 維持原數值且不能再補做`, () => {
+    const result = executeV2MidEvent(day9(50, true), alone, candidates.mid);
+    assert.deepEqual(result.patients.B, { H: 48, T: 58, R: 32, D: 35 });
+    assert.equal(result.cores.K2, true);
+    assert.throws(() => executeV2MidEvent(advance(result), makeup, candidates.mid), /已完成或已補做/);
+  });
+}
 
 test("Day 9 陪整天依候選設定扣總計 2 或 3 AP", () => {
   const request = { id: "day9", choice: "stayAllDay" } as const;

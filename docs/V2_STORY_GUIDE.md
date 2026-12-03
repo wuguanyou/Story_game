@@ -99,7 +99,7 @@ npm run dev
 
 1. **第 4 天「轉移療法的母株代價暫不直接顯示」（企劃 p.10）**：API 回應 `state.M` 目前直接回傳完整數值，尚未於第 15 天前遮罩；建議待團隊核定資訊揭露規則後由 API 遮罩或前端於第 15 天前隱藏。
 2. **第 5 天赤野信任判定時點與第 10 天補信任事件（企劃 p.11）**：原 `acceptance` 仍採 `day5TrustTiming: "beforeChoice"` 與 `day10TrustFollowup: "disabled"`（不更動既有基準）；[v2-story.json](../backend/stories/v2-story.json) 已預先掛入 `trustFollowupDay10`～`trustFollowupDay14` 與 `day10_trustFollowup`（標記 `pending`），僅於 `acceptanceMidCandidate` 等明確啟用 `day10TrustFollowup: "freeDialogue"` 的候選設定時才會出現（待團隊核定）。
-3. **第 6 天未選獨立練習時第 8～14 天補做 K2（企劃 p.11）**：原 `acceptance` 維持 `k2MakeupRequiresPractice: true`；候選修正 `acceptanceMidCandidate` 則設為 `false`（第 9 天直接取得 K2 仍須第 6 天獨立練習，待團隊核定）。
+3. **K2 補做（企劃 p.7、11、13）**　兩組候選均允許未選獨立練習者依各自窗口補做，維持 1 AP 與 T≥50。第 9 天直接取得 K2 仍須曾選獨立練習及選擇前 T≥50。已在獨處任務取得 H+8／T+8／R−8／D−20 者，補做時只取得 K2。
 4. **第 7 天檔案室限制與葉眠陪同（企劃 p.4、p.12）**：`W >= 3`（或 `earlyArchiveRestriction: "requireEscort"`）需 `archiveEscort` 陪同，但 `server.js` 預設未提供 `archiveEscort` 回呼且尚無玩家請求陪同指令；建議待團隊確認陪同觸發條件與 API 指令。
 5. **第 1 天追問西翼「取得調查入口」與序章錄影帶曝光（企劃 p.4、p.9）**：`westWingInquiry` 目前僅記錄旗標而不阻擋第 7 天進檔案室，`exposeV2PrologueTape` 亦尚未接入 HTTP 自動觸發時機；建議待團隊確認為演出差分或硬性門檻及曝光觸發點。
 6. **第 8、10 天信任門檻作用範圍（`trustGateScope`，企劃 p.12、p.13）**：`acceptance` 採 `"coreChoice"`（`T<50` 仍露出主事件與非核心選項），與企劃「T≥50 時」觸發主劇情的條件範圍（`coreChoice`／`wholeEvent`）尚待團隊核定。
@@ -110,3 +110,8 @@ npm run dev
 11. **核心補做次數／窗口與第 14 天「備份資料」、外援成本及核心差分（企劃 p.7、p.15）**：`acceptance` 採 `coreMakeupLimit: "perCoreOnce"`、`coreMakeupWindow: "days8To14"`（目前於劇情檔採逐日綁定避免主事件日前提前露出 K2／K3）與 `bookBackupCost: 1`；第 14 天尚無「備份資料」指令（標記 `pending`）及依核心狀態切換「疏離或焦慮」場景變體的契約欄位；`evacuationRequiresBackup: true` 仍屬候選未核定（見 Issue #25／#29）。
 
 12. **第 17～20 天與結局 02／03 狀態變體尚未實作（企劃 p.17～18、22～23）**：第 17 天核心未完成之拒絕交流／依附／沉默、第 18 天保留紀錄換取資源時「失去 E5 當日公開機會」、第 19 天低 H 者只敢寫在紙上、第 20 天低信任簡短便條與容器路線三人承諾、結局 02 過多轉移之記憶損失以及結局 03 依高依附對象區分之三病患專屬版本，目前尚無引擎場景變體切換契約，均標記 `pending`、不更動既有規則。
+
+## 正式交付阻礙與危機驗收
+
+- 第 15 天夜間仍採用兩組候選的危機後結算。企劃 p.25 數值可由略過夜間的測試重現，夜間與救援探訪口徑待 #25／#28 決議。見 [數值對照](V2_RULES_DECISION_CASES.md#9-第-15-天夜間結算a2)。
+- MBTI 選項計分表（#27）與強制修剪違規判準（#28）優先交付。正式入口缺少選項計分表與修剪違規判定，因此第 15 天技能與強制修剪仍需依正式規格重新驗收。
