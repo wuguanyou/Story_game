@@ -401,6 +401,9 @@ describe('V2StoryGame 溫室正式畫面整合（Issue #35）', () => {
     expect(screen.getByTestId('v2-final-report').textContent).toContain('06 破曉之門｜Secret True End');
     expect(screen.getByTestId('v2-final-report').textContent).toContain('去任何我們自己想去的地方。');
     expect(screen.getByTestId('v2-final-report').textContent).toContain('沈霧：自主康復');
+    expect(screen.getByText('達成成就').nextElementSibling.textContent).toBe('06 破曉之門｜Secret True End');
+    expect(screen.getByTestId('v2-final-report').textContent).toContain('公開並疏散');
+    expect(screen.getByTestId('v2-final-report').textContent).not.toMatch(/evacuate|ending_06/);
     expect(screen.getByTestId('v2-final-report').textContent).not.toContain('白衡接受調查，三人轉往獨立照護。');
   });
 

@@ -443,7 +443,9 @@ export default function V2StoryGame({ session: injectedSession, tracker: injecte
             <dl className="v2-kv" style={{ marginTop: 16 }}>
               <div>
                 <dt>達成成就</dt>
-                <dd>{state.finalReport.achievementId ?? '無正式成就（普通後備）'}</dd>
+                <dd>{state.finalReport.achievementId
+                  ? story?.ending?.presentation?.title ?? '已解鎖本結局成就'
+                  : '無正式成就（普通後備）'}</dd>
               </div>
               <div>
                 <dt>鎖定人格／危機技能</dt>
@@ -454,7 +456,7 @@ export default function V2StoryGame({ session: injectedSession, tracker: injecte
               </div>
               <div>
                 <dt>母株處置方案</dt>
-                <dd>{state.finalReport.decisions.motherPlan}{state.finalReport.confinedToGreenhouse ? '（主角留守溫室）' : ''}</dd>
+                <dd>{MOTHER_PLAN_LABELS[state.finalReport.decisions.motherPlan]}{state.finalReport.confinedToGreenhouse ? '（主角留守溫室）' : ''}</dd>
               </div>
             </dl>
 
