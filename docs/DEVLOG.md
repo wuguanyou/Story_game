@@ -79,7 +79,7 @@
 - **測試紀錄**（`main db6d9fb` 合併後四組 CI [46894570441](https://github.com/wuguanyou/Story_game/actions/runs/46894570441) 全數通過）：
   - 後端 `273/273`、前端 `40/40`、後端 TypeScript 型別檢查與前端建置通過，2 份 V1 劇情與 4 份 V2 劇情檔驗證通過。
 - **已知保留項（待後續處理／核定）**：
-  - 11 項正式企劃 vs 引擎差異（詳見 [V2 劇情指南](V2_STORY_GUIDE.md)）及 1 項 K2 重複數值 P2（`acceptanceMidCandidate` 下第 6 天未練習且第 9 天選 `day9/alone` 後再 `makeupCore K2`）。
+  - 盤點正式企劃與引擎差異。待決事項見 [V2 劇情指南](V2_STORY_GUIDE.md)，K2 補做修正見下方 PR #81 紀錄。
   - 團隊 P0／P1 規則核定（見 [P0/P1 規則決議清單](V2_RULE_DECISION_CHECKLIST.md)）、逐鏡正式台詞與正式美術／音效素材交付。
 
 ---
@@ -120,7 +120,7 @@
 ### 待團隊決議與正式交付
 
 - [#25](https://github.com/wuguanyou/Story_game/issues/25) 危機失控、傷害、外援及換日判準。壞結局路線與危機失控旗標是不同結果，本輪三局均走完危機結算。正式伺服器未配置人格選項映射，三局皆未完整判定人格；人格技能由既有後端測試覆蓋。
-- [#26](https://github.com/wuguanyou/Story_game/issues/26) 核心補做窗口、赤野補信任及 K2 數值口徑，並與 [#28](https://github.com/wuguanyou/Story_game/issues/28) 日程、AP 及換日規則一併核定。本輪使用 `acceptance`。
+- [#26](https://github.com/wuguanyou/Story_game/issues/26) 核心補做窗口與赤野補信任，並與 [#28](https://github.com/wuguanyou/Story_game/issues/28) 日程、AP 及換日規則一併核定。本輪使用 `acceptance`。
 - [#29](https://github.com/wuguanyou/Story_game/issues/29) 結局門檻、優先序與報告數值揭露。[#30](https://github.com/wuguanyou/Story_game/issues/30) 後端重啟、跨裝置與帳號存檔。本輪驗證範圍為後端持續運作時，同一瀏覽器重整後讀取。
 - [#33](https://github.com/wuguanyou/Story_game/issues/33) 逐句台詞與 [#34](https://github.com/wuguanyou/Story_game/issues/34) 正式素材交付後，續做 [#35](https://github.com/wuguanyou/Story_game/issues/35) 整合與 [#36](https://github.com/wuguanyou/Story_game/issues/36) 正式驗收。
 
@@ -131,3 +131,4 @@
 - p.25 沈霧案例的滿月、救援和關閉裝置結果一致。現行危機後結算有忽略懲罰，一次專業治療後為 H81／T83／R28。略過夜間則為 H85／T86／R20。p.7、16、20 未明定滿月當晚例外，保留兩組候選設定，送 #25／#28 決議。
 - 正式 MBTI 選項計分表與強制修剪違規判準列為優先交付阻礙，由 #27／#28 追蹤。
 - 本機後端 287/287、前端 46/46、後端型別檢查、前端正式建置及六份劇情驗證通過。兩組候選的七條結局路線均通過既有回歸，包含正式累積劇情的 HTTP 驗證。
+- [PR #81](https://github.com/wuguanyou/Story_game/pull/81) 以 `dba81a6` squash merge。[PR 四組 CI](https://github.com/wuguanyou/Story_game/actions/runs/47131143641)與[合併後四組 CI](https://github.com/wuguanyou/Story_game/actions/runs/47133835285)全數通過。#25、#26、#27、#28 的正式規則仍待核定。

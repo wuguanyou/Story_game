@@ -21,7 +21,7 @@
 | --- | --- |
 | 首頁與正式版 V2 入口 | 溫室標題畫面支援點擊「開始遊戲 → 進入正式版（V2 後端）」連線完整 21 天規則，亦保留本機示範分支與 `localStorage` 預覽。 |
 | V1 後端測試 | AP、換日、病患狀態、深度劇情、第 15 天測試事件與劇情 JSON 驗證。可用 21 天 fixture 走完整個測試流程。 |
-| V2 候選流程與正式劇情 | 21 天規則引擎（`acceptance` 基準與待核定 `acceptanceMidCandidate`）；正式累積檔 [v2-story.json](backend/stories/v2-story.json) 已涵蓋序章～第 21 天（45 事件、34 結果演出、17 危機段落、7 結局、15 後日談）；第 15 天兩項 P3（`crisis_alarm` 與人格技能不重複演出）已修復；HTTP 測試覆蓋七條候選結局路線。 |
+| V2 候選流程與正式劇情 | [v2-story.json](backend/stories/v2-story.json) 涵蓋序章至第 21 天，含 45 事件、34 結果演出、17 危機段落、7 結局與 15 後日談。兩組候選的七條結局路線均通過 HTTP 回歸。[PR #81](https://github.com/wuguanyou/Story_game/pull/81) 已修正 K2 補做資格與數值，並補上第 15 天夜間結算的數值對照。 |
 | 正式交付 | 各幕 `pending` 逐句台詞與正式美術／音效素材、候選規則核定（見[規則決議清單](docs/V2_RULE_DECISION_CHECKLIST.md)）與正式試玩驗收，仍由團隊追蹤。 |
 
 > [!IMPORTANT]
@@ -74,11 +74,11 @@ flowchart LR
 
 ## 測試結果
 
-PR #79 的 squash commit `9ce3be4` 通過 Ubuntu／Windows × Node.js 20.19.0／24 四組 [main CI](https://github.com/wuguanyou/Story_game/actions/runs/47120136215)。本機另以 `acceptance` 候選設定完成三條從序章到第 21 天的瀏覽器試玩，涵蓋核心補做、滿月危機、三種結局與同瀏覽器重整後續玩。路線及待驗收項目見 [DEVLOG](docs/DEVLOG.md#2026-12-03pr-79-審查與-v2-第-121-天瀏覽器驗收)。
+PR #81 的合併提交 `dba81a6` 通過 Ubuntu／Windows × Node.js 20.19.0／24 四組 [main CI](https://github.com/wuguanyou/Story_game/actions/runs/47133835285)。先前以 `acceptance` 候選設定完成三條從序章到第 21 天的瀏覽器試玩，涵蓋核心補做、滿月危機、三種結局與同瀏覽器重整後續玩。路線及待驗收項目見 [DEVLOG](docs/DEVLOG.md#2026-12-03pr-79-審查與-v2-第-121-天瀏覽器驗收)。
 
 | 檢查 | 結果 |
 | --- | --- |
-| 後端 | **275／275** 通過，涵蓋 V1、V2、第 15 天 `crisis_alarm` 與人格技能互斥、21 天完整 `v2-story.json`（七條結局路線）與 `acceptanceMidCandidate`。 |
+| 後端 | **287／287** 通過，涵蓋 V1、V2、兩組候選的 K2 補做、第 15 天夜間數值及完整劇情的七條結局路線。 |
 | 前端 | **46／46** 通過，涵蓋 V2 企劃摘要、講者欄重複標題、狀態面板、第 21 天中文報告及既有 V1 畫面的回歸測試。 |
 | 建置與型別 | 前端建置與後端 TypeScript 檢查均通過。 |
 | 劇情驗證（6 份） | V1 21 天 fixture 無警告、深度範本含 2 項預期警告；V2 四份劇情檔（完整 21 天 `v2-story.json`、`v2-prologue-day02.json`、`v2-crisis-ending.fixture.json`、`v2-mid-candidate.fixture.json`）均通過，未交付台詞／素材列出 `pending`。 |

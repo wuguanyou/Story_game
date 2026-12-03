@@ -1,6 +1,6 @@
 # 專案交接與剩餘工作
 
-盤點日期 2026-12-03，程式基準為 main `9ce3be4`（PR #79 squash merge）。本輪驗證結果與候選試玩紀錄見 [README](../README.md#測試結果)。
+盤點日期 2026-12-03，程式基準為 main `dba81a6`（PR #81 squash merge）。本輪驗證結果與候選試玩紀錄見 [README](../README.md#測試結果)。
 
 ## 開放 Issue 逐項盤點
 
@@ -8,10 +8,10 @@
 | --- | --- | --- | --- |
 | [#7 畫面原型](https://github.com/wuguanyou/Story_game/issues/7) | 主入口已採用溫室風格（PR #42）並整合 V2 正式入口（PR #77）；PR #8 仍開放。 | 補桌面／手機試用及截圖，逐項確認 NPC、天數、AP 與原型採用決議。 | 前端 |
 | [#24 正式劇情](https://github.com/wuguanyou/Story_game/issues/24) | 累積正式劇情 [v2-story.json](../backend/stories/v2-story.json) 已依企劃 PDF 錄入**序章至第 21 天**原文引文、選項、16 人格技能、滿月危機、7 結局與 15 後日談（PR #70、#72、#73、#76）。 | 交付各幕逐鏡正式台詞（消解 `pending`）、新手引導與 12 項企劃差異核定。 | 文本、角色 |
-| [#25 滿月危機](https://github.com/wuguanyou/Story_game/issues/25) | V2 已能走三次救援、可選技能、母株方案、傷害結算及換日；候選流程有自動化驗證。 | 記錄正式危機成功／失敗與第 16 天預期、傷害時點、外援與疏散門檻，以及 `finishCrisis` 或 V2 契約的採用決議。 | 文本、後端 |
-| [#26 深度排程](https://github.com/wuguanyou/Story_game/issues/26) | V1 有延遲深度劇情；V2 有第 8～14 天固定核心事件與補做窗口；PR #74 新增待核定之 `acceptanceMidCandidate`（第 10～14 天補信任與 `afterMainDay`）。 | 核定採用 `acceptance` 或 `acceptanceMidCandidate`、處理 K2 重複數值 P2，並確認第 15 天前未完／跨病患順序規則。 | 文本、後端 |
-| [#27 MBTI 同分](https://github.com/wuguanyou/Story_game/issues/27) | V2 已具候選同分判定、鎖定及危機技能；驗收映射由測試注入，伺服器候選入口未提供正式映射。 | 確認零分及非零同分、缺軸、選項計分表，以及對劇情條件、技能、UI 和報告的影響。 | 文本、後端 |
-| [#28 日程與 AP](https://github.com/wuguanyou/Story_game/issues/28) | V2 候選規則涵蓋 AP、換日、夜間結算與第 10～14 天 0 AP 補信任候選；七條測試路線均可走到第 21 天。 | 確認剩餘 AP、第 9 天額度（2／3 AP）、第 14 天備份資料機制、危機前後、深度返回、最後一天與照護計次，並登記決策紀錄。 | 文本、後端 |
+| [#25 滿月危機](https://github.com/wuguanyou/Story_game/issues/25) | 候選流程涵蓋救援、技能、母株與傷害結算。PR #81 補驗企劃 p.25 的現行結算與略過夜間兩種數值。 | 決定第 15 天夜間是否結算、救援是否計探訪、危機成功／失敗與第 16 天預期、傷害時點、外援與疏散門檻，以及 `finishCrisis` 或 V2 契約。 | 文本、後端 |
+| [#26 深度排程](https://github.com/wuguanyou/Story_game/issues/26) | V2 有固定核心事件與候選補做窗口。PR #81 已修正 K2 補做資格與數值。 | 核定補做窗口與次數、補信任條件，以及第 15 天前未完、同日到期與跨病患順序。 | 文本、後端 |
+| [#27 MBTI 同分](https://github.com/wuguanyou/Story_game/issues/27) | V2 已具候選同分判定、鎖定及危機技能，驗收映射由測試注入。 | **優先交付正式選項計分表**，核定零分和非零同分、缺軸及對技能、劇情、UI 與報告的影響。 | 文本、後端 |
+| [#28 日程與 AP](https://github.com/wuguanyou/Story_game/issues/28) | V2 兩組候選保留危機後夜間結算。七條測試路線均可走到第 21 天。 | **優先交付強制修剪違規判準與邊界案例**。另核定第 15 天夜間及救援探訪、剩餘 AP、第 9 天額度、第 14 天備份資料、深度返回、最後一天與照護計次。 | 文本、後端 |
 | [#29 結局與報告](https://github.com/wuguanyou/Story_game/issues/29) | V2 候選流程已可提交第 21 天報告；HTTP 驗證 06、05、04、03、01、02 與普通後備。 | 核定結算觸發、門檻／優先序（含 D／M）、同分、後日談及報告呈現，附正式邊界和輸入案例。 | 文本、後端、前端 |
 | [#30 存檔與帳號](https://github.com/wuguanyou/Story_game/issues/30) | 本機示範使用 localStorage；V1／V2 後端會話在伺服器記憶體，V2 測試台可用遊戲 ID 讀取尚存在的會話。 | 確認重新整理、重啟、跨裝置、登入及回顧／成就各情境範圍；若納入持久化，定義所有權、版本相容與 revision。 | 前端、後端 |
 | [#31 素材規格與授權](https://github.com/wuguanyou/Story_game/issues/31) | PR #54 已記錄圖片來源及團隊 Credits 登記流程，main 有預覽素材。 | 確認場景／角色需求、檔名、尺寸、格式、音效、授權、演出欄位和 Credits 分工。 | 美術、文本、前端 |
