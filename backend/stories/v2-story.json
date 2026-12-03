@@ -121,7 +121,7 @@
     { "id": "day2AfterCoPlan", "name": "沈霧病房選後：共同制定療程", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "day2NightAskedForHelp", "name": "第 2 天夜間：玻璃破裂與主動求助", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "day2NightNurseIntervened", "name": "第 2 天夜間：玻璃破裂與葉眠代處置", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
-    { "id": "prologueTapeExposedScene", "name": "延遲後果：白衡發現序章錄影帶", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "prologueTapeExposedScene", "name": "白衡發現錄影帶", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     {
       "id": "xiaTengRoomDay3",
       "name": "夏藤病房：紙花與門把藤蔓",
@@ -178,8 +178,8 @@
     { "id": "day5AfterCalm", "name": "赤野病房選後：要求冷靜", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "day5AfterAskPhoto", "name": "赤野病房選後：詢問照片", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "day5AfterReturnPhoto", "name": "赤野病房選後：歸還照片", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
-    { "id": "day5SisterDisclosedScene", "name": "延遲後果：赤野透露妹妹", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
-    { "id": "day5NeedsTrustFollowupScene", "name": "延遲後果：赤野收起照片（第 10 天須補做信任事件）", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day5SisterDisclosedScene", "name": "赤野談起妹妹", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day5NeedsTrustFollowupScene", "name": "赤野收起照片", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     {
       "id": "xiaTengRoomDay6",
       "name": "夏藤病房：無法寄出的信",
@@ -218,10 +218,10 @@
     { "id": "day7AfterShowTape", "name": "檔案室選後：出示錄影帶", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "westWingSurveillanceBackup", "name": "西翼監視器備份", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "day7AfterBackupE1", "name": "西翼監視器備份完成", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
-    { "id": "nightResonanceScene", "name": "夜間共振：母株負荷 M≥60 全體 R+5", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
-    { "id": "nightAlarmAScene", "name": "夜間警報：沈霧 R≥80", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
-    { "id": "nightAlarmBScene", "name": "夜間警報：夏藤 R≥80", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
-    { "id": "nightAlarmCScene", "name": "夜間警報：赤野 R≥80", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "nightResonanceScene", "name": "夜間共振", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "nightAlarmAScene", "name": "夜間警報：沈霧", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "nightAlarmBScene", "name": "夜間警報：夏藤", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "nightAlarmCScene", "name": "夜間警報：赤野", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     {
       "id": "shenWuRoomDay8",
       "name": "沈霧病房：被撕毀的日記",
@@ -280,8 +280,8 @@
     { "id": "day11AfterSettlePatientA", "name": "停電選後：先安置沈霧", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "day11AfterSettlePatientB", "name": "停電選後：先安置夏藤", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "day11AfterSettlePatientC", "name": "停電選後：先安置赤野", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
-    { "id": "day11AfterTracePower", "name": "停電選後：追查電源取得 E3 設備圖", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
-    { "id": "day11ChildhoodFlashbackScene", "name": "延遲後果：觸碰白花獲得童年閃回", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day11AfterTracePower", "name": "停電選後：追查電源，找到設備圖", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day11ChildhoodFlashbackScene", "name": "觸碰白花：童年閃回", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     {
       "id": "nurseSecretDay12",
       "name": "護士的秘密：葉眠手臂的植物紋路",
@@ -298,7 +298,7 @@
       ]
     },
     { "id": "day12AfterGuaranteeAnonymity", "name": "護士的秘密選後：保證匿名取得鑰匙", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
-    { "id": "day12AfterAskTestimony", "name": "護士的秘密選後：要求公開作證取得協助 L", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day12AfterAskTestimony", "name": "護士的秘密選後：要求公開作證", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "day12AfterDeferToDirector", "name": "護士的秘密選後：交給白衡處理", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     {
       "id": "basementLabDay13",
@@ -315,20 +315,20 @@
         }
       ]
     },
-    { "id": "day13AfterBackupE4", "name": "地下研究室選後：備份母株紀錄 E4", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
-    { "id": "day13OriginExplainedScene", "name": "延遲後果：要求白衡解釋取得身世資訊", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day13AfterBackupE4", "name": "地下研究室選後：備份母株紀錄", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day13OriginExplainedScene", "name": "白衡的解釋：身世", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "day13AfterCutRoots", "name": "地下研究室選後：先切斷支根", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
-    { "id": "basementBackupE3", "name": "地下研究室：補查設備圖（E3）", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
-    { "id": "day13AfterBackupE3", "name": "地下研究室補查完成：取得 E3 設備圖", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "basementBackupE3", "name": "地下研究室：補查設備圖", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day13AfterBackupE3", "name": "地下研究室補查完成：找到設備圖", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "coreMakeupEntry", "name": "核心事件補做", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
-    { "id": "makeupCoreK1After", "name": "補做核心完成：沈霧（K1）", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
-    { "id": "makeupCoreK2After", "name": "補做核心完成：夏藤（K2）", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
-    { "id": "makeupCoreK3After", "name": "補做核心完成：赤野（K3）", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "makeupCoreK1After", "name": "補做核心完成：沈霧（重建界線）", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "makeupCoreK2After", "name": "補做核心完成：夏藤（自我成長）", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "makeupCoreK3After", "name": "補做核心完成：赤野（放下自責）", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "fullMoonEveDay14", "name": "滿月前夕：中央溫室與病房準備", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "day14AfterPrepareIsolation", "name": "滿月前夕：準備隔離設備完成", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "day14AfterBookBackup", "name": "滿月前夕：預約外援完成", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
-    { "id": "trustFollowupPrompt", "name": "補信任事件：赤野的家庭合照（待核定候選）", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
-    { "id": "day10TrustFollowupScene", "name": "第 10～14 天補信任事件完成", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "trustFollowupPrompt", "name": "補信任事件：赤野的家庭合照", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day10TrustFollowupScene", "name": "補信任事件完成", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     {
       "id": "crisisAlarm",
       "name": "第 15 天滿月警報：盛放前夕",
@@ -395,11 +395,11 @@
     { "id": "day17AfterChangeCaregiverB", "name": "第 17 天選後：安排其他照護者（夏藤）", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "day17AfterChangeCaregiverC", "name": "第 17 天選後：安排其他照護者（赤野）", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "lastResearchRecordDay18", "name": "最後的研究紀錄：顧岑錄音與白衡動機", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
-    { "id": "day18AfterReleaseRecording", "name": "第 18 天選後：公開錄音取得 E5", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day18AfterReleaseRecording", "name": "第 18 天選後：公開錄音", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "day18AfterRequestStop", "name": "第 18 天選後：私下要求白衡停研", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "day18AfterExchangeResources", "name": "第 18 天選後：保留紀錄以換取資源", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
-    { "id": "day18MakeupLPrompt", "name": "第 18 天：說服葉眠補作證（L）", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
-    { "id": "day18AfterMakeupL", "name": "第 18 天選後：葉眠同意補作證（取得 L）", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day18MakeupLPrompt", "name": "第 18 天：說服葉眠補作證", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day18AfterMakeupL", "name": "第 18 天選後：葉眠同意補作證", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "futureWishesDay19", "name": "未來的願望：三人的心願", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "day19AfterPlanFutureA", "name": "第 19 天選後：協助規劃（沈霧）", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "day19AfterPlanFutureB", "name": "第 19 天選後：協助規劃（夏藤）", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
@@ -425,8 +425,8 @@
     { "id": "day20AfterFarewellA", "name": "第 20 天選後：告別（沈霧）", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "day20AfterFarewellB", "name": "第 20 天選後：告別（夏藤）", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "day20AfterFarewellC", "name": "第 20 天選後：告別（赤野）", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
-    { "id": "day20AfterApplyStay", "name": "第 20 天選後：申請留院（記錄 Stay）", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
-    { "id": "day20AfterHandOverEvidence", "name": "第 20 天選後：完成外部證據移交（記錄 Publish）", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day20AfterApplyStay", "name": "第 20 天選後：申請留院", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day20AfterHandOverEvidence", "name": "第 20 天選後：完成外部證據移交", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     {
       "id": "finalEvalDay21",
       "name": "第 21 天：植心師最終評估",
@@ -803,7 +803,7 @@
       "options": [
         {
           "id": "makeupK1",
-          "label": "補做核心：沈霧（K1）",
+          "label": "補做核心：沈霧（重建界線）",
           "command": { "type": "midEvent", "id": "makeupCore", "core": "K1" },
           "afterScenes": ["makeupCoreK1After"]
         }
@@ -841,7 +841,7 @@
     {
       "id": "makeupCoreDay9",
       "day": 9,
-      "title": "核心補做（第 9 天：沈霧 K1）",
+      "title": "核心補做：沈霧（重建界線）",
       "summary": "未於主事件取得核心標記者，達信任門檻後可花 1 AP 補做（不因他人的當日主事件受阻）。",
       "sourcePages": [7, 12],
       "dialogueStatus": "pending",
@@ -849,7 +849,7 @@
       "options": [
         {
           "id": "makeupK1",
-          "label": "補做核心：沈霧（K1）",
+          "label": "補做核心：沈霧（重建界線）",
           "command": { "type": "midEvent", "id": "makeupCore", "core": "K1" },
           "afterScenes": ["makeupCoreK1After"]
         }
@@ -859,7 +859,7 @@
       "id": "makeupCoreK2Day9",
       "day": 9,
       "after": ["day9"],
-      "title": "核心補做（第 9 天：夏藤 K2）",
+      "title": "核心補做：夏藤（自我成長）",
       "summary": "僅於允許當日補做之基準設定（days8To14）時於第 9 天主事件後開放補做 K2。",
       "sourcePages": [7, 13],
       "dialogueStatus": "pending",
@@ -867,7 +867,7 @@
       "options": [
         {
           "id": "makeupK2",
-          "label": "補做核心：夏藤（K2）",
+          "label": "補做核心：夏藤（自我成長）",
           "command": { "type": "midEvent", "id": "makeupCore", "core": "K2" },
           "afterScenes": ["makeupCoreK2After"]
         }
@@ -876,7 +876,7 @@
     {
       "id": "trustFollowupDay10",
       "day": 10,
-      "title": "補信任事件（第 10 天，待核定候選）",
+      "title": "補信任事件：赤野的家庭合照",
       "summary": "僅於啟用補信任候選設定且 needsTrustFollowup 為真時可用，0 AP、無數值獎勵並一次性清除旗標。",
       "sourcePages": [11, 13],
       "dialogueStatus": "pending",
@@ -921,7 +921,7 @@
     {
       "id": "makeupCoreDay10",
       "day": 10,
-      "title": "核心補做（第 10 天：K1／K2）",
+      "title": "核心補做：沈霧／夏藤",
       "summary": "未於主事件取得核心標記者，達信任門檻後可花 1 AP 補做（不因他人的當日主事件受阻）。",
       "sourcePages": [7, 12, 13],
       "dialogueStatus": "pending",
@@ -929,13 +929,13 @@
       "options": [
         {
           "id": "makeupK1",
-          "label": "補做核心：沈霧（K1）",
+          "label": "補做核心：沈霧（重建界線）",
           "command": { "type": "midEvent", "id": "makeupCore", "core": "K1" },
           "afterScenes": ["makeupCoreK1After"]
         },
         {
           "id": "makeupK2",
-          "label": "補做核心：夏藤（K2）",
+          "label": "補做核心：夏藤（自我成長）",
           "command": { "type": "midEvent", "id": "makeupCore", "core": "K2" },
           "afterScenes": ["makeupCoreK2After"]
         }
@@ -945,7 +945,7 @@
       "id": "makeupCoreK3Day10",
       "day": 10,
       "after": ["day10"],
-      "title": "核心補做（第 10 天：赤野 K3）",
+      "title": "核心補做：赤野（放下自責）",
       "summary": "僅於允許當日補做之基準設定（days8To14）時於第 10 天主事件後開放補做 K3。",
       "sourcePages": [7, 13],
       "dialogueStatus": "pending",
@@ -953,7 +953,7 @@
       "options": [
         {
           "id": "makeupK3",
-          "label": "補做核心：赤野（K3）",
+          "label": "補做核心：赤野（放下自責）",
           "command": { "type": "midEvent", "id": "makeupCore", "core": "K3" },
           "afterScenes": ["makeupCoreK3After"]
         }
@@ -962,7 +962,7 @@
     {
       "id": "trustFollowupDay11",
       "day": 11,
-      "title": "補信任事件（第 11 天，待核定候選）",
+      "title": "補信任事件：赤野的家庭合照",
       "summary": "僅於啟用補信任候選設定且 needsTrustFollowup 為真時可用，0 AP、無數值獎勵並一次性清除旗標。",
       "sourcePages": [11, 13],
       "dialogueStatus": "pending",
@@ -1026,19 +1026,19 @@
       "options": [
         {
           "id": "makeupK1",
-          "label": "補做核心：沈霧（K1）",
+          "label": "補做核心：沈霧（重建界線）",
           "command": { "type": "midEvent", "id": "makeupCore", "core": "K1" },
           "afterScenes": ["makeupCoreK1After"]
         },
         {
           "id": "makeupK2",
-          "label": "補做核心：夏藤（K2）",
+          "label": "補做核心：夏藤（自我成長）",
           "command": { "type": "midEvent", "id": "makeupCore", "core": "K2" },
           "afterScenes": ["makeupCoreK2After"]
         },
         {
           "id": "makeupK3",
-          "label": "補做核心：赤野（K3）",
+          "label": "補做核心：赤野（放下自責）",
           "command": { "type": "midEvent", "id": "makeupCore", "core": "K3" },
           "afterScenes": ["makeupCoreK3After"]
         }
@@ -1047,7 +1047,7 @@
     {
       "id": "trustFollowupDay12",
       "day": 12,
-      "title": "補信任事件（第 12 天，待核定候選）",
+      "title": "補信任事件：赤野的家庭合照",
       "summary": "僅於啟用補信任候選設定且 needsTrustFollowup 為真時可用，0 AP、無數值獎勵並一次性清除旗標。",
       "sourcePages": [11, 13],
       "dialogueStatus": "pending",
@@ -1100,19 +1100,19 @@
       "options": [
         {
           "id": "makeupK1",
-          "label": "補做核心：沈霧（K1）",
+          "label": "補做核心：沈霧（重建界線）",
           "command": { "type": "midEvent", "id": "makeupCore", "core": "K1" },
           "afterScenes": ["makeupCoreK1After"]
         },
         {
           "id": "makeupK2",
-          "label": "補做核心：夏藤（K2）",
+          "label": "補做核心：夏藤（自我成長）",
           "command": { "type": "midEvent", "id": "makeupCore", "core": "K2" },
           "afterScenes": ["makeupCoreK2After"]
         },
         {
           "id": "makeupK3",
-          "label": "補做核心：赤野（K3）",
+          "label": "補做核心：赤野（放下自責）",
           "command": { "type": "midEvent", "id": "makeupCore", "core": "K3" },
           "afterScenes": ["makeupCoreK3After"]
         }
@@ -1121,7 +1121,7 @@
     {
       "id": "trustFollowupDay13",
       "day": 13,
-      "title": "補信任事件（第 13 天，待核定候選）",
+      "title": "補信任事件：赤野的家庭合照",
       "summary": "僅於啟用補信任候選設定且 needsTrustFollowup 為真時可用，0 AP、無數值獎勵並一次性清除旗標。",
       "sourcePages": [11, 13],
       "dialogueStatus": "pending",
@@ -1165,7 +1165,7 @@
     {
       "id": "backupE3",
       "day": 13,
-      "title": "補查設備圖（E3）",
+      "title": "補查設備圖",
       "summary": "第 11 天未取得 E3 設備圖者，進入地下研究室後可再花 1 AP 補查取得設備圖。",
       "sourcePages": [14, 15],
       "dialogueStatus": "pending",
@@ -1190,19 +1190,19 @@
       "options": [
         {
           "id": "makeupK1",
-          "label": "補做核心：沈霧（K1）",
+          "label": "補做核心：沈霧（重建界線）",
           "command": { "type": "midEvent", "id": "makeupCore", "core": "K1" },
           "afterScenes": ["makeupCoreK1After"]
         },
         {
           "id": "makeupK2",
-          "label": "補做核心：夏藤（K2）",
+          "label": "補做核心：夏藤（自我成長）",
           "command": { "type": "midEvent", "id": "makeupCore", "core": "K2" },
           "afterScenes": ["makeupCoreK2After"]
         },
         {
           "id": "makeupK3",
-          "label": "補做核心：赤野（K3）",
+          "label": "補做核心：赤野（放下自責）",
           "command": { "type": "midEvent", "id": "makeupCore", "core": "K3" },
           "afterScenes": ["makeupCoreK3After"]
         }
@@ -1211,7 +1211,7 @@
     {
       "id": "trustFollowupDay14",
       "day": 14,
-      "title": "補信任事件（第 14 天，待核定候選）",
+      "title": "補信任事件：赤野的家庭合照",
       "summary": "僅於啟用補信任候選設定且 needsTrustFollowup 為真時可用，0 AP、無數值獎勵並一次性清除旗標。",
       "sourcePages": [11, 13],
       "dialogueStatus": "pending",
@@ -1235,19 +1235,19 @@
       "options": [
         {
           "id": "makeupK1",
-          "label": "補做核心：沈霧（K1）",
+          "label": "補做核心：沈霧（重建界線）",
           "command": { "type": "midEvent", "id": "makeupCore", "core": "K1" },
           "afterScenes": ["makeupCoreK1After"]
         },
         {
           "id": "makeupK2",
-          "label": "補做核心：夏藤（K2）",
+          "label": "補做核心：夏藤（自我成長）",
           "command": { "type": "midEvent", "id": "makeupCore", "core": "K2" },
           "afterScenes": ["makeupCoreK2After"]
         },
         {
           "id": "makeupK3",
-          "label": "補做核心：赤野（K3）",
+          "label": "補做核心：赤野（放下自責）",
           "command": { "type": "midEvent", "id": "makeupCore", "core": "K3" },
           "afterScenes": ["makeupCoreK3After"]
         },
@@ -1548,7 +1548,7 @@
       "options": [
         {
           "id": "releaseRecording",
-          "label": "公開錄音取得 E5",
+          "label": "公開錄音",
           "command": { "type": "postCrisisEvent", "id": "day18", "choice": "releaseRecording" },
           "afterScenes": ["day18AfterReleaseRecording"]
         },
@@ -1569,7 +1569,7 @@
     {
       "id": "makeupL",
       "day": 18,
-      "title": "補取葉眠作證（L）",
+      "title": "補取葉眠作證",
       "summary": "若 E1 至 E4 齊全且尚未取得協助 L，第 18 天可說服葉眠補作證（不能回溯第 15 天的撤離結果）。",
       "sourcePages": [14, 17],
       "dialogueStatus": "pending",
@@ -1577,7 +1577,7 @@
       "options": [
         {
           "id": "makeupL",
-          "label": "說服葉眠補作證（取得 L）",
+          "label": "說服葉眠補作證",
           "command": { "type": "postCrisisEvent", "id": "makeupL" },
           "afterScenes": ["day18AfterMakeupL"]
         }
@@ -1808,7 +1808,7 @@
     },
     {
       "id": "night_resonance",
-      "title": "夜間共振：母株負荷過高",
+      "title": "夜間共振",
       "summary": "M≥60 時夜間產生共振，全體 R+5。",
       "sourcePages": [7],
       "dialogueStatus": "pending",
@@ -1856,7 +1856,7 @@
     },
     {
       "id": "day10_trustFollowup",
-      "title": "第 10～14 天補信任事件完成",
+      "title": "補信任事件完成",
       "summary": "以免費對話完成補信任事件，一次性清除 needsTrustFollowup，解鎖第 10 天主事件及 K3 補做入口（待核定候選）。",
       "sourcePages": [11, 13],
       "dialogueStatus": "pending",

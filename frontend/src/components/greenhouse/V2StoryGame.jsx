@@ -19,9 +19,49 @@ const ACTION_LABELS = {
   coPlan: '共同制定療程',
   listenMemory: '聆聽回憶',
   professionalTreatment: '專業治療',
-  overPromise: '過度承諾',
+  overpromise: '過度承諾',
   transferTherapy: '轉移療法',
   independentPractice: '獨立練習',
+};
+
+// 劇情檔的 summary 是企劃摘要，可能含隱藏數值、觸發條件與未來天數劇情，正式畫面一律不顯示。
+// 場景尚無逐句台詞時改顯示中性占位文案（措辭待團隊確認）。
+export const PENDING_DIALOGUE_TEXT = '（本段正式台詞製作中）';
+
+// 企劃 p.6 核心標記名稱；玩家畫面不顯示 K1～K3 代號。
+const CORE_LABELS = {
+  K1: '沈霧（重建界線）',
+  K2: '夏藤（自我成長）',
+  K3: '赤野（放下自責）',
+};
+
+// 企劃證據名稱（E1 p.4、E2 p.12、E3 p.14、E4 p.15、E5 p.17）；玩家畫面不顯示 E1～E5 代號。
+const EVIDENCE_LABELS = {
+  E1: '事故錄影',
+  E2: '病歷編號',
+  E3: '設備圖',
+  E4: '母株紀錄',
+  E5: '顧岑錄音',
+};
+
+// 企劃 p.20 危機救援與母株方案名稱，避免顯示英文指令 id。
+const RESCUE_LABELS = {
+  openWithConsent: '由他決定開門',
+  forceOpen: '強制開門',
+  wait: '等待',
+  releaseIndependently: '引導自行鬆開',
+  cutVine: '切斷',
+  acceptClinging: '接受依附',
+  returnPhoto: '交還照片並承認悲傷',
+  sedate: '鎮靜處置',
+  accompany: '陪伴',
+};
+
+const MOTHER_PLAN_LABELS = {
+  support: '支持實驗',
+  shutdown: '關閉裝置',
+  vessel: '成為容器',
+  evacuate: '公開並疏散',
 };
 
 const CRISIS_STAGE_LABELS = {
@@ -77,23 +117,23 @@ function formatCommandLabel(command) {
     case 'beginCrisis':
       return '進入滿月危機';
     case 'rescue':
-      return `危機救援（${PATIENT_NAMES[command.patientId] ?? command.patientId}）：${command.choice}`;
+      return `危機救援（${PATIENT_NAMES[command.patientId] ?? command.patientId}）：${RESCUE_LABELS[command.choice] ?? command.choice}`;
     case 'personalitySkill':
       return command.target ? `發動人格技能${patient}` : '發動全體人格技能';
     case 'finishRescues':
       return '前往母株最終選擇';
     case 'resolveMotherPlant':
-      return `母株方案：${command.plan}`;
+      return `母株方案：${MOTHER_PLAN_LABELS[command.plan] ?? command.plan}`;
     case 'submitReport':
       return '提交 21 天最終報告';
     case 'midEvent':
-      if (command.id === 'makeupCore') return `補做核心：${command.core}`;
+      if (command.id === 'makeupCore') return `補做核心：${CORE_LABELS[command.core] ?? command.core}`;
       if (command.id === 'prepareIsolation') return '準備隔離設備';
       if (command.id === 'bookBackup') return '預約外援';
       if (command.id === 'trustFollowup') return '進行補信任對話';
       return `${command.id}/${command.choice ?? ''}${patient}`;
     case 'postCrisisEvent':
-      if (command.id === 'makeupL') return '補取葉眠作證（L）';
+      if (command.id === 'makeupL') return '補取葉眠作證';
       return `${command.id}/${command.choice ?? ''}${patient}`;
     case 'finalDayAction':
       return command.id === 'organizeEvidence' ? '整理證據' : `最終告別${patient}`;
@@ -340,6 +380,7 @@ export default function V2StoryGame({ session: injectedSession, tracker: injecte
   const alarmPatients = PATIENTS.filter(pid => state.patients[pid].R >= 80);
   const canShowReport = Boolean(state.finalReport) && !currentPresentation;
   const activeScene = activeEvent?.scenes?.[0] ?? null;
+  const activeSpeakerName = activeScene?.lines?.[0]?.speaker?.name ?? null;
 
   return (
     <main className={rootClass + (hiddenUI ? ' ui-hidden' : '')}>
@@ -362,7 +403,7 @@ export default function V2StoryGame({ session: injectedSession, tracker: injecte
             )}
             {alarmPatients.length > 0 && (
               <span className="v2-hud-pill is-alert">
-                警報：{alarmPatients.map(pid => PATIENT_NAMES[pid]).join('、')} R≥80
+                警報：{alarmPatients.map(pid => PATIENT_NAMES[pid]).join('、')}
               </span>
             )}
           </div>
@@ -395,9 +436,6 @@ export default function V2StoryGame({ session: injectedSession, tracker: injecte
             <h1>
               最終結局：{story?.ending?.presentation?.title ?? state.finalReport.ending}
             </h1>
-            {story?.ending?.presentation?.summary && (
-              <p className="v2-muted">{story.ending.presentation.summary}</p>
-            )}
             {story?.ending?.presentation?.scenes?.[0]?.lines?.map((line, idx) => (
               <p key={idx}><strong>{line.speaker.name}：</strong>{line.text}</p>
             ))}
@@ -405,7 +443,9 @@ export default function V2StoryGame({ session: injectedSession, tracker: injecte
             <dl className="v2-kv" style={{ marginTop: 16 }}>
               <div>
                 <dt>達成成就</dt>
-                <dd>{state.finalReport.achievementId ?? '無正式成就（普通後備）'}</dd>
+                <dd>{state.finalReport.achievementId
+                  ? story?.ending?.presentation?.title ?? '已解鎖本結局成就'
+                  : '無正式成就（普通後備）'}</dd>
               </div>
               <div>
                 <dt>鎖定人格／危機技能</dt>
@@ -416,7 +456,7 @@ export default function V2StoryGame({ session: injectedSession, tracker: injecte
               </div>
               <div>
                 <dt>母株處置方案</dt>
-                <dd>{state.finalReport.decisions.motherPlan}{state.finalReport.confinedToGreenhouse ? '（主角留守溫室）' : ''}</dd>
+                <dd>{MOTHER_PLAN_LABELS[state.finalReport.decisions.motherPlan]}{state.finalReport.confinedToGreenhouse ? '（主角留守溫室）' : ''}</dd>
               </div>
             </dl>
 
@@ -530,13 +570,8 @@ export default function V2StoryGame({ session: injectedSession, tracker: injecte
                       className="vn-dialogue-text"
                       onClick={advancePresentation}
                     >
-                      <span>{currentStep.line ? currentStep.line.text : currentStep.beat.summary}</span>
+                      <span>{currentStep.line ? currentStep.line.text : PENDING_DIALOGUE_TEXT}</span>
                     </button>
-                    {!currentStep.line && (
-                      <p className="v2-pending-note">
-                        場景：{currentStep.scene.name}（正式逐句台詞標記為 {currentStep.beat.dialogueStatus}）
-                      </p>
-                    )}
                     <div className="vn-dialogue-foot">
                       <span>{currentStep.scene.name} · 點擊文字繼續</span>
                       <span className="vn-dialogue-diamond" aria-hidden="true" />
@@ -607,8 +642,9 @@ export default function V2StoryGame({ session: injectedSession, tracker: injecte
                   <div className="vn-dialogue-content">
                     <div className="vn-speaker">
                       <span aria-hidden="true" />
-                      {activeScene?.lines?.[0]?.speaker?.name ?? (activeEvent ? activeEvent.title : `第 ${state.day} 天自由時段`)}
-                      {activeEvent && <small className="v2-beat-tag">{activeEvent.title}</small>}
+                      {activeSpeakerName ?? (activeEvent ? activeEvent.title : `第 ${state.day} 天自由時段`)}
+                      {/* 講者欄已退回顯示事件標題時不再重複顯示標籤 */}
+                      {activeEvent && activeSpeakerName && <small className="v2-beat-tag">{activeEvent.title}</small>}
                     </div>
                     <div className="vn-dialogue-text">
                       {activeEvent ? (
@@ -619,7 +655,7 @@ export default function V2StoryGame({ session: injectedSession, tracker: injecte
                             </p>
                           ))
                         ) : (
-                          <span>{activeEvent.summary}</span>
+                          <span>{PENDING_DIALOGUE_TEXT}</span>
                         )
                       ) : (
                         <span>
@@ -651,29 +687,26 @@ export default function V2StoryGame({ session: injectedSession, tracker: injecte
 
       {panel === 'status' && (
         <ModalDialog title="考核狀態與檔案" onClose={() => setPanel(null)}>
-          <div className="v2-status-grid">
+          {/* 企劃 p.7：第 15 天前只顯示病患反應及設備警報；p.10：母株代價暫不直接顯示。
+              正式畫面不列 H／T／R／D／M／W 數值與 K／E 代號，完整數值請用開發主控台。 */}
+          <div className="v2-status-grid" data-testid="v2-status-panel">
             <dl className="v2-kv">
               <div><dt>遊戲 ID</dt><dd>{game.id}</dd></div>
-              <div><dt>候選設定檔</dt><dd>{game.profile}（未核定）</dd></div>
-              <div><dt>日期 / AP / 版本</dt><dd>{`第 ${state.day} 天 / ${state.ap} AP / rev ${game.revision}`}</dd></div>
-              <div><dt>M（母株負荷）／ W（警戒）</dt><dd>{`${state.M} ／ ${state.W}`}{state.day < 15 ? '（第 15 天前僅供開發階段檢視 M）' : ''}</dd></div>
-              <div><dt>已取得證據</dt><dd>{Object.entries(state.evidence).filter(([, has]) => has).map(([id]) => id).join(' ') || '尚無'}</dd></div>
-              <div><dt>已完成核心</dt><dd>{Object.entries(state.cores).filter(([, has]) => has).map(([id]) => id).join(' ') || '尚無'}</dd></div>
-              <div><dt>MBTI 人格鎖定</dt><dd>{state.personality?.locked?.type ?? (state.day < 15 ? '第 15 天鎖定（第 15 天前不顯示結局）' : '未完整判定')}</dd></div>
+              <div><dt>日期 / AP</dt><dd>{`第 ${state.day} 天 / ${state.ap} AP`}</dd></div>
+              <div><dt>已取得證據</dt><dd>{Object.entries(state.evidence).filter(([, has]) => has).map(([id]) => EVIDENCE_LABELS[id] ?? id).join('、') || '尚無'}</dd></div>
+              <div><dt>已完成核心</dt><dd>{Object.entries(state.cores).filter(([, has]) => has).map(([id]) => CORE_LABELS[id] ?? id).join('、') || '尚無'}</dd></div>
+              <div><dt>人格</dt><dd>{state.personality?.locked?.type ?? (state.day < 15 ? '第 15 天鎖定' : '未完整判定')}</dd></div>
             </dl>
             <table className="v2-status-table">
               <thead>
-                <tr><th>病患</th><th>H 治癒</th><th>T 信任</th><th>R 暴走</th><th>D 依賴</th><th>危機／傷害</th></tr>
+                <tr><th>病患</th><th>設備警報</th><th>不可逆傷害</th></tr>
               </thead>
               <tbody>
                 {PATIENTS.map(pid => (
                   <tr key={pid}>
                     <td>{PATIENT_NAMES[pid]}</td>
-                    <td>{state.patients[pid].H}</td>
-                    <td>{state.patients[pid].T}</td>
-                    <td>{state.patients[pid].R}{state.patients[pid].R >= 80 ? ' ⚠' : ''}</td>
-                    <td>{state.patients[pid].D}</td>
-                    <td>{state.irreversibleInjuries?.[pid] ? '不可逆傷害' : '正常'}</td>
+                    <td>{state.patients[pid].R >= 80 ? '⚠ 警報中' : '無'}</td>
+                    <td>{state.irreversibleInjuries?.[pid] ? '有' : '無'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -690,10 +723,10 @@ export default function V2StoryGame({ session: injectedSession, tracker: injecte
             ) : (
               playedPresentations.map(item => (
                 <article key={item.id}>
-                  <span>{`rev ${item.revision}`} <small>{item.id}</small></span>
+                  {/* 演出 ID（如 outcome:day5_needsTrustFollowup）與 revision 屬開發資訊，正式紀錄不顯示 */}
                   {item.beats.map(beat => (
                     <div key={beat.id}>
-                      <p><strong>{beat.title}</strong>：{beat.summary}</p>
+                      <p><strong>{beat.title}</strong></p>
                       {beat.scenes.flatMap(scene => scene.lines).map((line, i) => (
                         <small key={i}>{line.speaker.name}：{line.text}</small>
                       ))}

@@ -17,8 +17,8 @@
 | [#31 素材規格與授權](https://github.com/wuguanyou/Story_game/issues/31) | PR #54 已記錄圖片來源及團隊 Credits 登記流程，main 有預覽素材。 | 確認場景／角色需求、檔名、尺寸、格式、音效、授權、演出欄位和 Credits 分工。 | 美術、文本、前端 |
 | [#33 正式劇情資料](https://github.com/wuguanyou/Story_game/issues/33) | PR #70～#76 建立 V2 劇情驗證器、單次演出契約、`v2-story.json`（完整 21 天，含 45 事件／34 結果／17 危機／7 結局／15 後日談）並解決第 15 天兩項 P3，四份 V2 劇情檔納入 CI 驗證。 | 補齊 `pending` 逐句台詞與素材路徑、處理第 17～20 天與結局 02／03 狀態變體及核定企劃差異。 | 文本、後端 |
 | [#34 正式美術與音效](https://github.com/wuguanyou/Story_game/issues/34) | main 已有畫面原型及預覽圖片，PR #54 定義 Credits 流程。 | 依 #24／#31 交付正式背景、立繪、介面和音效，逐項核對規格、授權、Credits 與前端載入。 | 美術、前端 |
-| [#35 正式前後端整合](https://github.com/wuguanyou/Story_game/issues/35) | PR #77 已交付溫室正式版畫面 `V2StoryGame`（串接 `V2GameApi` 與 `createV2PresentationTracker`，保留本機示範與 V1 測試模式），並完成真實瀏覽器 E2E 試玩與重整不重播驗證。 | 依團隊決議規則、正式素材與後續細節調整（如圖鑑／結局回顧 UI、手機版面）進行最終對接與驗收。 | 前端、後端 |
-| [#36 正式遊戲驗收](https://github.com/wuguanyou/Story_game/issues/36) | V1 有 21 天 fixture；V2 後端 275 項、前端 45 項、四組 CI 及首輪 V2 溫室瀏覽器 E2E（序章～第 2 天＋重整不重播）通過。 | 以核定規則、補齊正式台詞與素材走完完整 21 天正式試玩（含危機與多結局），按 #30 決議驗收存檔並記入 DEVLOG。 | 全組 |
+| [#35 正式前後端整合](https://github.com/wuguanyou/Story_game/issues/35) | PR #77 已交付溫室正式版畫面 `V2StoryGame`（串接 `V2GameApi` 與 `createV2PresentationTracker`，保留本機示範與 V1 測試模式），並完成真實瀏覽器 E2E 試玩與重整不重播驗證；PR #79／#80 讓正式畫面不顯示企劃摘要與隱藏數值，狀態面板依企劃 p.7、p.10 精簡。 | 依團隊決議規則、正式素材與後續細節調整（如圖鑑／結局回顧 UI、手機版面）進行最終對接與驗收。 | 前端、後端 |
+| [#36 正式遊戲驗收](https://github.com/wuguanyou/Story_game/issues/36) | V1 有 21 天 fixture；V2 候選設定已使用正式 UI、實際後端及 `v2-story.json` 跑完三條 21 天瀏覽器路線，涵蓋核心補做、危機、結局與同瀏覽器重整。見 [DEVLOG](DEVLOG.md#2026-12-03pr-79-審查與-v2-第-121-天瀏覽器驗收)。 | 以核定規則、正式台詞與素材驗收完整 21 天及已核定例外，依 #30 的決議驗收存檔。 | 全組 |
 | [#37 分工與里程碑](https://github.com/wuguanyou/Story_game/issues/37) | 提案保存原始人員與日期；交接盤點已對照開放 Issue。 | 團隊確認範圍、負責人、期限、階段產物及相依，之後更新 GitHub 指派與里程碑。 | 全組 |
 
 ## 分工與交付順序

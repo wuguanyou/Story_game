@@ -232,8 +232,6 @@
 .v2-beat-tag {
   margin-left: 8px;
   padding: 2px 8px;
-  width: auto;
-  height: auto;
   border: 1px solid #8ea37e44;
   background: #0c1a13cc;
   font-size: 11px;
@@ -243,14 +241,8 @@
   color: #b7caa8;
 }
 
-.vn-speaker {
+.v2-game .vn-speaker {
   flex-wrap: wrap;
-}
-
-.v2-pending-note {
-  margin-top: 8px;
-  color: #93a78a;
-  font-size: 12px;
 }
 
 .v2-dialogue-actions {
