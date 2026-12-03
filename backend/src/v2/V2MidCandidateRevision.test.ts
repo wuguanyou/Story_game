@@ -109,10 +109,10 @@ class Player {
   }
 }
 
-test("保留既有 acceptance 基準候選設定的可重現性，不覆蓋未核定前之行為", async () => {
+test("acceptance 保留補做窗口及第 10 天入口差異，並允許其他路線補做 K2", async () => {
   assert.equal(V2_CANDIDATE_PROFILES.acceptance, V2_ACCEPTANCE_CANDIDATES);
   assert.equal(V2_ACCEPTANCE_CANDIDATES.mid.day10TrustFollowup, "disabled");
-  assert.equal(V2_ACCEPTANCE_CANDIDATES.mid.k2MakeupRequiresPractice, true);
+  assert.equal(V2_ACCEPTANCE_CANDIDATES.mid.k2MakeupRequiresPractice, false);
   assert.equal(V2_ACCEPTANCE_CANDIDATES.mid.coreMakeupWindow, "days8To14");
   assert.equal(V2_ACCEPTANCE_CANDIDATES.mid.trustGateScope, "coreChoice");
   assert.equal(V2_ACCEPTANCE_CANDIDATES.mid.day9AllDayCost, 3);
@@ -133,19 +133,17 @@ test("保留既有 acceptance 基準候選設定的可重現性，不覆蓋未�
       await player.spendRemainingAp("B");
       await player.command({ type: "advanceDay" });
     }
-    // 原 acceptance 在 Day 8 即允許補做 K1（days8To14），且拒絕未練習的 K2 補做
+    // acceptance 維持原 days8To14 窗口。
     assert.ok(player.view.availableCommands.some(c => c.type === "midEvent" && c.id === "makeupCore" && c.core === "K1"));
-    const k2Rejected = await api.send(player.view.id, {
-      revision: player.view.revision,
-      commandId: "acc-k2-blocked",
-      command: { type: "midEvent", id: "makeupCore", core: "K2" }
-    });
-    assert.equal(k2Rejected.status, 409);
-    for (let day = 8; day < 10; day++) {
-      await player.spendRemainingAp("C");
-      await player.command({ type: "advanceDay" });
-    }
-    // 原 acceptance 在 Day 10 不提供 trustFollowup
+    await player.spendRemainingAp("C");
+    await player.command({ type: "advanceDay" }); // Day 9
+    assert.equal(player.view.state.earlyEvents.practicedIndependence, false);
+    await player.command({ type: "midEvent", id: "day9", choice: "askNurse" });
+    await player.command({ type: "midEvent", id: "makeupCore", core: "K2" });
+    assert.equal(player.view.state.cores.K2, true);
+    await player.spendRemainingAp("C");
+    await player.command({ type: "advanceDay" }); // Day 10
+    // acceptance 在 Day 10 仍不提供 trustFollowup。
     assert.equal(player.view.availableCommands.some(c => c.type === "midEvent" && c.id === "trustFollowup"), false);
   });
 });

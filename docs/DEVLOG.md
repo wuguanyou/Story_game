@@ -123,3 +123,11 @@
 - [#26](https://github.com/wuguanyou/Story_game/issues/26) 核心補做窗口、赤野補信任及 K2 數值口徑，並與 [#28](https://github.com/wuguanyou/Story_game/issues/28) 日程、AP 及換日規則一併核定。本輪使用 `acceptance`。
 - [#29](https://github.com/wuguanyou/Story_game/issues/29) 結局門檻、優先序與報告數值揭露。[#30](https://github.com/wuguanyou/Story_game/issues/30) 後端重啟、跨裝置與帳號存檔。本輪驗證範圍為後端持續運作時，同一瀏覽器重整後讀取。
 - [#33](https://github.com/wuguanyou/Story_game/issues/33) 逐句台詞與 [#34](https://github.com/wuguanyou/Story_game/issues/34) 正式素材交付後，續做 [#35](https://github.com/wuguanyou/Story_game/issues/35) 整合與 [#36](https://github.com/wuguanyou/Story_game/issues/36) 正式驗收。
+
+## 2026-12-03｜K2 補做修正與第 15 天數值核對
+
+- 以 `main a1529b7` 為基準。先用測試重現兩組候選的 K2 專屬數值重複套用，以及 `acceptance` 拒絕第 6 天未練習者補做。依企劃 p.7、11、13，兩組候選均允許未練習者補做，已選獨處任務者只補旗標。保留各自的補做窗口、1 AP、信任與次數限制。
+- 回歸案例補做前為 H48／T57／R32／D35。原本重複套用會變為 H56／T65／R24／D15，修正後數值維持，未領過者仍取得完整效果。
+- p.25 沈霧案例的滿月、救援和關閉裝置結果一致。現行危機後結算有忽略懲罰，一次專業治療後為 H81／T83／R28。略過夜間則為 H85／T86／R20。p.7、16、20 未明定滿月當晚例外，保留兩組候選設定，送 #25／#28 決議。
+- 正式 MBTI 選項計分表與強制修剪違規判準列為優先交付阻礙，由 #27／#28 追蹤。
+- 本機後端 287/287、前端 46/46、後端型別檢查、前端正式建置及六份劇情驗證通過。兩組候選的七條結局路線均通過既有回歸，包含正式累積劇情的 HTTP 驗證。

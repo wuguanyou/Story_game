@@ -4,7 +4,7 @@
 > **本文件僅整理待團隊討論與勾選核定的決策項目，所有候選設定均不代表已核定之正式決議。**  
 > 討論定案後，請依「核定後回填流程」登記至 [決策紀錄](DECISIONS.md)，再調整程式、劇情與測試並關閉對應 Issue。
 
-基準程式：`main ad34ea9`（PR #75～#77 合併後） · 相關文件：[決策紀錄](DECISIONS.md) · [V2 驗收案例](V2_RULES_DECISION_CASES.md) · [V2 劇情指南](V2_STORY_GUIDE.md)
+本輪修正基於 `main a1529b7`。相關文件見 [決策紀錄](DECISIONS.md)、[V2 驗收案例](V2_RULES_DECISION_CASES.md)與 [V2 劇情指南](V2_STORY_GUIDE.md)。
 
 ---
 
@@ -15,7 +15,8 @@
 | 設定欄位 | `acceptance`（原驗收基準） | `acceptanceMidCandidate`（PR #74 中盤候選） | 待核定項目與建議選項 | 核定 |
 | --- | --- | --- | --- | --- |
 | `day10TrustFollowup` | `"disabled"`（第 5 天追問不足可能導致第 10 天與 K3 鎖死） | `"freeDialogue"`（第 10～14 天可免費執行一次 0 AP 無獎勵補信任，清除 `needsTrustFollowup`） | `[ ]` 採 `freeDialogue`（0 AP）<br>`[ ]` 調整為消耗 1 AP / 加信任<br>`[ ]` 維持 `disabled` | 待議 |
-| `k2MakeupRequiresPractice` | `true`（第 6 天未練習則無法補做 K2） | `false`（第 9 天直接取得 K2 仍須第 6 天練習；第 10～14 天補做 K2 只檢查 T≥50） | `[ ]` 採 `false`（與企劃「其他路線仍可補做」一致）<br>`[ ]` 維持 `true` | 待議 |
+| `k2MakeupRequiresPractice`（A4） | `false` | `false` | 依 p.11，其他路線仍可補做。直接取得 K2 仍檢查第 6 天練習及選擇前 T≥50；補做依各設定的窗口，維持 T≥50、1 AP 與次數限制。 | 兩組候選已對齊原文 |
+| `day15Night`（A2） | `afterCrisis` | `afterCrisis` | `[ ]` 維持危機後夜間且救援不計探訪<br>`[ ]` 危機後夜間照常，確認何種救援計探訪<br>`[ ]` 第 15 天跳過整晚結算 | 待議，見 [p.25 數值對照](V2_RULES_DECISION_CASES.md#9-第-15-天夜間結算a2) |
 | `coreMakeupWindow` | `"days8To14"`（劇情檔以逐日綁定避免主事件前提前出現） | `"afterMainDay"`（K1 第 9～14 天、K2 第 10～14 天、K3 第 11～14 天） | `[ ]` 採 `afterMainDay`<br>`[ ]` 維持 `days8To14` | 待議 |
 | `trustGateScope` | `"coreChoice"`（第 8、10 天 T<50 仍進入主事件但鎖核心選項） | `"wholeEvent"`（T<50 且需補信任時不進入第 8／10 天關鍵日記與妹妹劇情） | `[ ]` 採 `wholeEvent`<br>`[ ]` 維持 `coreChoice`（改用低信任差分場景） | 待議 |
 | `day9AllDayCost` | `3` AP（基礎 1 + 額外 2） | `3` AP（維持基準，待 #28 決議） | `[ ]` 採總計 `3` AP<br>`[ ]` 改採總計 `2` AP | 待議 |
@@ -23,11 +24,11 @@
 
 ---
 
-## 二、已追蹤實作缺陷（P2，須隨規則核定一併定案）
+## 二、已追蹤實作缺陷
 
 | 編號 | 問題描述 | 觸發條件 | 建議修法選項 | 核定 |
 | --- | --- | --- | --- | --- |
-| **PR #74 P2** | **K2 數值重複套用** | 啟用 `k2MakeupRequiresPractice: false` 時，第 6 天未選獨立練習、第 9 天選 `day9/alone`（已套用 `K2` 的 `H+8 T+8 R-8 D-20` 但因無練習未取得 `K2` 旗標），第 10～14 天若再執行 `makeupCore K2` 會再次套用一次 `K2` 數值。 | `[ ]` A：第 9 天未達直接取得 `K2` 條件時套用專屬較低／不發核心的差分數值，補做時再補核心與差分差額。<br>`[ ]` B：`day9/alone` 記錄已取得過一次該事件數值，後續 `makeupCore K2` 僅補發 `K2` 旗標不重複加數值。<br>`[ ]` C：取消「第 9 天須曾練習」差異，改為統一規則。 | 待議 |
+| **A1（PR #74 P2）** | **K2 數值重複套用** | 第 9 天選 `day9/alone` 已套用 H+8／T+8／R−8／D−20，但可能尚未取得 K2。 | 以既有第 9 天選項紀錄判斷是否已套用。補做照常扣 1 AP、取得 K2 並計探訪，只有未曾領過的路線才套用專屬數值。 | 已修正，窗口仍待核定 |
 
 ---
 
@@ -39,7 +40,7 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | p.10 | 第 4 天「轉移療法的母株代價暫不直接顯示」 | API 回應 `state.M` 直接回傳完整數值 | `[ ]` 第 15 天前 API 遮罩 `M`／`[ ]` 由前端第 15 天前隱藏顯示／`[ ]` 維持公開 | `#24` `#35` | 待議 |
 | 2 | p.11 | 第 5 天 T≥25 透露妹妹，否則第 10 天補做信任 | `acceptance` 採 `beforeChoice` + `disabled`；`acceptanceMidCandidate` 採 `freeDialogue` | 見第一節 `day10TrustFollowup` | `#24` `#26` | 待議 |
-| 3 | p.11 | 第 6 天未獨立練習，第 9 天後其他路線仍可補做 K2 | `acceptance` `k2MakeupRequiresPractice: true`；`acceptanceMidCandidate` 為 `false` | 見第一節 `k2MakeupRequiresPractice` 與第二節 P2 | `#24` `#26` | 待議 |
+| 3 | p.11、13 | 第 6 天獨立練習是第 9 天直接取得 K2 的條件，其他路線仍可補做 | 兩組候選均允許未練習者依既有條件補做，數值至多套用一次 | 見 A1、A4；補做窗口與次數另循 #26 | `#24` `#26` | 候選實作已對齊 |
 | 4 | p.4、12 | 第 7 天 W≥3 需葉眠陪同進檔案室 | `server.js` 未接預設 `archiveEscort` 且無玩家請求陪同指令 | `[ ]` 新增陪同請求指令或條件事件／`[ ]` 由前端／劇情自動滿足條件時帶入 | `#24` `#28` | 待議 |
 | 5 | p.4、9 | 第 1 天追問西翼取得調查入口；序章保留錄影帶日後曝光 | `westWingInquiry` 不阻擋第 7 天；`exposePrologueTape` 尚未接入自動時機 | `[ ]` 確認曝光自動觸發條件／`[ ]` 追問西翼為門檻或僅差分演出 | `#24` `#33` | 待議 |
 | 6 | p.12、13 | 第 8、10 天「T≥50 時」觸發深度事件 | `acceptance` 採 `coreChoice`；`acceptanceMidCandidate` 採 `wholeEvent` | 見第一節 `trustGateScope` | `#24` `#26` | 待議 |
@@ -69,6 +70,7 @@
   - 第 21 天提交報告前是否須耗盡 AP（`requireEmptyAP`）與先做夜間結算（`day21Night`）。
 
 ### P1 重要（影響架構、前端與素材交付）
+- **優先交付阻礙**　[#27] 缺正式 MBTI 選項計分表，正式入口無法驗收選項到人格技能的完整流程。 [#28] 缺強制修剪違規判準，正式入口拒絕該指令。兩項均待規則負責人交付。
 - **[#26] 深度排程與第 15 天銜接**：確認 `coreMakeupWindow`、`coreMakeupLimit`（每位一次 vs 全局一次）、以及多事件同日順序。
 - **[#27] MBTI 同分與選項計分表**：交付完整「選項 → E/I/S/N/T/F/J/P 計分表」，核定 0:0 與非零同分規則及缺軸時技能是否禁用。
 - **[#28] 日程、AP 與換日**：核定剩餘 AP 可否提前換日（`allow` vs `requireEmpty`）、免費對話是否計探訪（`freeDialogueCountsAsVisit`）、專業治療每日每人次數上限、與強制修剪違規判定條件（`forcedPruningViolation`）。

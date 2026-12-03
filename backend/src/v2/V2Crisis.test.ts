@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { executeV2Action } from "./V2ActionEngine.js";
+import { V2_CANDIDATE_PROFILES } from "./V2CandidateProfiles.js";
 import { beginV2Crisis, finishV2Rescues, rescueV2Patient, resolveV2MotherPlant, type V2CrisisPolicy, type V2MotherPlantPlan, type V2RescueRequest } from "./V2Crisis.js";
 import { createInitialV2GameState, type V2GameState } from "./V2GameState.js";
 import { lockV2Personality, recordV2PersonalityChoice } from "./V2Personality.js";
@@ -38,6 +40,44 @@ function withEvacuationEvidence(state: V2GameState): V2GameState {
     ...state, evidence: { ...state.evidence, E1: true, E2: true, E3: true, E4: true },
     midEvents: { ...state.midEvents, nurseAssistance: true }
   };
+}
+
+for (const [profile, candidates] of Object.entries(V2_CANDIDATE_PROFILES)) {
+  test(`${profile} 對照企劃 p.25 沈霧危機、換日及一次專業治療的完整數值`, () => {
+    assert.equal(candidates.schedule.day15Night, "afterCrisis");
+    const setup = day15(65, 20);
+    const initial: V2GameState = {
+      ...setup,
+      patients: { ...setup.patients, A: { H: 70, T: 75, R: 65, D: 0 } },
+      cores: { ...setup.cores, K1: true },
+      evidence: { ...setup.evidence, E3: true },
+      earlyEvents: { ...setup.earlyEvents, hasRecords: true },
+      midEvents: { ...setup.midEvents, isolationReady: true }
+    };
+    for (const [timing, nextDay, afterTreatment] of [
+      ["afterCrisis", { H: 66, T: 80, R: 38, D: 0 }, { H: 81, T: 83, R: 28, D: 0 }],
+      ["skip", { H: 70, T: 83, R: 30, D: 0 }, { H: 85, T: 86, R: 20, D: 0 }]
+    ] as const) {
+      const day15Schedule = { ...candidates.schedule, day15Night: timing };
+      const entered = beginV2Crisis(initial, candidates.crisis, day15Schedule);
+      assert.deepEqual(entered.patients.A, { H: 70, T: 75, R: 80, D: 0 });
+      const opened = rescueV2Patient(entered, { patientId: "A", choice: "openWithConsent" });
+      assert.deepEqual(opened.patients.A, { H: 70, T: 83, R: 50, D: 0 });
+      const supported = rescueV2Patient(opened, { patientId: "B", choice: "cutVine" });
+      const rescued = rescueV2Patient(supported, { patientId: "C", choice: "accompany" });
+      const shutdown = resolveV2MotherPlant(finishV2Rescues(rescued), "shutdown");
+      assert.deepEqual(shutdown.patients.A, { H: 70, T: 83, R: 30, D: 0 });
+      assert.equal(shutdown.irreversibleInjuries.A, false);
+      assert.equal(shutdown.M, 0);
+      assert.deepEqual(shutdown.visitedToday, []);
+      const day16 = advanceV2Day(shutdown, day15Schedule);
+      assert.equal(day16.day, 16);
+      assert.deepEqual(day16.patients.A, nextDay);
+      const treated = executeV2Action(day16, { id: "professionalTreatment", patientId: "A" }, { policy: candidates.post });
+      assert.equal(treated.ap, day16.ap - 1);
+      assert.deepEqual(treated.patients.A, afterTreatment);
+    }
+  });
 }
 
 for (const [request, expected, core] of [
