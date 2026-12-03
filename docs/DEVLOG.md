@@ -115,6 +115,7 @@
 
 - 第 21 天結局頁重現母株方案顯示 `shutdown` 與成就顯示 `ending_04`。PR #79 補丁沿用母株中文名稱及劇情結局標題，更新前端回歸斷言，並用三條 21 天路線重驗。沒有遊戲 API 錯誤或頁面例外。
 - Chrome 記錄首頁缺少 `favicon.ico` 的 404。首頁與 V2 開發測試台都改用明確宣告的溫室葉片圖示。
+- 最終提交 `794eb0b` 的[四組 PR CI](https://github.com/wuguanyou/Story_game/actions/runs/47119856187)通過，PR #79 已 squash merge 為 `9ce3be4`，[四組 main CI](https://github.com/wuguanyou/Story_game/actions/runs/47120136215)也全部通過。本機重新執行後端 275 項、前端 46 項、後端型別檢查、前端正式建置與六份劇情驗證均通過。正式預覽首頁及開發模式兩個入口的圖示皆回傳 HTTP 200。
 
 ### 待團隊決議與正式交付
 

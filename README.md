@@ -15,7 +15,7 @@
 
 ## 開發進度
 
-截至 2026-12-02，`main`（`ad34ea9`）已包含 [PR #68](https://github.com/wuguanyou/Story_game/pull/68)～[PR #77](https://github.com/wuguanyou/Story_game/pull/77)：V2 演出契約（`story.presentations` 與 `createV2PresentationTracker`）、完整 21 天累積式正式劇情 [v2-story.json](backend/stories/v2-story.json)（序章～第 21 天＋滿月危機＋16 人格技能＋6 結局／普通後備＋15 後日談）、獨立待核定候選設定 `acceptanceMidCandidate`，以及溫室正式畫面 V2 整合（#35）。PR #78～#80 另補上真實瀏覽器 E2E 修正，並讓正式畫面不再顯示劇情檔的企劃摘要（`summary`）、隱藏數值與 K／E 代號，狀態面板依企劃 p.7、p.10 只顯示設備警報、不可逆傷害與證據／核心名稱（完整數值改由 [V2 開發測試台](http://127.0.0.1:5173/v2-dev.html) 檢視）。
+截至 2026-12-03，`main` 已合併 [PR #79](https://github.com/wuguanyou/Story_game/pull/79)（`9ce3be4`）。V2 正式畫面已串接 21 天候選流程與 [v2-story.json](backend/stories/v2-story.json)，涵蓋序章、滿月危機、16 種人格技能、6 個結局與普通後備、15 個後日談。PR #79 整理事件、演出與紀錄的玩家可見文字，修正重複標題，並讓第 21 天報告使用中文母株處置名稱與劇情結局標題。狀態面板顯示日程、設備警報、不可逆傷害、證據與核心名稱。遊玩中的完整數值可在 [V2 開發測試台](http://127.0.0.1:5173/v2-dev.html) 檢視，第 21 天報告的最終數值欄位仍待 #29 核定。
 
 | 範圍 | main 上可用的成果 |
 | --- | --- |
@@ -74,12 +74,12 @@ flowchart LR
 
 ## 測試結果
 
-以 `main` `ad34ea9`（PR #75～#77 合併後）實測，四組[合併後 CI](https://github.com/wuguanyou/Story_game/actions/runs/46917127487)（Ubuntu／Windows × Node.js 20.19.0／24）全數通過，並完成本地真實瀏覽器 E2E 試玩驗收（序章→第 1 天→第 2 天、夜間演出與重整不重播）。
+PR #79 的 squash commit `9ce3be4` 通過 Ubuntu／Windows × Node.js 20.19.0／24 四組 [main CI](https://github.com/wuguanyou/Story_game/actions/runs/47120136215)。本機另以 `acceptance` 候選設定完成三條從序章到第 21 天的瀏覽器試玩，涵蓋核心補做、滿月危機、三種結局與同瀏覽器重整後續玩。路線及待驗收項目見 [DEVLOG](docs/DEVLOG.md#2026-12-03pr-79-審查與-v2-第-121-天瀏覽器驗收)。
 
 | 檢查 | 結果 |
 | --- | --- |
 | 後端 | **275／275** 通過，涵蓋 V1、V2、第 15 天 `crisis_alarm` 與人格技能互斥、21 天完整 `v2-story.json`（七條結局路線）與 `acceptanceMidCandidate`。 |
-| 前端 | **46／46** 通過（Vitest，含溫室正式版 `V2StoryGame.test.jsx` 的企劃摘要不外洩、講者欄不重複標題與狀態面板回歸測試，以及 V1 `BackendGame.test.jsx`）。 |
+| 前端 | **46／46** 通過，涵蓋 V2 企劃摘要、講者欄重複標題、狀態面板、第 21 天中文報告及既有 V1 畫面的回歸測試。 |
 | 建置與型別 | 前端建置與後端 TypeScript 檢查均通過。 |
 | 劇情驗證（6 份） | V1 21 天 fixture 無警告、深度範本含 2 項預期警告；V2 四份劇情檔（完整 21 天 `v2-story.json`、`v2-prologue-day02.json`、`v2-crisis-ending.fixture.json`、`v2-mid-candidate.fixture.json`）均通過，未交付台詞／素材列出 `pending`。 |
 
