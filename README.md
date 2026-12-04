@@ -21,7 +21,7 @@
 | --- | --- |
 | 首頁與正式版 V2 入口 | 溫室標題畫面支援點擊「開始遊戲 → 進入正式版（V2 後端）」連線完整 21 天規則，亦保留本機示範分支與 `localStorage` 預覽。 |
 | V1 後端測試 | AP、換日、病患狀態、深度劇情、第 15 天測試事件與劇情 JSON 驗證。可用 21 天 fixture 走完整個測試流程。 |
-| V2 候選流程與正式劇情 | [v2-story.json](backend/stories/v2-story.json) 涵蓋序章至第 21 天，含 45 事件、34 結果演出、17 危機段落、7 結局與 15 後日談。兩組候選的七條結局路線均通過 HTTP 回歸。[PR #81](https://github.com/wuguanyou/Story_game/pull/81) 已修正 K2 補做資格與數值，並補上第 15 天夜間結算的數值對照。 |
+| V2 候選流程與正式劇情 | [v2-story.json](backend/stories/v2-story.json) 涵蓋序章至第 21 天，含 45 事件、36 結果演出、17 危機段落、7 結局與 15 後日談。兩組候選的七條結局路線均通過 HTTP 回歸。[PR #81](https://github.com/wuguanyou/Story_game/pull/81) 已修正 K2 補做資格與數值，並補上第 15 天夜間結算的數值對照。 |
 | 正式交付 | 各幕 `pending` 逐句台詞與正式美術／音效素材、候選規則核定（見[規則決議清單](docs/V2_RULE_DECISION_CHECKLIST.md)）與正式試玩驗收，仍由團隊追蹤。 |
 
 > [!IMPORTANT]

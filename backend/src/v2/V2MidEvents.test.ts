@@ -174,7 +174,10 @@ test("Day 11／13 E3 替代路徑、E4 與切斷支根的調查限制", () => {
 test("Day 12 作證需要任一證據，地下室進入須鑰匙或 W<3", () => {
   const day12 = { ...withTrust(12, 50), W: 3 };
   const testimony = { id: "day12", choice: "askTestimony" } as const;
-  assert.throws(() => executeV2MidEvent(day12, testimony, policy), /E1 或 E2/);
+  const refused = executeV2MidEvent(day12, testimony, policy);
+  assert.equal(refused.midEvents.nurseAssistance, false);
+  assert.equal(refused.midEvents.choices.day12, "askTestimony");
+  assert.throws(() => executeV2MidEvent(refused, testimony, policy), /已選擇/);
   for (const proof of ["E1", "E2"] as const) {
     const result = executeV2MidEvent({ ...day12, evidence: { ...day12.evidence, [proof]: true } }, testimony, policy);
     assert.equal(result.midEvents.nurseAssistance, true);
