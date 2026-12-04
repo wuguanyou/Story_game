@@ -57,6 +57,44 @@ test("M=60 時所有病患 R+5，忽略者效果疊加並遵守數值邊界", ()
     C: { H: 0, T: 0, R: 100, D: 30 }
   });
   assert.equal(result.M, 60);
+  assert.deepEqual(result.irreversibleInjuries, { A: false, B: false, C: true });
+});
+
+test("平日僅在夜間結算達 R=100 時新增傷害，降低 R 後仍可照護", () => {
+  const base = createInitialV2GameState();
+  const input = {
+    ...base, M: 90,
+    patients: { A: { ...base.patients.A, R: 86 }, B: { ...base.patients.B, R: 87 }, C: base.patients.C }
+  };
+  const day2 = advanceV2Day(input, allowEarly);
+  assert.equal(day2.patients.A.R, 99);
+  assert.equal(day2.patients.B.R, 100);
+  assert.deepEqual(day2.irreversibleInjuries, { A: false, B: true, C: false });
+  const cared = executeV2Action(day2, { id: "coPlan", patientId: "B" });
+  assert.equal(cared.patients.B.R, 92);
+  assert.equal(cared.irreversibleInjuries.B, true);
+  assert.equal(input.irreversibleInjuries.B, false);
+});
+
+test("危機後平日可新增傷害並繼續換日，危機快照仍保留當時結果", () => {
+  const base = createInitialV2GameState();
+  const day15 = resolveCrisis(lockV2Personality({ ...base, day: 15, ap: 0 }, "unresolved"), allowEarly);
+  const day16 = advanceV2Day(day15, allowEarly);
+  const input = { ...day16, patients: { ...day16.patients, C: { ...day16.patients.C, R: 92 } } };
+  const day17 = advanceV2Day(input, allowEarly);
+  assert.equal(day17.irreversibleInjuries.C, true);
+  assert.equal(day17.crisis?.outcome?.irreversibleInjuries.C, false);
+  assert.equal(advanceV2Day(day17, allowEarly).day, 18);
+});
+
+test("第 15 天夜間即使 R 升至 100 仍沿用既有危機檢查時點", () => {
+  const base = createInitialV2GameState();
+  const schedule: V2SchedulePolicy = { ...allowEarly, day15Night: "afterCrisis" };
+  const day15 = resolveCrisis(lockV2Personality({ ...base, day: 15, ap: 0 }, "unresolved"), schedule);
+  const input = { ...day15, patients: { ...day15.patients, C: { ...day15.patients.C, R: 92 } } };
+  const day16 = advanceV2Day(input, schedule);
+  assert.equal(day16.patients.C.R, 100);
+  assert.equal(day16.irreversibleInjuries.C, false);
 });
 
 test("成功通用行動記錄探訪，免費對話依候選設定，失敗行動不記錄", () => {
