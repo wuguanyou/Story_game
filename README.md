@@ -22,10 +22,10 @@
 | 首頁與正式版 V2 入口 | 溫室標題畫面支援點擊「開始遊戲 → 進入正式版（V2 後端）」連線完整 21 天規則，亦保留本機示範分支與 `localStorage` 預覽。 |
 | V1 後端測試 | AP、換日、病患狀態、深度劇情、第 15 天測試事件與劇情 JSON 驗證。可用 21 天 fixture 走完整個測試流程。 |
 | V2 候選流程與正式劇情 | [v2-story.json](backend/stories/v2-story.json) 涵蓋序章至第 21 天，含 45 事件、36 結果演出、17 危機段落、7 結局與 15 後日談。兩組候選的七條結局路線均通過 HTTP 回歸。[PR #81](https://github.com/wuguanyou/Story_game/pull/81) 已修正 K2 補做資格與數值，並補上第 15 天夜間結算的數值對照。 |
-| 正式交付 | 各幕 `pending` 逐句台詞與正式美術／音效素材、候選規則核定（見[規則決議清單](docs/V2_RULE_DECISION_CHECKLIST.md)）與正式試玩驗收，仍由團隊追蹤。 |
+| 正式交付 | 各幕 `pending` 逐句台詞與正式美術／音效素材、補齊企劃規格缺口與確認未定細節（見[企劃對照清單](docs/V2_RULE_DECISION_CHECKLIST.md)）與正式試玩驗收，仍由團隊追蹤。 |
 
 > [!IMPORTANT]
-> V2 的 `acceptance` 與 `acceptanceMidCandidate` 均屬待核定之開發／驗收候選設定，不代表團隊正式決議。正式規則以團隊核定後寫入的[決策紀錄](docs/DECISIONS.md)為準。待勾選的差異與候選清單見[規則決議清單](docs/V2_RULE_DECISION_CHECKLIST.md)，各工作包的證據、缺口與相依見[交接清單](docs/NEXT_STEPS.md)。
+> V2 的 `acceptance` 與 `acceptanceMidCandidate` 均屬待核定之開發／驗收候選設定，不代表團隊正式決議。明文規格依 2.0 企劃，未定細節的團隊結論記入[決策紀錄](docs/DECISIONS.md)。規格、缺口及待決事項見[企劃對照清單](docs/V2_RULE_DECISION_CHECKLIST.md)，各工作包的證據、缺口與相依見[交接清單](docs/NEXT_STEPS.md)。
 
 ## 專案管理
 
@@ -33,7 +33,7 @@
 
 [P0](https://github.com/wuguanyou/Story_game/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22priority%3A%20P0%22) · [等待核定](https://github.com/wuguanyou/Story_game/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22status%3A%20awaiting-decision%22) · [可開始](https://github.com/wuguanyou/Story_game/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22status%3A%20ready%22) · [後端](https://github.com/wuguanyou/Story_game/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22area%3A%20backend%22) · [前端](https://github.com/wuguanyou/Story_game/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22area%3A%20frontend%22) · [文本](https://github.com/wuguanyou/Story_game/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22area%3A%20story%22) · [美術](https://github.com/wuguanyou/Story_game/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22area%3A%20art%22)
 
-[Draft PR #82](https://github.com/wuguanyou/Story_game/pull/82) 是正式規則的候選審閱入口。即時進度見 [GitHub Issues](https://github.com/wuguanyou/Story_game/issues)，技術交接及盤點見 [NEXT_STEPS](docs/NEXT_STEPS.md)。
+[Draft PR #82](https://github.com/wuguanyou/Story_game/pull/82) 集中審閱 2.0 企劃未定細節及候選人格映射。即時進度見 [GitHub Issues](https://github.com/wuguanyou/Story_game/issues)，技術交接及盤點見 [NEXT_STEPS](docs/NEXT_STEPS.md)。
 
 ## 快速開始
 
@@ -115,5 +115,5 @@ npm run story:validate:v2 --workspace backend -- ./stories/v2-mid-candidate.fixt
 | 下一步、工作分工、整合依賴 | [交接清單](docs/NEXT_STEPS.md) · [提案原訂分工](docs/TEAM_PLAN.md) |
 | 前端串接與 API | [V2 前端交接](docs/V2_FRONTEND_INTEGRATION.md) · [V2 HTTP API](docs/V2_HTTP_API.md) · [V1 API](docs/BACKEND_GAME_API.md) |
 | 劇情製作及驗收 | [V2 劇情指南](docs/V2_STORY_GUIDE.md) · [V1 劇情指南](docs/STORY_GUIDE.md) · [V2 企劃](docs/V2_SPEC.md) · [V2 後端實作](docs/V2_BACKEND_FOUNDATION.md) |
-| 正式規則與團隊核定 | [決策紀錄](docs/DECISIONS.md) · [P0/P1 規則決議清單](docs/V2_RULE_DECISION_CHECKLIST.md) · [V2 待決案例](docs/V2_RULES_DECISION_CASES.md) · [遷移盤點](docs/V2_MIGRATION.md) · [課程提案](docs/PROJECT_PROPOSAL.md) |
+| 企劃規格與團隊待決事項 | [決策紀錄](docs/DECISIONS.md) · [P0/P1 規則決議清單](docs/V2_RULE_DECISION_CHECKLIST.md) · [V2 待決案例](docs/V2_RULES_DECISION_CASES.md) · [遷移盤點](docs/V2_MIGRATION.md) · [課程提案](docs/PROJECT_PROPOSAL.md) |
 | 分支、審查、素材 Credits | [協作規範](docs/COLLABORATION.md) · [開發紀錄](docs/DEVLOG.md) |
