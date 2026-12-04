@@ -132,3 +132,12 @@
 - 正式 MBTI 選項計分表與強制修剪違規判準列為優先交付阻礙，由 #27／#28 追蹤。
 - 本機後端 287/287、前端 46/46、後端型別檢查、前端正式建置及六份劇情驗證通過。兩組候選的七條結局路線均通過既有回歸，包含正式累積劇情的 HTTP 驗證。
 - [PR #81](https://github.com/wuguanyou/Story_game/pull/81) 以 `dba81a6` squash merge。[PR 四組 CI](https://github.com/wuguanyou/Story_game/actions/runs/47131143641)與[合併後四組 CI](https://github.com/wuguanyou/Story_game/actions/runs/47133835285)全數通過。#25、#26、#27、#28 的正式規則仍待核定。
+
+## 2026-12-04｜第一批企劃明文規格與瀏覽器驗收
+
+- [PR #84](https://github.com/wuguanyou/Story_game/pull/84) 對齊企劃 p.11～14。開發驗收用的 `acceptance` 啟用第 8／10 天整段信任門檻與第 10～14 天一次性、0 AP、無數值獎勵的補信任候選流程。歷史回歸的 `baselineCandidates` 對應 `acceptanceLegacy`。
+- Chrome 158 從溫室首頁進入正式 V2，使用實際 Express 後端、`acceptance` 與 `v2-story.json`，以畫面操作完成序章至第 12 天，共 69 次成功遊戲指令，無未捕捉頁面例外。
+- 第 8 天沈霧 T=12 時無告白台詞，提升至 60 才顯示。第 10 天赤野 T=13 時只開放補信任入口，妹妹台詞仍隱藏。播完補信任後 AP 與病患數值維持，T 提升至 61 時主事件與 K3 補做入口可用。
+- 第 12 天 E1／E2 皆無，選「要求公開作證」後播放葉眠拒絕。AP、病患數值及警戒維持，無 L 或鑰匙。演出結束後三個當日選項均不再顯示。拒絕台詞仍是開發暫用文案。
+- 本機後端 297/297、前端 46/46、後端型別檢查、前端建置與六份劇情驗證通過。V1 深度範本仍有兩項既有警告。兩組候選各重跑七條結局路線，模組與 HTTP 結果一致。
+- 接續缺口由 [#24](https://github.com/wuguanyou/Story_game/issues/24)、[#26](https://github.com/wuguanyou/Story_game/issues/26)、[#28](https://github.com/wuguanyou/Story_game/issues/28) 追蹤，候選待決事項見 [Draft PR #82](https://github.com/wuguanyou/Story_game/pull/82)。

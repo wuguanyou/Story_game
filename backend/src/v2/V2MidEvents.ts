@@ -181,9 +181,6 @@ export function executeV2MidEvent(state: V2GameState, request: V2MidEventRequest
   if ((id === "day13" || id === "backupE3") && !alreadyInside && !progress.basementKey && state.W >= 3) {
     throw new Error("進入地下室需有鑰匙或 W<3");
   }
-  if (choice === "askTestimony" && !state.evidence.E1 && !state.evidence.E2) {
-    throw new Error("請葉眠作證需有 E1 或 E2");
-  }
   if (id === "backupE3") {
     if (state.evidence.E3) throw new Error("已取得 E3");
     if (progress.choices.day13 === "cutRoots" && policy.cutRootsBlocksE3Backup) {
@@ -222,7 +219,7 @@ export function executeV2MidEvent(state: V2GameState, request: V2MidEventRequest
     midEvents: {
       ...progress,
       choices: { ...progress.choices, [id]: choice },
-      nurseAssistance: progress.nurseAssistance || choice === "askTestimony",
+      nurseAssistance: progress.nurseAssistance || (choice === "askTestimony" && (state.evidence.E1 || state.evidence.E2)),
       basementKey: progress.basementKey || choice === "guaranteeAnonymity",
       childhoodFlashback: progress.childhoodFlashback || choice === "touchFlower",
       originExplained: progress.originExplained || choice === "askExplanation"

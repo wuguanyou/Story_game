@@ -161,6 +161,8 @@ const KNOWN_OUTCOME_EVENT_IDS: ReadonlySet<string> = new Set([
   "day5_needsTrustFollowup",
   "day10_trustFollowup",
   "day11_childhoodFlashback",
+  "day12_testimonyAccepted",
+  "day12_testimonyRefused",
   "day13_originExplained",
   "crisis_alarm",
   "crisis_begin",
@@ -206,6 +208,9 @@ export function getV2TransitionEventIds(
   }
   if (!before.midEvents.childhoodFlashback && after.midEvents.childhoodFlashback) {
     events.push("day11_childhoodFlashback");
+  }
+  if (before.midEvents.choices.day12 === undefined && after.midEvents.choices.day12 === "askTestimony") {
+    events.push(before.evidence.E1 || before.evidence.E2 ? "day12_testimonyAccepted" : "day12_testimonyRefused");
   }
   if (!before.midEvents.originExplained && after.midEvents.originExplained) {
     events.push("day13_originExplained");

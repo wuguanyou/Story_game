@@ -447,14 +447,14 @@ test("累積式正式劇情檔 v2-story.json 涵蓋序章至第 21 天台詞、�
       "21:day21SubmitReport"
     ]
   );
-  assert.equal(compiled.outcomes.size, 34);
+  assert.equal(compiled.outcomes.size, 36);
   assert.equal(compiled.crisis.stages.size, 4);
   assert.equal(compiled.crisis.rescues.size, 9);
   assert.equal(compiled.crisis.motherPlants.size, 4);
   assert.equal(compiled.endings.size, 7);
   assert.equal(compiled.epilogues.size, 15);
   assert.deepEqual(
-    [...compiled.outcomes.keys()].slice(0, 15),
+    [...compiled.outcomes.keys()].slice(0, 17),
     [
       "night_day1",
       "night_day2_askedForHelp",
@@ -469,6 +469,8 @@ test("累積式正式劇情檔 v2-story.json 涵蓋序章至第 21 天台詞、�
       "night_alarm_B",
       "night_alarm_C",
       "day11_childhoodFlashback",
+      "day12_testimonyAccepted",
+      "day12_testimonyRefused",
       "day13_originExplained",
       "day10_trustFollowup"
     ]

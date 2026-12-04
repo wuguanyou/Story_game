@@ -3,7 +3,7 @@ import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import test from "node:test";
 import express from "express";
-import { V2_ACCEPTANCE_CANDIDATES } from "./V2CandidateProfiles.js";
+import { V2_ACCEPTANCE_LEGACY_CANDIDATES } from "./V2CandidateProfiles.js";
 import { playV2Route, toV2ClientCommands as clientCommands, type V2Route } from "./V2Playthrough.js";
 import {
   dawnGateRoute, entangledRoute, ordinaryFallbackRoute, sterileGreenhouseRoute,
@@ -24,7 +24,7 @@ const PROVISIONAL_PERSONALITY: V2RouteOptions["personality"] = command => {
 };
 
 const acceptance: V2RouteOptions = {
-  profile: "acceptance", candidates: V2_ACCEPTANCE_CANDIDATES, personality: PROVISIONAL_PERSONALITY
+  profile: "acceptanceLegacy", candidates: V2_ACCEPTANCE_LEGACY_CANDIDATES, personality: PROVISIONAL_PERSONALITY
 };
 
 type View = {
@@ -166,7 +166,7 @@ test("V2 API：人格由後端映射計分，容器路線由後端指派葉眠�
 
 test("V2 API：建立遊戲不接受前端參數，回應不含候選設定與指令紀錄", async () => {
   await withApi(acceptance, async api => {
-    for (const body of [{ candidates: V2_ACCEPTANCE_CANDIDATES }, { profile: "acceptance" }, []]) {
+    for (const body of [{ candidates: V2_ACCEPTANCE_LEGACY_CANDIDATES }, { profile: "acceptance" }, []]) {
       const rejected = await api.create(body);
       assert.equal(rejected.status, 400);
       assert.equal(rejected.body.error, "invalid_request");
@@ -175,7 +175,7 @@ test("V2 API：建立遊戲不接受前端參數，回應不含候選設定與�
       const created = await api.create(body);
       assert.equal(created.status, 201);
       assert.equal(created.body.revision, 0);
-      assert.equal(created.body.profile, "acceptance");
+      assert.equal(created.body.profile, acceptance.profile);
       assert.equal(created.body.careMode, "direct");
       assert.deepEqual([created.body.state.day, created.body.state.ap], [1, 5]);
       assert.equal("candidates" in created.body.state, false);
@@ -1153,11 +1153,11 @@ test("V2 API 正式累積劇情 v2-story.json：第 8～14 天核心取得、信
     for (let i = 0; i < 3; i++) await player.command({ type: "action", id: "gentleCompanion", patientId: "B" });
     await player.command({ type: "advanceDay" }); // Day 12: B.T>=50, C.T>=50
 
-    // Day 12: 無 E1/E2 隱藏 askTestimony，保證匿名取得鑰匙
+    // Day 12: 無 E1/E2 仍可要求作證；此路線保證匿名取得鑰匙
     assert.equal(player.view.state.day, 12);
     assert.deepEqual(
       storyEvents(player)[0].options.map(o => o.id),
-      ["guaranteeAnonymity", "deferToDirector"]
+      ["guaranteeAnonymity", "askTestimony", "deferToDirector"]
     );
     await player.command({ type: "midEvent", id: "day12", choice: "guaranteeAnonymity" });
     assert.equal(player.view.state.midEvents.basementKey, true);

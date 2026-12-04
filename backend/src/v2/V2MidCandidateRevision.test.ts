@@ -6,7 +6,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import {
-  V2_ACCEPTANCE_CANDIDATES,
+  V2_ACCEPTANCE_LEGACY_CANDIDATES,
   V2_ACCEPTANCE_MID_CANDIDATE,
   V2_CANDIDATE_PROFILES
 } from "./V2CandidateProfiles.js";
@@ -109,16 +109,16 @@ class Player {
   }
 }
 
-test("acceptance 保留補做窗口及第 10 天入口差異，並允許其他路線補做 K2", async () => {
-  assert.equal(V2_CANDIDATE_PROFILES.acceptance, V2_ACCEPTANCE_CANDIDATES);
-  assert.equal(V2_ACCEPTANCE_CANDIDATES.mid.day10TrustFollowup, "disabled");
-  assert.equal(V2_ACCEPTANCE_CANDIDATES.mid.k2MakeupRequiresPractice, false);
-  assert.equal(V2_ACCEPTANCE_CANDIDATES.mid.coreMakeupWindow, "days8To14");
-  assert.equal(V2_ACCEPTANCE_CANDIDATES.mid.trustGateScope, "coreChoice");
-  assert.equal(V2_ACCEPTANCE_CANDIDATES.mid.day9AllDayCost, 3);
+test("acceptanceLegacy 保留補做窗口及第 10 天入口差異，並允許其他路線補做 K2", async () => {
+  assert.equal(V2_CANDIDATE_PROFILES.acceptanceLegacy, V2_ACCEPTANCE_LEGACY_CANDIDATES);
+  assert.equal(V2_ACCEPTANCE_LEGACY_CANDIDATES.mid.day10TrustFollowup, "disabled");
+  assert.equal(V2_ACCEPTANCE_LEGACY_CANDIDATES.mid.k2MakeupRequiresPractice, false);
+  assert.equal(V2_ACCEPTANCE_LEGACY_CANDIDATES.mid.coreMakeupWindow, "days8To14");
+  assert.equal(V2_ACCEPTANCE_LEGACY_CANDIDATES.mid.trustGateScope, "coreChoice");
+  assert.equal(V2_ACCEPTANCE_LEGACY_CANDIDATES.mid.day9AllDayCost, 3);
 
   const story = loadV2Story(fileURLToPath(new URL("../../stories/v2-mid-candidate.fixture.json", import.meta.url)));
-  await withApi({ profile: "acceptance", candidates: V2_ACCEPTANCE_CANDIDATES, story }, async api => {
+  await withApi({ profile: "acceptanceLegacy", candidates: V2_ACCEPTANCE_LEGACY_CANDIDATES, story }, async api => {
     const player = new Player(api, (await api.create()).body);
     for (let day = 1; day < 5; day++) {
       await player.spendRemainingAp("A");
@@ -425,57 +425,59 @@ test("劇情驗證：trustFollowup 僅允許綁定第 10～14 天，且候選修
   }
 });
 
-test("V2_ACCEPTANCE_MID_CANDIDATE：七條驗收結局路線於模組與 HTTP API 皆達成預期結局並消耗 100 AP", async () => {
-  const routes = [
-    dawnGateRoute,
-    whiteGardenRoute,
-    witheredAllRoute,
-    entangledRoute,
-    symbioticFlowerRoute,
-    sterileGreenhouseRoute,
-    ordinaryFallbackRoute
-  ];
+for (const profile of ["acceptance", "acceptanceMidCandidate"] as const) {
+  test(`${profile}：七條驗收結局路線於模組與 HTTP API 皆達成預期結局並消耗 100 AP`, async () => {
+    const routes = [
+      dawnGateRoute,
+      whiteGardenRoute,
+      witheredAllRoute,
+      entangledRoute,
+      symbioticFlowerRoute,
+      sterileGreenhouseRoute,
+      ordinaryFallbackRoute
+    ];
 
-  for (const route of routes) {
-    const moduleResult = playV2Route(route, V2_ACCEPTANCE_MID_CANDIDATE);
-    assert.equal(moduleResult.totalAP, 100, route.name);
+    for (const route of routes) {
+      const moduleResult = playV2Route(route, V2_CANDIDATE_PROFILES[profile]);
+      assert.equal(moduleResult.totalAP, 100, route.name);
 
-    await withApi({
-      profile: "acceptanceMidCandidate",
-      candidates: V2_ACCEPTANCE_MID_CANDIDATE,
-      personality: PROVISIONAL_PERSONALITY
-    }, async api => {
-      const player = new Player(api, (await api.create()).body);
-      for (let day = 1; day <= 21; day++) {
-        if (day === 15) await player.command({ type: "beginCrisis" });
-        for (const step of route.days[day] ?? []) {
-          if (step.do === "act") await player.command({ type: "action", id: step.id, patientId: step.p });
-          else if (step.do === "early") await player.command({ type: "earlyEvent", ...step.req });
-          else if (step.do === "mid") await player.command({ type: "midEvent", ...step.req });
-          else if (step.do === "post") await player.command({ type: "postCrisisEvent", ...step.req });
-          else if (step.do === "final") await player.command({ type: "finalDayAction", ...step.action });
-          else if (step.do === "dialogue") await player.command({ type: "freeDialogue", patientId: step.p });
-          else if (step.do === "rescue") await player.command({ type: "rescue", ...step.req });
-          else if (step.do === "skill") await player.command({ type: "personalitySkill", ...(step.target ? { target: step.target } : {}) });
-          else if (step.do === "mother") {
-            await player.command({ type: "finishRescues" });
-            await player.command({ type: "resolveMotherPlant", plan: step.plan });
+      await withApi({
+        profile,
+        candidates: V2_CANDIDATE_PROFILES[profile],
+        personality: PROVISIONAL_PERSONALITY
+      }, async api => {
+        const player = new Player(api, (await api.create()).body);
+        for (let day = 1; day <= 21; day++) {
+          if (day === 15) await player.command({ type: "beginCrisis" });
+          for (const step of route.days[day] ?? []) {
+            if (step.do === "act") await player.command({ type: "action", id: step.id, patientId: step.p });
+            else if (step.do === "early") await player.command({ type: "earlyEvent", ...step.req });
+            else if (step.do === "mid") await player.command({ type: "midEvent", ...step.req });
+            else if (step.do === "post") await player.command({ type: "postCrisisEvent", ...step.req });
+            else if (step.do === "final") await player.command({ type: "finalDayAction", ...step.action });
+            else if (step.do === "dialogue") await player.command({ type: "freeDialogue", patientId: step.p });
+            else if (step.do === "rescue") await player.command({ type: "rescue", ...step.req });
+            else if (step.do === "skill") await player.command({ type: "personalitySkill", ...(step.target ? { target: step.target } : {}) });
+            else if (step.do === "mother") {
+              await player.command({ type: "finishRescues" });
+              await player.command({ type: "resolveMotherPlant", plan: step.plan });
+            }
           }
+          if (day < 21) await player.command({ type: "advanceDay" });
         }
-        if (day < 21) await player.command({ type: "advanceDay" });
-      }
-      await player.command({ type: "submitReport" });
-      assert.equal(player.view.state.finalReport.ending, moduleResult.report.ending, route.name);
-      assert.equal(player.view.state.finalReport.achievementId, moduleResult.report.achievementId, route.name);
-      assert.deepEqual(player.view.state.finalReport.epilogues, moduleResult.report.epilogues, route.name);
-      assert.deepEqual(player.view.state.finalReport.finalStats, moduleResult.report.finalStats, route.name);
-      assert.deepEqual(player.view.state.finalReport.decisions, moduleResult.report.decisions, route.name);
-      assert.equal(player.view.state.finalReport.confinedToGreenhouse, moduleResult.report.confinedToGreenhouse, route.name);
-      assert.equal(player.view.state.finalReport.crisisUncontrolled, moduleResult.report.crisisUncontrolled, route.name);
-      assert.deepEqual(player.view.availableCommands, [], route.name);
-    });
-  }
-});
+        await player.command({ type: "submitReport" });
+        assert.equal(player.view.state.finalReport.ending, moduleResult.report.ending, route.name);
+        assert.equal(player.view.state.finalReport.achievementId, moduleResult.report.achievementId, route.name);
+        assert.deepEqual(player.view.state.finalReport.epilogues, moduleResult.report.epilogues, route.name);
+        assert.deepEqual(player.view.state.finalReport.finalStats, moduleResult.report.finalStats, route.name);
+        assert.deepEqual(player.view.state.finalReport.decisions, moduleResult.report.decisions, route.name);
+        assert.equal(player.view.state.finalReport.confinedToGreenhouse, moduleResult.report.confinedToGreenhouse, route.name);
+        assert.equal(player.view.state.finalReport.crisisUncontrolled, moduleResult.report.crisisUncontrolled, route.name);
+        assert.deepEqual(player.view.availableCommands, [], route.name);
+      });
+    }
+  });
+}
 
 test("acceptanceMidCandidate × 累積正式劇情 v2-story.json：低信任遮蔽、非阻擋跨病患補核心與第 10～14 天補信任整合", async () => {
   const story = loadV2Story(fileURLToPath(new URL("../../stories/v2-story.json", import.meta.url)));
@@ -691,5 +693,99 @@ test("acceptanceMidCandidate × 累積正式劇情 v2-story.json：低信任遮�
       command: { type: "midEvent", id: "trustFollowup" }
     });
     assert.equal(day15Rejected.status, 409);
+  });
+});
+test("acceptance：第 8 天告白等到 T≥50 才出現", async () => {
+  const story = loadV2Story(fileURLToPath(new URL("../../stories/v2-story.json", import.meta.url)));
+  await withApi({ profile: "acceptance", candidates: V2_CANDIDATE_PROFILES.acceptance, story }, async api => {
+    const player = new Player(api, (await api.create()).body);
+    for (let day = 1; day < 8; day++) {
+      if (day === 7) await player.command({ type: "action", id: "listenMemory", patientId: "A" });
+      await player.spendRemainingAp("B");
+      await player.command({ type: "advanceDay" });
+    }
+    assert.ok(player.view.state.patients.A.T < 50);
+    assert.equal(player.storyEvents().some(event => event.id === "day8"), false);
+    assert.equal(player.view.availableCommands.some(command => command.type === "midEvent" && command.id === "day8"), false);
+    for (let i = 0; i < 4; i++) await player.command({ type: "action", id: "listenMemory", patientId: "A" });
+    assert.ok(player.storyEvents().some(event => event.id === "day8"));
+  });
+});
+
+test("acceptance：第 10 天補信任不給數值，主事件和 K3 仍須達信任門檻", async () => {
+  const story = loadV2Story(fileURLToPath(new URL("../../stories/v2-story.json", import.meta.url)));
+  await withApi({ profile: "acceptance", candidates: V2_CANDIDATE_PROFILES.acceptance, story }, async api => {
+    const player = new Player(api, (await api.create()).body);
+    for (let day = 1; day < 10; day++) {
+      if (day === 5) {
+        await player.command({ type: "earlyEvent", id: "day5", choice: "askPhoto" });
+        assert.equal(player.view.state.earlyEvents.needsTrustFollowup, true);
+      }
+      if (day === 9) await player.command({ type: "action", id: "listenMemory", patientId: "C" });
+      await player.spendRemainingAp("B");
+      await player.command({ type: "advanceDay" });
+    }
+
+    const hasMain = () => player.storyEvents().some(event => event.id === "day10");
+    const hasK3 = () => player.view.availableCommands.some(command =>
+      command.type === "midEvent" && command.id === "makeupCore" && command.core === "K3");
+    assert.equal(hasMain(), false);
+    assert.equal(hasK3(), false);
+    assert.ok(player.storyEvents().some(event => event.id === "trustFollowupDay10"));
+    const before = player.view.state;
+    await player.command({ type: "midEvent", id: "trustFollowup" });
+    assert.deepEqual(player.view.state, {
+      ...before,
+      earlyEvents: { ...before.earlyEvents, needsTrustFollowup: false },
+      midEvents: { ...before.midEvents, trustFollowupCompleted: true }
+    });
+    assert.deepEqual(player.view.story!.presentation.outcomeEventIds, ["day10_trustFollowup"]);
+    assert.equal(hasMain(), false);
+    assert.equal(hasK3(), false);
+    for (let i = 0; i < 4; i++) await player.command({ type: "action", id: "listenMemory", patientId: "C" });
+    assert.equal(hasMain(), true);
+    assert.equal(hasK3(), true);
+    await player.spendRemainingAp("C");
+    await player.command({ type: "advanceDay" });
+    assert.equal(hasK3(), true);
+    assert.equal(player.view.availableCommands.some(command => command.type === "midEvent" && command.id === "trustFollowup"), false);
+  });
+});
+
+test("第 12 天無 E1／E2 時作證指令成功呈現拒絕，且只消耗本日選擇一次", async () => {
+  const story = loadV2Story(fileURLToPath(new URL("../../stories/v2-story.json", import.meta.url)));
+  await withApi({ profile: "acceptance", candidates: V2_CANDIDATE_PROFILES.acceptance, story }, async api => {
+    const player = new Player(api, (await api.create()).body);
+    for (let day = 1; day < 12; day++) {
+      await player.spendRemainingAp();
+      await player.command({ type: "advanceDay" });
+    }
+
+    const before = player.view.state;
+    assert.equal(before.evidence.E1, false);
+    assert.equal(before.evidence.E2, false);
+    const command = { type: "midEvent", id: "day12", choice: "askTestimony" } as const;
+    assert.ok(player.storyEvents().find(event => event.id === "day12")?.options.some(option => option.id === command.choice));
+    const turn = await player.command(command);
+    assert.deepEqual(player.view.state, {
+      ...before,
+      midEvents: { ...before.midEvents, choices: { ...before.midEvents.choices, day12: "askTestimony" } }
+    });
+    assert.deepEqual(player.view.story!.presentation.outcomeEventIds, ["day12_testimonyRefused"]);
+    assert.deepEqual(player.view.story!.presentation.beats.map(beat => beat.scenes.map(scene => scene.id)), [["day12TestimonyRefused"]]);
+
+    const replay = await api.send(player.view.id, {
+      revision: turn.revisionBefore, commandId: turn.commandId, command
+    });
+    assert.equal(replay.status, 200);
+    assert.equal(replay.body.replayed, true);
+    assert.deepEqual(replay.body.story.presentations, player.view.story!.presentations);
+    for (const choice of ["askTestimony", "guaranteeAnonymity", "deferToDirector"]) {
+      const rejected = await api.send(player.view.id, {
+        revision: player.view.revision, commandId: `retry-${choice}`, command: { ...command, choice }
+      });
+      assert.equal(rejected.status, 409);
+    }
+    assert.deepEqual((await api.get(player.view.id)).body.state, player.view.state);
   });
 });

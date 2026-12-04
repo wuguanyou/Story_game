@@ -5,7 +5,7 @@ import type { V2_ACTIONS } from "./V2Actions.js";
 import type { V2MotherPlantPlan, V2RescueRequest } from "./V2Crisis.js";
 import type { V2EarlyEventRequest } from "./V2EarlyEvents.js";
 import type { V2FinalDayAction, V2FinalReport } from "./V2FinalReport.js";
-import { V2_ACCEPTANCE_CANDIDATES } from "./V2CandidateProfiles.js";
+import { V2_ACCEPTANCE_LEGACY_CANDIDATES } from "./V2CandidateProfiles.js";
 import { applyV2Command, createV2Game, type V2Candidates, type V2Command } from "./V2Game.js";
 import type { V2GameState } from "./V2GameState.js";
 import type { V2MidEventRequest } from "./V2MidEvents.js";
@@ -14,8 +14,8 @@ import type { V2PostCrisisRequest } from "./V2PostCrisisEvents.js";
 
 export type { V2Candidates } from "./V2Game.js";
 
-/** 驗收基準組合，與伺服器的 acceptance 候選設定檔相同。不代表團隊已核定。 */
-export const baselineCandidates: V2Candidates = V2_ACCEPTANCE_CANDIDATES;
+/** 歷史回歸基準，對應伺服器的 acceptanceLegacy 候選設定檔。 */
+export const baselineCandidates: V2Candidates = V2_ACCEPTANCE_LEGACY_CANDIDATES;
 
 type ActionId = keyof typeof V2_ACTIONS;
 type Actor = "protagonist" | "nurse";
