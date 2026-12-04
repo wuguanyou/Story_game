@@ -14,7 +14,7 @@ import type { V2PostCrisisRequest } from "./V2PostCrisisEvents.js";
 
 export type { V2Candidates } from "./V2Game.js";
 
-/** 驗收基準組合，與伺服器的 acceptance 候選設定檔相同。不代表團隊已核定。 */
+/** 歷史回歸基準，對應伺服器的 acceptanceLegacy 候選設定檔。 */
 export const baselineCandidates: V2Candidates = V2_ACCEPTANCE_LEGACY_CANDIDATES;
 
 type ActionId = keyof typeof V2_ACTIONS;

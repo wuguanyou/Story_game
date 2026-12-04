@@ -82,11 +82,13 @@ flowchart LR
 
 ## 測試結果
 
+[PR #84](https://github.com/wuguanyou/Story_game/pull/84) 對齊第 8／10 天信任門檻、第 10 天補信任與第 12 天葉眠拒絕作證。Chrome 正式 V2 畫面從序章走到第 12 天，69 次遊戲指令成功。七條結局路線在 `acceptance` 與 `acceptanceMidCandidate` 均通過模組與 HTTP 回歸。[驗收紀錄](docs/DEVLOG.md#2026-12-04第一批企劃明文規格與瀏覽器驗收)
+
 PR #81 的合併提交 `dba81a6` 通過 Ubuntu／Windows × Node.js 20.19.0／24 四組 [main CI](https://github.com/wuguanyou/Story_game/actions/runs/47133835285)。先前以 `acceptance` 候選設定完成三條從序章到第 21 天的瀏覽器試玩，涵蓋核心補做、滿月危機、三種結局與同瀏覽器重整後續玩。路線及待驗收項目見 [DEVLOG](docs/DEVLOG.md#2026-12-03pr-79-審查與-v2-第-121-天瀏覽器驗收)。
 
 | 檢查 | 結果 |
 | --- | --- |
-| 後端 | **287／287** 通過，涵蓋 V1、V2、兩組候選的 K2 補做、第 15 天夜間數值及完整劇情的七條結局路線。 |
+| 後端 | **297／297** 通過，含補信任、信任門檻、作證結果與重送，以及既有七條結局路線。 |
 | 前端 | **46／46** 通過，涵蓋 V2 企劃摘要、講者欄重複標題、狀態面板、第 21 天中文報告及既有 V1 畫面的回歸測試。 |
 | 建置與型別 | 前端建置與後端 TypeScript 檢查均通過。 |
 | 劇情驗證（6 份） | V1 21 天 fixture 無警告、深度範本含 2 項預期警告；V2 四份劇情檔（完整 21 天 `v2-story.json`、`v2-prologue-day02.json`、`v2-crisis-ending.fixture.json`、`v2-mid-candidate.fixture.json`）均通過，未交付台詞／素材列出 `pending`。 |
