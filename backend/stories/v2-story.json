@@ -298,7 +298,10 @@
       ]
     },
     { "id": "day12AfterGuaranteeAnonymity", "name": "護士的秘密選後：保證匿名取得鑰匙", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
-    { "id": "day12AfterAskTestimony", "name": "護士的秘密選後：要求公開作證", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day12AfterAskTestimony", "name": "護士的秘密選後：葉眠同意作證", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day12TestimonyRefused", "name": "護士的秘密選後：葉眠拒絕作證", "assetStatus": "pending", "background": null, "audio": [], "lines": [
+      { "speaker": "yeMian", "text": "沒有證據，我不能公開作證。", "portrait": null, "audio": null }
+    ] },
     { "id": "day12AfterDeferToDirector", "name": "護士的秘密選後：交給白衡處理", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     {
       "id": "basementLabDay13",
@@ -1078,8 +1081,7 @@
         {
           "id": "askTestimony",
           "label": "要求公開作證",
-          "command": { "type": "midEvent", "id": "day12", "choice": "askTestimony" },
-          "afterScenes": ["day12AfterAskTestimony"]
+          "command": { "type": "midEvent", "id": "day12", "choice": "askTestimony" }
         },
         {
           "id": "deferToDirector",
@@ -1845,6 +1847,22 @@
       "sourcePages": [14],
       "dialogueStatus": "pending",
       "scenes": ["day11ChildhoodFlashbackScene"]
+    },
+    {
+      "id": "day12_testimonyAccepted",
+      "title": "葉眠同意作證",
+      "summary": "已有 E1 或 E2，葉眠同意公開作證並提供協助 L。",
+      "sourcePages": [14],
+      "dialogueStatus": "pending",
+      "scenes": ["day12AfterAskTestimony"]
+    },
+    {
+      "id": "day12_testimonyRefused",
+      "title": "葉眠拒絕作證",
+      "summary": "缺少 E1 與 E2，葉眠拒絕公開作證。本段台詞是依企劃結果寫成的開發暫用台詞。",
+      "sourcePages": [14],
+      "dialogueStatus": "pending",
+      "scenes": ["day12TestimonyRefused"]
     },
     {
       "id": "day13_originExplained",

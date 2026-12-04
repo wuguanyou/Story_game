@@ -15,8 +15,11 @@ npm run dev
 
 | 設定檔 | 內容 |
 | --- | --- |
-| `acceptance` | 驗收基準候選組合（`backend/src/v2/V2CandidateProfiles.ts`），依[決策案例](V2_RULES_DECISION_CASES.md)的送審建議選值。**不代表團隊已核定** |
+| `acceptance` | 開發驗收候選組合。第 8／10 天的關鍵劇情在 T≥50 才開放。第 10～14 天一次性補信任採 0 AP 純對話、無數值獎勵，並清除主事件與 K3 共用的補信任限制。保留既有第 8～14 天核心補做窗口。 |
+| `acceptanceLegacy` | 歷史回歸設定，保留 `coreChoice` 與停用補信任。 |
 | `acceptanceMidCandidate` | 第 8～14 天候選規則修正組合（**待團隊核定，不代表正式決議**）：啟用第 10～14 天一次性 0 AP 補信任事件（無數值獎勵、清除 `needsTrustFollowup` 且與 K3 補做一致檢查）、`k2MakeupRequiresPractice: false`（第 9 天直接拿 K2 仍須第 6 天練習）、`coreMakeupWindow: "afterMainDay"`、`trustGateScope: "wholeEvent"`（第 8、10 天信任不足不揭示日記／妹妹台詞），維持第 9 天陪整天 3 AP，第 14 天備份資料暫不新增規則 |
+
+第 12 天要求作證會消耗該事件的一次選擇。有 E1 或 E2 時取得 L 並呈現同意；兩者皆無時成功回傳拒絕演出，AP、病患數值與警戒維持原值。重送同一指令沿用既有冪等回應。
 
 設定未知的設定檔名稱時，伺服器在啟動階段報錯退出。可與 `GAME_STORY_FILE` 或 `ENABLE_GAME_DEMO` 同時使用，V1 與 V2 互不影響。
 
