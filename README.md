@@ -27,6 +27,14 @@
 > [!IMPORTANT]
 > V2 的 `acceptance` 與 `acceptanceMidCandidate` 均屬待核定之開發／驗收候選設定，不代表團隊正式決議。正式規則以團隊核定後寫入的[決策紀錄](docs/DECISIONS.md)為準。待勾選的差異與候選清單見[規則決議清單](docs/V2_RULE_DECISION_CHECKLIST.md)，各工作包的證據、缺口與相依見[交接清單](docs/NEXT_STEPS.md)。
 
+## 專案管理
+
+截至 2026-12-04，共 25 張 Issue，14 張開放、11 張已關閉。開放工作包含等待核定 6 張、可開始 3 張、進行中 1 張、受阻擋 4 張。專案使用 12 個自訂 Labels 與 12 條硬性相依。
+
+[P0](https://github.com/wuguanyou/Story_game/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22priority%3A%20P0%22) · [等待核定](https://github.com/wuguanyou/Story_game/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22status%3A%20awaiting-decision%22) · [可開始](https://github.com/wuguanyou/Story_game/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22status%3A%20ready%22) · [後端](https://github.com/wuguanyou/Story_game/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22area%3A%20backend%22) · [前端](https://github.com/wuguanyou/Story_game/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22area%3A%20frontend%22) · [文本](https://github.com/wuguanyou/Story_game/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22area%3A%20story%22) · [美術](https://github.com/wuguanyou/Story_game/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22area%3A%20art%22)
+
+[Draft PR #82](https://github.com/wuguanyou/Story_game/pull/82) 是正式規則的候選審閱入口。即時進度見 [GitHub Issues](https://github.com/wuguanyou/Story_game/issues)，技術交接及盤點見 [NEXT_STEPS](docs/NEXT_STEPS.md)。
+
 ## 快速開始
 
 使用 Git、npm 與 Node.js **20.19.0 以上**。在專案根目錄開啟 PowerShell。

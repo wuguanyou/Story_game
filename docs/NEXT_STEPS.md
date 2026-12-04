@@ -1,25 +1,41 @@
 # 專案交接與剩餘工作
 
-盤點日期 2026-12-03，程式基準為 main `dba81a6`（PR #81 squash merge）。本輪驗證結果與候選試玩紀錄見 [README](../README.md#測試結果)。
+盤點日期 2026-12-04。開放工作以 [GitHub Issues](https://github.com/wuguanyou/Story_game/issues?q=is%3Aissue+is%3Aopen) 為即時來源。各張 Issue 記錄待辦、驗收條件與最新決議，[#37](https://github.com/wuguanyou/Story_game/issues/37) 集中確認分工及交付日。
 
-## 開放 Issue 逐項盤點
+## 已完成的工作
 
-| Issue | 目前成果 | 完成前需要的證據 | 對接職能 |
-| --- | --- | --- | --- |
-| [#7 畫面原型](https://github.com/wuguanyou/Story_game/issues/7) | 主入口已採用溫室風格（PR #42）並整合 V2 正式入口（PR #77）；PR #8 仍開放。 | 補桌面／手機試用及截圖，逐項確認 NPC、天數、AP 與原型採用決議。 | 前端 |
-| [#24 正式劇情](https://github.com/wuguanyou/Story_game/issues/24) | 累積正式劇情 [v2-story.json](../backend/stories/v2-story.json) 已依企劃 PDF 錄入**序章至第 21 天**原文引文、選項、16 人格技能、滿月危機、7 結局與 15 後日談（PR #70、#72、#73、#76）。 | 交付各幕逐鏡正式台詞（消解 `pending`）、新手引導與 12 項企劃差異核定。 | 文本、角色 |
-| [#25 滿月危機](https://github.com/wuguanyou/Story_game/issues/25) | 候選流程涵蓋救援、技能、母株與傷害結算。PR #81 補驗企劃 p.25 的現行結算與略過夜間兩種數值。 | 決定第 15 天夜間是否結算、救援是否計探訪、危機成功／失敗與第 16 天預期、傷害時點、外援與疏散門檻，以及 `finishCrisis` 或 V2 契約。 | 文本、後端 |
-| [#26 深度排程](https://github.com/wuguanyou/Story_game/issues/26) | V2 有固定核心事件與候選補做窗口。PR #81 已修正 K2 補做資格與數值。 | 核定補做窗口與次數、補信任條件，以及第 15 天前未完、同日到期與跨病患順序。 | 文本、後端 |
-| [#27 MBTI 同分](https://github.com/wuguanyou/Story_game/issues/27) | V2 已具候選同分判定、鎖定及危機技能，驗收映射由測試注入。 | **優先交付正式選項計分表**，核定零分和非零同分、缺軸及對技能、劇情、UI 與報告的影響。 | 文本、後端 |
-| [#28 日程與 AP](https://github.com/wuguanyou/Story_game/issues/28) | V2 兩組候選保留危機後夜間結算。七條測試路線均可走到第 21 天。 | **優先交付強制修剪違規判準與邊界案例**。另核定第 15 天夜間及救援探訪、剩餘 AP、第 9 天額度、第 14 天備份資料、深度返回、最後一天與照護計次。 | 文本、後端 |
-| [#29 結局與報告](https://github.com/wuguanyou/Story_game/issues/29) | V2 候選流程已可提交第 21 天報告；HTTP 驗證 06、05、04、03、01、02 與普通後備。 | 核定結算觸發、門檻／優先序（含 D／M）、同分、後日談及報告呈現，附正式邊界和輸入案例。 | 文本、後端、前端 |
-| [#30 存檔與帳號](https://github.com/wuguanyou/Story_game/issues/30) | 本機示範使用 localStorage；V1／V2 後端會話在伺服器記憶體，V2 測試台可用遊戲 ID 讀取尚存在的會話。 | 確認重新整理、重啟、跨裝置、登入及回顧／成就各情境範圍；若納入持久化，定義所有權、版本相容與 revision。 | 前端、後端 |
-| [#31 素材規格與授權](https://github.com/wuguanyou/Story_game/issues/31) | PR #54 已記錄圖片來源及團隊 Credits 登記流程，main 有預覽素材。 | 確認場景／角色需求、檔名、尺寸、格式、音效、授權、演出欄位和 Credits 分工。 | 美術、文本、前端 |
-| [#33 正式劇情資料](https://github.com/wuguanyou/Story_game/issues/33) | PR #70～#76 建立 V2 劇情驗證器、單次演出契約、`v2-story.json`（完整 21 天，含 45 事件／34 結果／17 危機／7 結局／15 後日談）並解決第 15 天兩項 P3，四份 V2 劇情檔納入 CI 驗證。 | 補齊 `pending` 逐句台詞與素材路徑、處理第 17～20 天與結局 02／03 狀態變體及核定企劃差異。 | 文本、後端 |
-| [#34 正式美術與音效](https://github.com/wuguanyou/Story_game/issues/34) | main 已有畫面原型及預覽圖片，PR #54 定義 Credits 流程。 | 依 #24／#31 交付正式背景、立繪、介面和音效，逐項核對規格、授權、Credits 與前端載入。 | 美術、前端 |
-| [#35 正式前後端整合](https://github.com/wuguanyou/Story_game/issues/35) | PR #77 交付溫室正式畫面 `V2StoryGame`，串接 `V2GameApi` 與 `createV2PresentationTracker`。PR #79 已合併，整理事件與演出文字、精簡狀態面板、修正第 21 天報告中的母株方案與成就顯示。 | 依團隊核定規則、正式素材及報告欄位進行最終對接與驗收，並確認手機版面與後續畫面需求。 | 前端、後端 |
-| [#36 正式遊戲驗收](https://github.com/wuguanyou/Story_game/issues/36) | V1 有 21 天 fixture；V2 候選設定已使用正式 UI、實際後端及 `v2-story.json` 跑完三條 21 天瀏覽器路線，涵蓋核心補做、危機、結局與同瀏覽器重整。見 [DEVLOG](DEVLOG.md#2026-12-03pr-79-審查與-v2-第-121-天瀏覽器驗收)。 | 以核定規則、正式台詞與素材驗收完整 21 天及已核定例外，依 #30 的決議驗收存檔。 | 全組 |
-| [#37 分工與里程碑](https://github.com/wuguanyou/Story_game/issues/37) | 提案保存原始人員與日期；交接盤點已對照開放 Issue。 | 團隊確認範圍、負責人、期限、階段產物及相依，之後更新 GitHub 指派與里程碑。 | 全組 |
+- PR #70～#76 建立 V2 劇情驗證器與單次演出契約，並依企劃 PDF 錄入劇情及修正第 15 天的演出問題。[累積劇情](../backend/stories/v2-story.json)涵蓋序章至第 21 天、45 事件、34 結果演出、17 危機段落、7 結局與 15 後日談。四份 V2 劇情檔納入 CI。
+- 溫室 V2 畫面已串接實際後端。PR #79 完成呈現與報告調整，PR #81 修正 K2 補做資格及數值，並補上第 15 天結算比較。PR #81 的合併提交為 `dba81a6`，驗證基準見 [README](../README.md#測試結果)。三條完整候選路線已在瀏覽器驗證。[測試與試玩紀錄](DEVLOG.md#2026-12-03pr-79-審查與-v2-第-121-天瀏覽器驗收)
+- 已建立素材 Credits 流程、12 個專案管理 Labels 與 12 條 GitHub 硬性相依。
+
+## 等待核定的工作
+
+- #25～#29 的正式規則集中於 [Draft PR #82](https://github.com/wuguanyou/Story_game/pull/82) 審閱。優先確認正式 MBTI 選項計分與強制修剪違規判準，核定後記入 [DECISIONS](DECISIONS.md)。
+- #30 由團隊確認存檔與帳號範圍。V2 已驗證同一瀏覽器在後端持續運作時可重整續玩。
+
+## 可立即進行的工作
+
+- #7 可進行桌面與手機畫面試用，#31 可盤點素材規格，#37 可確認分工與交付日。
+- #24 的劇情與台詞規格已在進行。#33～#36 可先做資料驗證、素材盤點、候選畫面檢查與驗收案例準備。正式交付依下表前置進行。
+
+## 開放 Issue 盤點快照
+
+| Issue | 優先級 | 工作狀態 | 對接職能 | 硬性前置 | 可並行協調 |
+| --- | --- | --- | --- | --- | --- |
+| [#7 正式遊戲畫面與舊原型取捨](https://github.com/wuguanyou/Story_game/issues/7) | P1 | 可開始 | 前端 | — | [#31](https://github.com/wuguanyou/Story_game/issues/31) |
+| [#24 正式劇情、台詞與節點規格](https://github.com/wuguanyou/Story_game/issues/24) | P0 | 進行中 | 文本／角色 | — | [#25](https://github.com/wuguanyou/Story_game/issues/25)、[#26](https://github.com/wuguanyou/Story_game/issues/26)、[#27](https://github.com/wuguanyou/Story_game/issues/27)、[#28](https://github.com/wuguanyou/Story_game/issues/28)、[#29](https://github.com/wuguanyou/Story_game/issues/29) |
+| [#25 滿月危機與傷害結算規則](https://github.com/wuguanyou/Story_game/issues/25) | P0 | 等待核定 | 文本／角色、後端 | — | [#26](https://github.com/wuguanyou/Story_game/issues/26)、[#27](https://github.com/wuguanyou/Story_game/issues/27)、[#28](https://github.com/wuguanyou/Story_game/issues/28)、[#29](https://github.com/wuguanyou/Story_game/issues/29) |
+| [#26 深度事件、補信任與核心補做](https://github.com/wuguanyou/Story_game/issues/26) | P1 | 等待核定 | 文本／角色、後端 | — | [#25](https://github.com/wuguanyou/Story_game/issues/25)、[#28](https://github.com/wuguanyou/Story_game/issues/28) |
+| [#27 MBTI 計分、人格判定與危機技能](https://github.com/wuguanyou/Story_game/issues/27) | P0 | 等待核定 | 文本／角色、後端、前端 | — | [#24](https://github.com/wuguanyou/Story_game/issues/24)、[#25](https://github.com/wuguanyou/Story_game/issues/25)、[#29](https://github.com/wuguanyou/Story_game/issues/29) |
+| [#28 AP、照護行動與每日結算](https://github.com/wuguanyou/Story_game/issues/28) | P0 | 等待核定 | 文本／角色、後端 | — | [#25](https://github.com/wuguanyou/Story_game/issues/25)、[#26](https://github.com/wuguanyou/Story_game/issues/26)、[#29](https://github.com/wuguanyou/Story_game/issues/29) |
+| [#29 結局判定、後日談與適性報告](https://github.com/wuguanyou/Story_game/issues/29) | P0 | 等待核定 | 文本／角色、後端、前端 | — | [#25](https://github.com/wuguanyou/Story_game/issues/25)、[#27](https://github.com/wuguanyou/Story_game/issues/27)、[#28](https://github.com/wuguanyou/Story_game/issues/28) |
+| [#30 存檔與帳號需求](https://github.com/wuguanyou/Story_game/issues/30) | P2 | 等待核定 | 前端、後端 | — | — |
+| [#31 美術、音效規格與授權](https://github.com/wuguanyou/Story_game/issues/31) | P1 | 可開始 | 美術／音效、文本／角色、前端 | — | [#7](https://github.com/wuguanyou/Story_game/issues/7)、[#24](https://github.com/wuguanyou/Story_game/issues/24) |
+| [#33 正式劇情 JSON 製作與驗證](https://github.com/wuguanyou/Story_game/issues/33) | P1 | 受阻擋 | 文本／角色、後端 | [#24](https://github.com/wuguanyou/Story_game/issues/24) | [#25](https://github.com/wuguanyou/Story_game/issues/25)、[#26](https://github.com/wuguanyou/Story_game/issues/26)、[#27](https://github.com/wuguanyou/Story_game/issues/27)、[#28](https://github.com/wuguanyou/Story_game/issues/28)、[#29](https://github.com/wuguanyou/Story_game/issues/29)、[#34](https://github.com/wuguanyou/Story_game/issues/34) |
+| [#34 正式美術與音效交付](https://github.com/wuguanyou/Story_game/issues/34) | P1 | 受阻擋 | 美術／音效、前端 | [#31](https://github.com/wuguanyou/Story_game/issues/31) | [#24](https://github.com/wuguanyou/Story_game/issues/24)、[#33](https://github.com/wuguanyou/Story_game/issues/33) |
+| [#35 正式前後端整合與畫面驗收](https://github.com/wuguanyou/Story_game/issues/35) | P1 | 受阻擋 | 前端、後端 | [#7](https://github.com/wuguanyou/Story_game/issues/7)、[#25](https://github.com/wuguanyou/Story_game/issues/25)、[#26](https://github.com/wuguanyou/Story_game/issues/26)、[#27](https://github.com/wuguanyou/Story_game/issues/27)、[#28](https://github.com/wuguanyou/Story_game/issues/28)、[#29](https://github.com/wuguanyou/Story_game/issues/29)、[#30](https://github.com/wuguanyou/Story_game/issues/30)、[#33](https://github.com/wuguanyou/Story_game/issues/33)、[#34](https://github.com/wuguanyou/Story_game/issues/34) | [#31](https://github.com/wuguanyou/Story_game/issues/31)、[#37](https://github.com/wuguanyou/Story_game/issues/37) |
+| [#36 正式遊戲完整驗收](https://github.com/wuguanyou/Story_game/issues/36) | P1 | 受阻擋 | 專案協調、文本／角色、美術／音效、前端、後端 | [#35](https://github.com/wuguanyou/Story_game/issues/35) | [#30](https://github.com/wuguanyou/Story_game/issues/30)、[#37](https://github.com/wuguanyou/Story_game/issues/37) |
+| [#37 團隊分工與交付里程碑](https://github.com/wuguanyou/Story_game/issues/37) | P2 | 可開始 | 專案協調 | — | — |
 
 ## 分工與交付順序
 
