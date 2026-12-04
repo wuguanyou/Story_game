@@ -155,8 +155,10 @@ export function requireV2CrisisResolved(state: V2GameState): V2ResolvedCrisis {
     if (typeof recorded !== "boolean" || typeof state.irreversibleInjuries[id] !== "boolean") {
       throw new Error(`永久傷害紀錄無效：${id}`);
     }
-    // 永久傷害只在危機結算時寫入且不會消失，結算後目前狀態必須與快照完全相同。
-    if (recorded !== state.irreversibleInjuries[id]) throw new Error(`危機傷害紀錄與目前狀態不一致：${id}`);
+    // 危機傷害不可消失，第 16 天起平日結算仍可新增傷害。
+    if (recorded !== state.irreversibleInjuries[id] && (state.day === 15 || recorded)) {
+      throw new Error(`危機傷害紀錄與目前狀態不一致：${id}`);
+    }
   }
   if (!routes || routes.support !== (motherPlan === "support") || routes.vessel !== (motherPlan === "vessel")
     || routes.evacuate !== (motherPlan === "evacuate") || routes.publish !== (motherPlan === "evacuate")) {

@@ -199,7 +199,12 @@ function routine(lead: (day: number) => V2Step[]): Record<number, V2Step[]> {
 export const entangledRoute: V2Route = {
   name: "03 互相纏繞（依附＋Stay）",
   days: {
-    ...routine(() => [act("overpromise", "B"), act("coPlan", "A"), act("coPlan", "C"), act("listenMemory", "A"), act("listenMemory", "C")]),
+    ...routine(day => [
+      act("overpromise", "B"), act("coPlan", "A"), act("coPlan", "C"),
+      // 定期降低夏藤的 R，讓本路線驗證依附結局，而非先命中傷害結局。
+      day % 3 === 2 ? act("coPlan", "B") : act("listenMemory", "A"),
+      act("listenMemory", "C")
+    ]),
     1: [
       { do: "early", req: { id: "prologue", choice: "photoOnly" } },
       act("overpromise", "B"), act("coPlan", "A"), act("coPlan", "C"), act("listenMemory", "A"), act("listenMemory", "C")

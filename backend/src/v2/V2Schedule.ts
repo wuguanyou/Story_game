@@ -88,6 +88,7 @@ export function settleV2Night(state: V2GameState, policy: V2SchedulePolicy): V2G
   const { promiseMode, day2RespectfulChoice } = state.earlyEvents;
   const resolvePromise = state.day === 4 && promiseMode !== undefined;
   const missedPromise = resolvePromise && !state.visitedToday.includes("B");
+  const irreversibleInjuries = { ...state.irreversibleInjuries };
   let updated = state;
   for (const id of ["A", "B", "C"] as const) {
     const replaceNeglect = id === "B" && missedPromise && promiseMode === "replaceNeglect";
@@ -95,12 +96,17 @@ export function settleV2Night(state: V2GameState, policy: V2SchedulePolicy): V2G
       ? { R: resonance }
       : { H: -4, T: -3, R: 8 + resonance };
     updated = applyV2NumericEffect(updated, { patient: { id, delta } });
+    // Day 15 has its own injury checkpoint in the crisis flow.
+    if (state.day !== 15 && updated.patients[id].R === 100) {
+      irreversibleInjuries[id] = true;
+    }
   }
   if (missedPromise) {
     updated = applyV2NumericEffect(updated, { patient: { id: "B", delta: { T: -10, D: 10 } } });
   }
   return {
     ...updated,
+    irreversibleInjuries,
     nightSettled: true,
     earlyEvents: {
       ...updated.earlyEvents,
