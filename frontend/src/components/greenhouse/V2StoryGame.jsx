@@ -138,6 +138,7 @@ function formatCommandLabel(command) {
     case 'finalDayAction':
       return command.id === 'organizeEvidence' ? '整理證據' : `最終告別${patient}`;
     case 'earlyEvent':
+      if (command.id === 'archiveEscort') return '請葉眠陪同進檔案室';
       return `${command.id}/${command.choice ?? ''}`;
     default:
       return Object.values(command).join(' / ');
@@ -694,6 +695,7 @@ export default function V2StoryGame({ session: injectedSession, tracker: injecte
               <div><dt>遊戲 ID</dt><dd>{game.id}</dd></div>
               <div><dt>日期 / AP</dt><dd>{`第 ${state.day} 天 / ${state.ap} AP`}</dd></div>
               <div><dt>已取得證據</dt><dd>{Object.entries(state.evidence).filter(([, has]) => has).map(([id]) => EVIDENCE_LABELS[id] ?? id).join('、') || '尚無'}</dd></div>
+              {state.earlyEvents?.westWingInquiry && <div><dt>調查入口</dt><dd>西翼檔案室</dd></div>}
               <div><dt>已完成核心</dt><dd>{Object.entries(state.cores).filter(([, has]) => has).map(([id]) => CORE_LABELS[id] ?? id).join('、') || '尚無'}</dd></div>
               <div><dt>人格</dt><dd>{state.personality?.locked?.type ?? (state.day < 15 ? '第 15 天鎖定' : '未完整判定')}</dd></div>
             </dl>

@@ -17,7 +17,7 @@ export interface V2PatientStats {
   readonly D: number;
 }
 
-export type V2EarlyEventId = "prologue" | "day1" | "day2" | "day3" | "day4" | "day5" | "day6" | "day7" | "backupE1";
+export type V2EarlyEventId = "prologue" | "day1" | "day2" | "day3" | "day4" | "day5" | "day6" | "day7" | "backupE1" | "archiveEscort";
 
 export interface V2EarlyEventState {
   readonly choices: Readonly<Partial<Record<V2EarlyEventId, string>>>;

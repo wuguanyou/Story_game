@@ -407,6 +407,7 @@ test("累積式正式劇情檔 v2-story.json 涵蓋序章至第 21 天台詞、�
       "4:day4",
       "5:day5",
       "6:day6",
+      "7:archiveEscort",
       "7:day7",
       "7:backupE1",
       "8:day8",
@@ -481,8 +482,8 @@ test("累積式正式劇情檔 v2-story.json 涵蓋序章至第 21 天台詞、�
   assert.equal(compiled.eventsByDay.get(4)?.[0].scenes[0].lines[0].text, "數字下降，不代表他們真的好起來。");
   assert.equal(compiled.eventsByDay.get(5)?.[0].scenes[0].lines[0].text, "誰准你們翻我的東西？");
   assert.equal(compiled.eventsByDay.get(6)?.[0].scenes[0].lines[0].text, "我會變乖，請不要走");
-  assert.equal(compiled.eventsByDay.get(7)?.[0].scenes[0].lines[0].text, "你沒有閱讀權限。");
-  assert.deepEqual(compiled.eventsByDay.get(7)?.map(e => e.id), ["day7", "backupE1"]);
+  assert.equal(compiled.eventsByDay.get(7)?.find(event => event.id === "day7")?.scenes[0].lines[0].text, "你沒有閱讀權限。");
+  assert.deepEqual(compiled.eventsByDay.get(7)?.map(e => e.id), ["archiveEscort", "day7", "backupE1"]);
 
   assert.equal(compiled.eventsByDay.get(8)?.[0].scenes[0].lines[0].text, "我不想再把自己交給任何人。");
   assert.deepEqual(

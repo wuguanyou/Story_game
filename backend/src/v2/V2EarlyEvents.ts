@@ -47,7 +47,8 @@ export const V2_EARLY_EVENTS = {
     noteCode: { ap: "candidate", W: 1 },
     showTape: { ap: "candidate", W: 2 }
   } },
-  backupE1: { day: 7, choices: { backup: { ap: 1 } } }
+  backupE1: { day: 7, choices: { backup: { ap: 1 } } },
+  archiveEscort: { day: 7, choices: { request: { ap: 0 } } }
 } as const satisfies Record<V2EarlyEventId, EventDefinition>;
 
 type Day2Choice = keyof typeof V2_EARLY_EVENTS.day2.choices;
@@ -96,12 +97,17 @@ export function executeV2EarlyEvent(
 
   const progress = state.earlyEvents;
   if (Object.hasOwn(progress.choices, id)) throw new Error(`事件 ${id} 已選擇`);
+  if (id === "archiveEscort" && (state.W < 3 || context.escortedByNurse === true
+    || (progress.choices.day7 !== undefined && state.evidence.E1))) {
+    throw new Error("目前無須請葉眠陪同進檔案室");
+  }
   if (id === "prologue" && (progress.choices.day1 || state.ap !== 5 || state.visitedToday.length > 0)) {
     throw new Error("序章須在第 1 天行動前選擇");
   }
   if (id === "day7" || id === "backupE1") {
     const restricted = progress.earlyArchiveRestriction && policy.earlyArchiveRestriction === "requireEscort";
-    if ((state.W >= 3 || restricted) && context.escortedByNurse !== true) {
+    const accompanied = context.escortedByNurse === true || progress.choices.archiveEscort === "request";
+    if ((state.W >= 3 || restricted) && !accompanied) {
       throw new Error("進檔案室需要葉眠陪同");
     }
     if (id === "backupE1" && state.evidence.E1) throw new Error("已取得 E1，不能再備份");
