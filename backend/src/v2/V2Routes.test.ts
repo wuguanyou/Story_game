@@ -3,7 +3,7 @@ import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import test from "node:test";
 import express from "express";
-import { V2_ACCEPTANCE_LEGACY_CANDIDATES } from "./V2CandidateProfiles.js";
+import { V2_ACCEPTANCE_CANDIDATES, V2_ACCEPTANCE_LEGACY_CANDIDATES } from "./V2CandidateProfiles.js";
 import { playV2Route, toV2ClientCommands as clientCommands, type V2Route } from "./V2Playthrough.js";
 import {
   dawnGateRoute, entangledRoute, ordinaryFallbackRoute, sterileGreenhouseRoute,
@@ -892,10 +892,75 @@ test("V2 API 正式累積劇情 v2-story.json：序章至第 7 天主分支、�
       assert.equal(player.view.state.W, 3);
       assert.deepEqual(
         player.view.story!.events.map((e: { id: string }) => e.id),
-        escorted ? ["day7", "backupE1"] : []
+        escorted ? ["day7", "backupE1"] : ["archiveEscort"]
       );
     });
   }
+});
+
+test("V2 正式設定：序章限制、西翼入口、葉眠陪同及第 12 天協助差分", async () => {
+  const story = loadV2Story(fileURLToPath(new URL("../../stories/v2-story.json", import.meta.url)));
+  await withApi({ profile: "acceptance", candidates: V2_ACCEPTANCE_CANDIDATES, story }, async api => {
+    const kept = new Player(api, (await api.create()).body);
+    await kept.command({ type: "earlyEvent", id: "prologue", choice: "keepTape" });
+    assert.equal(kept.view.state.evidence.E1, true);
+    assert.equal(kept.view.state.W, 0);
+    assert.equal(kept.view.state.earlyEvents.tapeExposed, false);
+    const exposure = await api.send(kept.view.id, {
+      revision: kept.view.revision, commandId: "fake-exposure", command: { type: "exposePrologueTape" }
+    });
+    assert.equal(exposure.status, 400);
+
+    const player = new Player(api, (await api.create()).body);
+    await player.command({ type: "earlyEvent", id: "prologue", choice: "sendCopy" });
+    assert.equal(player.view.state.evidence.E1, false);
+    assert.equal(player.view.state.earlyEvents.externalBackupBooked, true);
+    assert.equal(player.view.state.earlyEvents.earlyArchiveRestriction, true);
+    assert.equal(player.view.story!.presentation.beats[0].scenes.at(-1).id, "prologueArchiveRestriction");
+    await player.command({ type: "earlyEvent", id: "day1", choice: "askWestWing" });
+    assert.equal(player.view.state.earlyEvents.westWingInquiry, true);
+    assert.equal(player.view.state.W, 1);
+    assert.equal(player.view.story!.presentation.beats[0].scenes[0].id, "day1AfterAskWestWing");
+    const escort = { type: "earlyEvent", id: "archiveEscort", choice: "request" };
+    const backup = { type: "earlyEvent", id: "backupE1", choice: "backup" };
+    const eventIds = () => player.view.story!.events.map((event: { id: string }) => event.id);
+    for (let day = 1; day <= 12; day++) {
+      if (day === 4) await player.command({ type: "earlyEvent", id: "day4", choice: "refuseDevice" });
+      if (day === 7) {
+        assert.equal(player.view.state.W, 2);
+        assert.deepEqual(eventIds(), ["day7", "backupE1"]);
+        await player.command({ type: "earlyEvent", id: "day7", choice: "noteCode" });
+        assert.equal(player.view.state.W, 3);
+        assert.deepEqual(eventIds(), ["archiveEscort"]);
+        const denied = await api.send(player.view.id, { revision: player.view.revision, commandId: "alone", command: backup });
+        assert.equal(denied.status, 409);
+        assert.match(denied.body.message, /需要葉眠陪同/);
+        const ap = player.view.state.ap;
+        await player.command(escort);
+        assert.equal(player.view.state.ap, ap);
+        assert.equal(player.view.story!.presentation.beats[0].scenes[0].id, "day7EscortGranted");
+        assert.deepEqual(eventIds(), ["backupE1"]);
+        await player.command(backup);
+        assert.equal(player.view.state.ap, ap - 1);
+        assert.equal(player.view.state.evidence.E1, true);
+        assert.equal(player.view.state.evidence.E2, true);
+      }
+      if (day === 12) {
+        const before = player.view.state;
+        await player.command({ type: "midEvent", id: "day12", choice: "deferToDirector" });
+        assert.equal(player.view.state.W, before.W - 2);
+        assert.equal(player.view.state.ap, before.ap);
+        assert.equal(player.view.state.midEvents.nurseAssistance, false);
+        assert.equal(player.view.state.midEvents.basementKey, false);
+        assert.equal(player.view.story!.presentation.beats[0].scenes[0].id, "day12AfterDeferToDirector");
+        assertListed(player.view, { type: "freeDialogue", patientId: "A" });
+        assertListed(player.view, { type: "action", id: "coPlan", patientId: "A" });
+        break;
+      }
+      while (player.view.state.ap > 0) await player.command({ type: "action", id: "coPlan", patientId: "A" });
+      await player.command({ type: "advanceDay" });
+    }
+  });
 });
 
 test("V2 API 正式累積劇情 v2-story.json：第 8～14 天核心取得、信任不足、證據、L、地下室限制與危機準備", async () => {
