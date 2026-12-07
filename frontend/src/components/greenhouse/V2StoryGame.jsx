@@ -177,6 +177,25 @@ function flattenPresentationSteps(presentation) {
   return steps;
 }
 
+// Render optional story assets. A missing/failed image falls back to the existing UI.
+function StoryAssetImage({ asset, className, characterId, alt = '', fallback = null }) {
+  const [failed, setFailed] = useState(false);
+  if (!asset?.path || failed) return fallback;
+  return (
+    <img
+      className={className}
+      data-character={characterId}
+      src={asset.path}
+      alt={alt}
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
+function portraitCharacterId(asset) {
+  return asset?.id?.match(/^([ABC])(?:-|$)/)?.[1];
+}
+
 function ModalDialog({ title, onClose, children }) {
   const ref = useRef(null);
   useEffect(() => {
@@ -381,12 +400,30 @@ export default function V2StoryGame({ session: injectedSession, tracker: injecte
   const canShowReport = Boolean(state.finalReport) && !currentPresentation;
   const activeScene = activeEvent?.scenes?.[0] ?? null;
   const activeSpeakerName = activeScene?.lines?.[0]?.speaker?.name ?? null;
+  // Keep the queued presentation as the visual source while it is playing.
+  // Ordinary event dialogue still renders all lines; use the first line's portrait.
+  const visibleScene = currentStep ? currentStep.scene : activeScene;
+  const visibleLine = currentStep ? currentStep.line : activeScene?.lines?.[0];
+  const backgroundAsset = canShowReport ? null : visibleScene?.background;
+  const portraitAsset = canShowReport ? null : visibleLine?.portrait;
+  const characterId = portraitCharacterId(portraitAsset);
 
   return (
     <main className={rootClass + (hiddenUI ? ' ui-hidden' : '')}>
       <div className="vn-stage" aria-hidden="true">
-        <GreenhouseScene />
+        <StoryAssetImage
+          key={backgroundAsset?.path ?? 'default-background'}
+          asset={backgroundAsset}
+          className="vn-background"
+          fallback={<GreenhouseScene />}
+        />
         <div className="vn-scene-light" />
+        <StoryAssetImage
+          key={portraitAsset?.path ?? 'no-portrait'}
+          asset={portraitAsset}
+          className="vn-portrait"
+          characterId={characterId}
+        />
         <div className="vn-vignette" />
       </div>
 
@@ -548,12 +585,19 @@ export default function V2StoryGame({ session: injectedSession, tracker: injecte
                 </section>
 
                 <section className="vn-dialogue" data-testid="v2-presentation-stage" aria-label="劇情演出播放">
-                  <div className="vn-avatar" aria-label="角色頭像位置">
+                  <div className="vn-avatar" data-character={characterId} aria-label="角色頭像位置">
                     <div className="vn-avatar-image">
-                      <svg className="vn-avatar-placeholder" viewBox="0 0 120 150" fill="none" aria-hidden="true">
-                        <path d="M60 24C43 24 36 39 39 55C40 64 45 70 49 73V83C35 88 25 99 22 121M60 24C77 24 84 39 81 55C80 64 75 70 71 73V83C85 88 95 99 98 121" />
-                        <path d="M49 83Q60 92 71 83M45 37Q55 41 62 33Q68 45 81 45" />
-                      </svg>
+                      <StoryAssetImage
+                        key={portraitAsset?.path ?? 'no-avatar'}
+                        asset={portraitAsset}
+                        alt={visibleLine?.speaker?.name ? `${visibleLine.speaker.name}的頭像` : ''}
+                        fallback={(
+                          <svg className="vn-avatar-placeholder" viewBox="0 0 120 150" fill="none" aria-hidden="true">
+                            <path d="M60 24C43 24 36 39 39 55C40 64 45 70 49 73V83C35 88 25 99 22 121M60 24C77 24 84 39 81 55C80 64 75 70 71 73V83C85 88 95 99 98 121" />
+                            <path d="M49 83Q60 92 71 83M45 37Q55 41 62 33Q68 45 81 45" />
+                          </svg>
+                        )}
+                      />
                     </div>
                   </div>
                   <div className="vn-dialogue-content">
@@ -631,12 +675,19 @@ export default function V2StoryGame({ session: injectedSession, tracker: injecte
                 )}
 
                 <section className="vn-dialogue" data-testid="v2-event-dialogue" aria-label="當日劇情">
-                  <div className="vn-avatar" aria-label="角色頭像位置">
+                  <div className="vn-avatar" data-character={characterId} aria-label="角色頭像位置">
                     <div className="vn-avatar-image">
-                      <svg className="vn-avatar-placeholder" viewBox="0 0 120 150" fill="none" aria-hidden="true">
-                        <path d="M60 24C43 24 36 39 39 55C40 64 45 70 49 73V83C35 88 25 99 22 121M60 24C77 24 84 39 81 55C80 64 75 70 71 73V83C85 88 95 99 98 121" />
-                        <path d="M49 83Q60 92 71 83M45 37Q55 41 62 33Q68 45 81 45" />
-                      </svg>
+                      <StoryAssetImage
+                        key={portraitAsset?.path ?? 'no-avatar'}
+                        asset={portraitAsset}
+                        alt={visibleLine?.speaker?.name ? `${visibleLine.speaker.name}的頭像` : ''}
+                        fallback={(
+                          <svg className="vn-avatar-placeholder" viewBox="0 0 120 150" fill="none" aria-hidden="true">
+                            <path d="M60 24C43 24 36 39 39 55C40 64 45 70 49 73V83C35 88 25 99 22 121M60 24C77 24 84 39 81 55C80 64 75 70 71 73V83C85 88 95 99 98 121" />
+                            <path d="M49 83Q60 92 71 83M45 37Q55 41 62 33Q68 45 81 45" />
+                          </svg>
+                        )}
+                      />
                     </div>
                   </div>
                   <div className="vn-dialogue-content">
