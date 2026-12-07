@@ -10,7 +10,7 @@
 
 ## 等待核定的工作
 
-- #25～#29 的正式規則集中於 [Draft PR #82](https://github.com/wuguanyou/Story_game/pull/82) 審閱。優先確認正式 MBTI 選項計分與強制修剪違規判準，核定後記入 [DECISIONS](DECISIONS.md)。
+- #25～#29 以 2.0 企劃追蹤明文規格及待補實作。[Draft PR #82](https://github.com/wuguanyou/Story_game/pull/82) 集中審閱未定細節，優先確認 MBTI 候選選項映射與強制修剪違規判準，結論記入 [DECISIONS](DECISIONS.md)。
 - #30 由團隊確認存檔與帳號範圍。V2 已驗證同一瀏覽器在後端持續運作時可重整續玩。
 
 ## 可立即進行的工作
@@ -59,7 +59,7 @@
 2. 若畫面需要說話者、背景、立繪、音效、可選操作或隱藏資訊，前後端先約定欄位與來源。前端以 API 回傳狀態更新 UI，利用現有 client 管理等待、重送、revision 和錯誤。[前端交接](V2_FRONTEND_INTEGRATION.md) · [V2 HTTP 契約](V2_HTTP_API.md)
 3. 正式資料、素材與畫面到齊後，依 #36 驗收危機前後、各結局、例外及團隊採用的續玩情境。結果記入[開發紀錄](DEVLOG.md)。
 
-候選規則與企劃差異的待勾選項目集中在 [P0/P1 規則決議清單](V2_RULE_DECISION_CHECKLIST.md) 與 [V2 規則決策與驗收案例](V2_RULES_DECISION_CASES.md)。核定結果記入 [DECISIONS](DECISIONS.md)，再回填各 Issue 的正式驗收依據。
+企劃明文、實作缺口、開發預設及待決歧義見 [企劃對照與待決清單](V2_RULE_DECISION_CHECKLIST.md) 與 [V2 規則對照與驗收案例](V2_RULES_DECISION_CASES.md)。核定結果記入 [DECISIONS](DECISIONS.md)，再回填各 Issue 的正式驗收依據。
 
 ## 既有 PR 與發布條件
 
