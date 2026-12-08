@@ -2,20 +2,18 @@ import { CORES, PATIENTS, type CandidateRules, type EndingRules } from "./V21Can
 
 // 合成測試資料，不是評分組核定的正式規則或數值。
 export function fixture(): CandidateRules {
+  const actions = {
+    rationalAnalysis: { default: { H: 10, T: -2, R: -5 } },
+    gentleCompanion: { default: { H: 2, T: 10, R: -5 } },
+    forcedPruning: { default: { H: 18, T: -12, R: 8 } },
+    coPlan: { default: { H: 7, T: 7, R: -8 } },
+    listenMemory: { default: { H: 3, T: 12, R: -6 } }
+  };
+  const steps = [{ id: "daily", choices: { next: { effects: {} } } }];
   return {
     initial: { A: { H: 40, T: 40, R: 40 }, B: { H: 40, T: 40, R: 40 }, C: { H: 40, T: 40, R: 40 } },
-    actionEffects: {
-      rationalAnalysis: { H: 10, T: -2, R: -5 },
-      gentleCompanion: { H: 2, T: 10, R: -5 },
-      forcedPruning: { H: 18, T: -12, R: 8 },
-      coPlan: { H: 7, T: 7, R: -8 },
-      listenMemory: { H: 3, T: 12, R: -6 }
-    },
-    mainChoices: {
-      1: { next: { effects: {} } }, 2: { next: { effects: {} } }, 3: { next: { effects: {} } },
-      4: { next: { effects: {} } }, 5: { next: { effects: {} } }, 6: { next: { effects: {} } },
-      7: { next: { effects: {} } }
-    },
+    actionChoices: { A: actions, B: actions, C: actions },
+    mainSteps: { 1: steps, 2: steps, 3: steps, 4: steps, 5: steps, 6: steps, 7: steps },
     coreChoices: {
       K1: { success: { cost: 1, grantsCore: true, effects: {}, countsAsVisit: true }, fail: { cost: 1, grantsCore: false, effects: {}, countsAsVisit: false } },
       K2: { success: { cost: 1, grantsCore: true, effects: {}, countsAsVisit: true } },

@@ -9,26 +9,26 @@ type Engine = ReturnType<typeof createCandidateEngine>;
 function reachCare(engine: Engine, day: number): CandidateState {
   let state = engine.create();
   while (state.day < day) {
-    state = engine.apply(state, { type: "main", choice: "next" });
+    state = engine.apply(state, { type: "main", step: "daily", choice: "next" });
     state = engine.apply(state, { type: "advance" });
   }
-  return engine.apply(state, { type: "main", choice: "next" });
+  return engine.apply(state, { type: "main", step: "daily", choice: "next" });
 }
 
 test("2.1 candidate: main checkpoint is free, all five actions are 1 AP and state is immutable", () => {
   const engine = createCandidateEngine(fixture());
   const initial = engine.create();
-  assert.throws(() => engine.apply(initial, { type: "action", patient: "A", action: "coPlan" }), /目前不能/);
+  assert.throws(() => engine.apply(initial, { type: "action", patient: "A", action: "coPlan", choice: "default" }), /目前不能/);
   assert.throws(() => engine.apply(initial, { type: "advance" }), /尚未完成/);
-  let state = engine.apply(initial, { type: "main", choice: "next" });
+  let state = engine.apply(initial, { type: "main", step: "daily", choice: "next" });
   assert.equal(state.ap, 5);
-  assert.throws(() => engine.apply(state, { type: "main", choice: "next" }), /不可重複/);
-  for (const action of ACTIONS) state = engine.apply(state, { type: "action", action, patient: "A" });
+  assert.throws(() => engine.apply(state, { type: "main", step: "daily", choice: "next" }), /不可重複/);
+  for (const action of ACTIONS) state = engine.apply(state, { type: "action", action, patient: "A", choice: "default" });
   assert.equal(state.ap, 0);
   assert.deepEqual(state.visited, ["A"]);
   assert.deepEqual(initial.patients.A, { H: 40, T: 40, R: 40 });
   assert.equal(initial.ap, 5);
-  assert.throws(() => engine.apply(state, { type: "action", patient: "B", action: "coPlan" }), /AP 不足/);
+  assert.throws(() => engine.apply(state, { type: "action", patient: "B", action: "coPlan", choice: "default" }), /AP 不足/);
   const next = engine.apply(state, { type: "advance" });
   assert.equal(next.day, 2);
   assert.equal(next.ap, 5);
@@ -42,9 +42,9 @@ test("2.1 candidate: numeric clamp and explicit remaining-AP policy", () => {
   const engine = createCandidateEngine(rules);
   let state = reachCare(engine, 1);
   assert.throws(() => engine.apply(state, { type: "advance" }), /尚有 AP/);
-  state = engine.apply(state, { type: "action", patient: "A", action: "forcedPruning" });
+  state = engine.apply(state, { type: "action", patient: "A", action: "forcedPruning", choice: "default" });
   assert.deepEqual(state.patients.A, { H: 100, T: 0, R: 100 });
-  for (let i = 0; i < 4; i++) state = engine.apply(state, { type: "action", patient: "A", action: "coPlan" });
+  for (let i = 0; i < 4; i++) state = engine.apply(state, { type: "action", patient: "A", action: "coPlan", choice: "default" });
   assert.equal(engine.apply(state, { type: "advance" }).day, 2);
 });
 
@@ -73,7 +73,7 @@ test("2.1 candidate: crisis is 0 AP, ordered rescue, core gating and two device 
   const engine = createCandidateEngine(fixture());
   let state = reachCare(engine, 6);
   assert.equal(state.ap, 0);
-  assert.throws(() => engine.apply(state, { type: "action", patient: "A", action: "coPlan" }), /不能執行/);
+  assert.throws(() => engine.apply(state, { type: "action", patient: "A", action: "coPlan", choice: "default" }), /不能執行/);
   assert.throws(() => engine.apply(state, { type: "advance" }), /尚未完成/);
   assert.throws(() => engine.apply(state, { type: "mother", plan: "shutdown" }), /先完成/);
   assert.throws(() => engine.apply(state, { type: "rescue", patient: "B", choice: "ordinary" }), /依序/);
@@ -93,17 +93,17 @@ test("2.1 candidate: three synthetic full seven-day routes, final lock and no de
     let state = engine.create();
     for (const day of DAYS) {
       assert.equal(state.day, day);
-      state = engine.apply(state, { type: "main", choice: "next" });
+      state = engine.apply(state, { type: "main", step: "daily", choice: "next" });
       if (day === 6) {
         for (const patient of PATIENTS) state = engine.apply(state, { type: "rescue", patient, choice: target === "good" ? "special" : "ordinary" });
         state = engine.apply(state, { type: "mother", plan: "shutdown" });
       } else if (target !== "bad") {
         // Visit every patient to avoid the synthetic neglect penalty.
-        for (const patient of PATIENTS) state = engine.apply(state, { type: "action", patient, action: "coPlan" });
+        for (const patient of PATIENTS) state = engine.apply(state, { type: "action", patient, action: "coPlan", choice: "default" });
         const core = ({ 2: "K1", 3: "K2", 4: "K3" } as Partial<Record<number, Core>>)[day];
         if (target === "good" && core) state = engine.apply(state, { type: "core", core, choice: "success" });
       } else {
-        for (let i = 0; i < 5; i++) state = engine.apply(state, { type: "action", patient: "A", action: "forcedPruning" });
+        for (let i = 0; i < 5; i++) state = engine.apply(state, { type: "action", patient: "A", action: "forcedPruning", choice: "default" });
       }
       if (day < 7) state = engine.apply(state, { type: "advance" });
     }

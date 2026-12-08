@@ -6,7 +6,7 @@ import { createPersonalityEngine, type PersonalityRules, type PersonalityState }
 const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);
 const token = (value: unknown): value is string => typeof value === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(value);
 const shapes: Readonly<Record<CandidateCommand["type"], readonly string[]>> = {
-  main: ["choice"], action: ["patient", "action"], core: ["core", "choice"],
+  main: ["step", "choice"], action: ["patient", "action", "choice"], core: ["core", "choice"],
   advance: [], rescue: ["patient", "choice"], mother: ["plan"], submit: []
 };
 

@@ -1,5 +1,5 @@
 /**
- * 2.1 展示版候選引擎：獨立於現行 V2 (21 天)，不接 HTTP 或正式部署。
+ * 2.1 展示版候選引擎：獨立於現行 V2 (21 天)，不接正式部署。
  * 只實作草案已描述的流程；所有數值、選項效果與未決政策由呼叫端明確提供。
  * 本模組不讀取正式台詞，也不自行定義結局門檻或 MBTI 分數。
  */
@@ -21,6 +21,7 @@ export type Stats = Readonly<{ H: number; T: number; R: number }>;
 export type Delta = Readonly<Partial<Stats>>;
 type Effects = Readonly<Partial<Record<Patient, Delta>>>;
 type MainChoice = { readonly effects: Effects };
+export type MainStep = { readonly id: string; readonly choices: Table<MainChoice> };
 type CoreChoice = { readonly cost: 0 | 1; readonly grantsCore: boolean; readonly effects: Effects; readonly countsAsVisit: boolean };
 type RescueChoice = { readonly requiresCore: boolean; readonly delta: Delta };
 type Table<T> = Readonly<Record<string, T>>;
@@ -28,9 +29,10 @@ type Phase = "main" | "care" | "rescue" | "mother" | "crisisComplete" | "finishe
 
 export interface CandidateRules {
   readonly initial: Readonly<Record<Patient, Stats>>;
-  readonly actionEffects: Readonly<Record<Action, Delta>>;
-  /** 每天免費主線的抽象完成選項；逐段演出由後續資料整合處理。 */
-  readonly mainChoices: Readonly<Record<Day, Table<MainChoice>>>;
+  /** 每個病患各有五種通用互動；每次選項的效果由評分表提供。 */
+  readonly actionChoices: Readonly<Record<Patient, Readonly<Record<Action, Table<Delta>>>>>;
+  /** 每日免費主線依設定的固定順序完成，各節點可有多個選項。 */
+  readonly mainSteps: Readonly<Record<Day, readonly MainStep[]>>;
   readonly coreChoices: Readonly<Record<Core, Table<CoreChoice>>>;
   readonly failedCoreCanRetry: boolean;
   readonly neglect: Delta;
@@ -50,6 +52,7 @@ export interface CandidateState {
   readonly patients: Readonly<Record<Patient, Stats>>;
   readonly visited: readonly Patient[];
   readonly mainDone: readonly Day[];
+  readonly mainStepIndex: number;
   readonly cores: Readonly<Record<Core, boolean>>;
   readonly attemptedCores: readonly Core[];
   readonly rescues: readonly Patient[];
@@ -58,8 +61,8 @@ export interface CandidateState {
 }
 
 export type CandidateCommand =
-  | { readonly type: "main"; readonly choice: string }
-  | { readonly type: "action"; readonly patient: Patient; readonly action: Action }
+  | { readonly type: "main"; readonly step: string; readonly choice: string }
+  | { readonly type: "action"; readonly patient: Patient; readonly action: Action; readonly choice: string }
   | { readonly type: "core"; readonly core: Core; readonly choice: string }
   | { readonly type: "advance" }
   | { readonly type: "rescue"; readonly patient: Patient; readonly choice: string }
@@ -82,6 +85,17 @@ function get<T>(table: Table<T>, key: string): T {
   return table[key];
 }
 
+function validId(value: unknown): value is string {
+  return typeof value === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(value);
+}
+
+function choiceValues<T>(table: Table<T>): T[] {
+  require(table && typeof table === "object" && !Array.isArray(table), "缺少選項表");
+  const entries = Object.entries(table);
+  require(entries.length > 0 && entries.every(([id]) => validId(id)), "選項 ID 不合法或選項表為空");
+  return entries.map(([, value]) => value);
+}
+
 function validDelta(delta: Delta): void {
   require(delta && typeof delta === "object" && !Array.isArray(delta), "缺少數值效果");
   for (const [key, value] of Object.entries(delta)) {
@@ -102,21 +116,28 @@ function validateRules(rules: CandidateRules): void {
   for (const patient of PATIENTS) {
     const stats = rules.initial[patient];
     require(stats && Object.keys(stats).length === 3 && [stats.H, stats.T, stats.R].every(v => Number.isSafeInteger(v) && v >= 0 && v <= 100), "初始 H/T/R 必須為 0–100 整數");
-    const rescue = Object.values(rules.rescueChoices[patient]);
+    const rescue = choiceValues(rules.rescueChoices[patient]);
     require(rescue.length > 0 && rescue.some(choice => choice.requiresCore === false), "救援必須有無核心可用的選項");
     for (const choice of rescue) {
       require(typeof choice.requiresCore === "boolean", "須明確提供核心前置");
       validDelta(choice.delta);
     }
   }
-  for (const action of ACTIONS) validDelta(rules.actionEffects[action]);
+  for (const patient of PATIENTS) {
+    for (const action of ACTIONS) for (const delta of choiceValues(rules.actionChoices[patient][action])) validDelta(delta);
+  }
   for (const day of DAYS) {
-    const choices = Object.values(rules.mainChoices[day]);
-    require(choices.length > 0, "每日須有主線完成選項");
-    for (const choice of choices) validEffects(choice.effects);
+    const steps = rules.mainSteps[day];
+    require(Array.isArray(steps) && steps.length > 0, "每日須有主線節點");
+    const seen = new Set<string>();
+    for (const step of steps) {
+      require(validId(step.id) && !seen.has(step.id), "主線節點 ID 不合法或同日重複");
+      seen.add(step.id);
+      for (const choice of choiceValues(step.choices)) validEffects(choice.effects);
+    }
   }
   for (const core of CORES) {
-    const choices = Object.values(rules.coreChoices[core]);
+    const choices = choiceValues(rules.coreChoices[core]);
     require(choices.length > 0 && choices.some(choice => choice.grantsCore === true), "核心須有可取得的選項");
     for (const choice of choices) {
       require((choice.cost === 0 || choice.cost === 1) && typeof choice.grantsCore === "boolean" && typeof choice.countsAsVisit === "boolean", "核心成本、結果及探訪規則須明定");
@@ -170,7 +191,7 @@ export function resolveEnding(state: CandidateState, rules: EndingRules): Ending
   return good && bad ? rules.overlap : good ? "good" : bad ? "bad" : "normal";
 }
 
-/** 每個引擎實例綁定一份候選規則快照。此階段不接 API，亦不定義選項計分。 */
+/** 每個引擎實例綁定一份候選規則快照；選項人格計分由路由層處理。 */
 export function createCandidateEngine(input: CandidateRules) {
   validateRules(input);
   const rules = structuredClone(input);
@@ -178,7 +199,7 @@ export function createCandidateEngine(input: CandidateRules) {
   function create(): CandidateState {
     return {
       day: 1, ap: dailyAP(1), phase: "main", patients: structuredClone(rules.initial),
-      visited: [], mainDone: [], cores: { K1: false, K2: false, K3: false },
+      visited: [], mainDone: [], mainStepIndex: 0, cores: { K1: false, K2: false, K3: false },
       attemptedCores: [], rescues: [], motherPlan: null, ending: null
     };
   }
@@ -188,13 +209,19 @@ export function createCandidateEngine(input: CandidateRules) {
     switch (command.type) {
       case "main": {
         require(state.phase === "main" && !state.mainDone.includes(state.day), "今日主線不可重複");
-        const choice = get(rules.mainChoices[state.day], command.choice);
-        return { ...applyEffects(state, choice.effects), mainDone: [...state.mainDone, state.day], phase: state.day === 6 ? "rescue" : "care" };
+        const step = rules.mainSteps[state.day][state.mainStepIndex];
+        require(step && step.id === command.step, "主線節點順序不符");
+        const choice = get(step.choices, command.choice);
+        const index = state.mainStepIndex + 1;
+        const next = { ...applyEffects(state, choice.effects), mainStepIndex: index };
+        if (index < rules.mainSteps[state.day].length) return next;
+        return { ...next, mainDone: [...state.mainDone, state.day], phase: state.day === 6 ? "rescue" : "care" };
       }
       case "action": {
         require(state.phase === "care", "目前不能執行一般行動");
         require(PATIENTS.includes(command.patient) && ACTIONS.includes(command.action), "未知病患或行動");
-        return visit(applyEffects(spend(state, 1), { [command.patient]: rules.actionEffects[command.action] }), command.patient);
+        const delta = get(rules.actionChoices[command.patient][command.action], command.choice);
+        return visit(applyEffects(spend(state, 1), { [command.patient]: delta }), command.patient);
       }
       case "core": {
         const core = command.core;
@@ -224,7 +251,7 @@ export function createCandidateEngine(input: CandidateRules) {
         require(state.phase === (state.day === 6 ? "crisisComplete" : "care"), "當日流程尚未完成");
         require(rules.remainingAP === "allow" || state.ap === 0, "尚有 AP");
         const day = (state.day + 1) as Day;
-        return { ...settle(state, rules), day, ap: dailyAP(day), phase: "main", visited: [] };
+        return { ...settle(state, rules), day, ap: dailyAP(day), phase: "main", mainStepIndex: 0, visited: [] };
       }
       case "submit": {
         require(state.day === 7 && state.phase === "care", "須完成第 7 天主線");
@@ -240,11 +267,13 @@ export function createCandidateEngine(input: CandidateRules) {
   /** 列出候選指令形狀；真正合法性仍由 apply 判斷。 */
   function candidates(state: CandidateState): CandidateCommand[] {
     switch (state.phase) {
-      case "main":
-        return Object.keys(rules.mainChoices[state.day]).map(choice => ({ type: "main", choice }));
+      case "main": {
+        const step = rules.mainSteps[state.day][state.mainStepIndex];
+        return step ? Object.keys(step.choices).map(choice => ({ type: "main", step: step.id, choice })) : [];
+      }
       case "care":
         return [
-          ...PATIENTS.flatMap(patient => ACTIONS.map(action => ({ type: "action" as const, patient, action }))),
+          ...PATIENTS.flatMap(patient => ACTIONS.flatMap(action => Object.keys(rules.actionChoices[patient][action]).map(choice => ({ type: "action" as const, patient, action, choice })))),
           ...CORES.flatMap(core => Object.keys(rules.coreChoices[core]).map(choice => ({ type: "core" as const, core, choice }))),
           state.day === 7 ? { type: "submit" } : { type: "advance" }
         ];

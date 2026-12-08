@@ -21,8 +21,8 @@ export interface PersonalityState {
 
 export function personalityKey(state: CandidateState, command: CandidateCommand): string | null {
   switch (command.type) {
-    case "main": return JSON.stringify(["main", state.day, command.choice]);
-    case "action": return JSON.stringify(["action", command.patient, command.action]);
+    case "main": return JSON.stringify(["main", state.day, command.step, command.choice]);
+    case "action": return JSON.stringify(["action", command.patient, command.action, command.choice]);
     case "core": return JSON.stringify(["core", command.core, command.choice]);
     case "rescue": return JSON.stringify(["rescue", command.patient, command.choice]);
     case "mother": return JSON.stringify(["mother", command.plan]);

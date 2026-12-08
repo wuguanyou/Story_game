@@ -11,9 +11,9 @@ import { fixture, syntheticEndings } from "./V21SyntheticFixture.js";
 const key = (...parts: (string | number)[]) => JSON.stringify(parts);
 const scoring: PersonalityRules = {
   mapping: {
-    [key("main", 1, "next")]: { scores: { I: 1, S: 1, F: 1, J: 1 }, repeat: "once" },
-    [key("action", "A", "coPlan")]: { scores: { E: 1 }, repeat: "once" },
-    [key("action", "B", "coPlan")]: { scores: { E: 1 }, repeat: "always" }
+    [key("main", 1, "daily", "next")]: { scores: { I: 1, S: 1, F: 1, J: 1 }, repeat: "once" },
+    [key("action", "A", "coPlan", "default")]: { scores: { E: 1 }, repeat: "once" },
+    [key("action", "B", "coPlan", "default")]: { scores: { E: 1 }, repeat: "always" }
   },
   unmapped: "unscored", tie: "lastChoice", fallback: ["I", "S", "F", "J"]
 };
@@ -42,9 +42,9 @@ test("2.1 personality: explicit repeat, tie fallback, all 16 types and invalid a
   const engine = createCandidateEngine(fixture());
   const before = engine.create();
   const personality = createPersonalityEngine(scoring);
-  let state = personality.score(personality.create(), before, { type: "main", choice: "next" });
-  const command = { type: "action", patient: "A", action: "coPlan" } as const;
-  assert.equal(personalityKey(before, command), key("action", "A", "coPlan"));
+  let state = personality.score(personality.create(), before, { type: "main", step: "daily", choice: "next" });
+  const command = { type: "action", patient: "A", action: "coPlan", choice: "default" } as const;
+  assert.equal(personalityKey(before, command), key("action", "A", "coPlan", "default"));
   state = personality.score(state, before, command);
   state = personality.score(state, before, command);
   assert.equal(state.scores.E, 1);
@@ -66,14 +66,14 @@ test("2.1 HTTP: strict inputs, isolated games, concurrent replay and atomic AP/p
     const [a, b] = created.map(response => response.body);
     assert.notEqual(a.id, b.id);
     assert.equal(a.schemaVersion, "2.1-candidate");
-    assert.deepEqual(a.availableCommands, [{ type: "main", choice: "next" }]);
-    assert.equal((await send(base, a.id, 0, "bad", { type: "main", choice: "next", scores: { E: 99 } })).status, 400);
-    assert.equal((await send(base, a.id, 0, "premature", { type: "action", patient: "A", action: "coPlan" })).status, 409);
-    const main = await send(base, a.id, 0, "main", { type: "main", choice: "next" });
+    assert.deepEqual(a.availableCommands, [{ type: "main", step: "daily", choice: "next" }]);
+    assert.equal((await send(base, a.id, 0, "bad", { type: "main", step: "daily", choice: "next", scores: { E: 99 } })).status, 400);
+    assert.equal((await send(base, a.id, 0, "premature", { type: "action", patient: "A", action: "coPlan", choice: "default" })).status, 409);
+    const main = await send(base, a.id, 0, "main", { type: "main", step: "daily", choice: "next" });
     assert.equal(main.status, 200);
     assert.equal(main.body.state.ap, 5);
     assert.equal(main.body.state.personality.scores.I, 1);
-    const action = { type: "action", patient: "A", action: "coPlan" };
+    const action = { type: "action", patient: "A", action: "coPlan", choice: "default" };
     const results = await Promise.all([send(base, a.id, 1, "same", action), send(base, a.id, 1, "same", action)]);
     for (const result of results) {
       assert.equal(result.status, 200);
@@ -100,7 +100,7 @@ test("2.1 HTTP: rejected missing mapping leaves state untouched, strict session 
   await withApi(async base => {
     const created = await call(base, {});
     assert.deepEqual(created.body.availableCommands, []);
-    const rejected = await send(base, created.body.id, 0, "main", { type: "main", choice: "next" });
+    const rejected = await send(base, created.body.id, 0, "main", { type: "main", step: "daily", choice: "next" });
     assert.equal(rejected.status, 409);
     assert.deepEqual((await call(base + "/" + created.body.id)).body, created.body);
     assert.equal((await call(base, {})).body.error, "session_limit");
@@ -120,15 +120,15 @@ test("2.1 HTTP: all three synthetic routes play through Day 7 and lock the repor
       }
       for (const day of DAYS) {
         assert.equal(view.state.day, day);
-        await choose({ type: "main", choice: "next" });
+        await choose({ type: "main", step: "daily", choice: "next" });
         if (day === 6) {
           assert.equal(view.state.ap, 0);
           for (const patient of PATIENTS) await choose({ type: "rescue", patient, choice: target === "good" ? "special" : "ordinary" });
           await choose({ type: "mother", plan: "shutdown" });
         } else if (target === "bad") {
-          for (let i=0; i<5; i++) await choose({ type: "action", patient: "A", action: "forcedPruning" });
+          for (let i=0; i<5; i++) await choose({ type: "action", patient: "A", action: "forcedPruning", choice: "default" });
         } else {
-          for (const patient of PATIENTS) await choose({ type: "action", patient, action: "coPlan" });
+          for (const patient of PATIENTS) await choose({ type: "action", patient, action: "coPlan", choice: "default" });
           const core = ({ 2: "K1", 3: "K2", 4: "K3" } as Partial<Record<number, Core>>)[day];
           if (target === "good" && core) await choose({ type: "core", core, choice: "success" });
         }
