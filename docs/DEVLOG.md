@@ -2,6 +2,13 @@
 
 > 記錄**里程碑、重大修改、遇到的問題與下一步**即可；小修改請交給 Git commit 和 GitHub Issues。建議每週更新一次，或完成重要功能後更新。
 
+## 2026-12-09｜2.0 基礎維護與 2.1 候選驗收
+
+- main 已合併 #86–#92。#88 修正 Render 啟動；#89 公開站重整後 Day 1 AP4 續玩；#90 多局隔離／重送及素材驗證；#91 指令結果不明時同步鎖定；#92 整合計畫。[main 基準 CI](https://github.com/wuguanyou/Story_game/actions/runs/48106600921) 四組通過，304 後端、52 前端、5 素材測試。
+- [#93](https://github.com/wuguanyou/Story_game/pull/93) 以 7 天草案建立獨立引擎、MBTI、API、多段主線、劇情驗證、開發試玩、JSON 匯入及素材預檢。`4921095` [CI](https://github.com/wuguanyou/Story_game/actions/runs/48112487427) 4/4，324 後端、55 前端、5 素材測試。Chrome 158 三種合成結局 Day 7、revision 39／36／48，重整及演出確認通過。
+- 2.1 未核定、未合併、未部署；不再擴大候選功能。正式文本／數值／美術及正式 UI 等待交付。
+- 重新整理 14 張開放 Issue 的當前工作，保留既有歷史與狀態。下一步依 [NEXT_STEPS](NEXT_STEPS.md) 和 #37 協調。
+
 ## 2026-12-08　PR #86 整合 main 與驗收
 
 - 整合 `main`（`f9ce5c8`）。PR #87 的九張立繪、素材登記、對話介面與序章美術預覽台詞，以及 PR #43 的 Express 靜態部署與 Render Blueprint 均已納入。PR #86 的調查、證據及回歸測試保留。
