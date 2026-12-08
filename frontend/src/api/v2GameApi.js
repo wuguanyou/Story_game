@@ -100,7 +100,7 @@ function isCommandRevision(view, previous) {
  * 建立底層 client。測試或 Node 環境可傳入完整的 baseUrl 與 fetch。
  * @param {{ baseUrl?: string, fetch?: typeof fetch, timeoutMs?: number }} [options]
  */
-export function createV2Client({ baseUrl = DEFAULT_BASE, fetch: fetchImpl = (...args) => fetch(...args), timeoutMs = 8000 } = {}) {
+export function createV2Client({ baseUrl = DEFAULT_BASE, fetch: fetchImpl = (...args) => fetch(...args), timeoutMs = 8000, validate = validateView } = {}) {
   async function request(path, init, expected) {
     const controller = new AbortController();
     let timer;
@@ -132,7 +132,7 @@ export function createV2Client({ baseUrl = DEFAULT_BASE, fetch: fetchImpl = (...
         const code = typeof data?.error === 'string' ? data.error : 'http_' + response.status;
         throw new V2ApiError(code, response.status, { message: data?.message, revision: data?.revision });
       }
-      return validateView(data, response.status, expected);
+      return validate(data, response.status, expected);
     }
 
     try {
@@ -176,7 +176,7 @@ function defaultCommandId() {
  * @param {{ client?: ReturnType<typeof createV2Client>, newCommandId?: () => string, retries?: number, retryDelayMs?: number, sleep?: (ms: number) => Promise<void> }} [options]
  */
 export function createV2Session({
-  client = createV2Client(), newCommandId = defaultCommandId, retries = 2, retryDelayMs = 400,
+  client = createV2Client(), validate = validateView, newCommandId = defaultCommandId, retries = 2, retryDelayMs = 400,
   sleep = ms => new Promise(resolve => setTimeout(resolve, ms)),
 } = {}) {
   let game = null;
@@ -207,7 +207,7 @@ export function createV2Session({
   }
 
   async function readGame(id) {
-    const view = validateView(await client.getGame(id), 200, { id });
+    const view = validate(await client.getGame(id), 200, { id });
     if (game?.id === id && view.revision < game.revision) {
       throw new V2ApiError('invalid_response', 200);
     }
@@ -235,7 +235,7 @@ export function createV2Session({
       return () => listeners.delete(listener);
     },
     /** 建立新遊戲。建立不是冪等操作，因此不自動重試。 */
-    start: () => exclusive(async () => accept(validateView(await client.createGame(), 201, { initial: true }))),
+    start: () => exclusive(async () => accept(validate(await client.createGame(), 201, { initial: true }))),
     /** 讀取指定遊戲，例如重新整理頁面後接續。 */
     load: id => exclusive(async () => accept(await withRetry(() => readGame(id)))),
     /** 重新讀取目前遊戲。 */
@@ -253,7 +253,7 @@ export function createV2Session({
       const body = { revision: game.revision, commandId: newCommandId(), command };
       try {
         const id = game.id;
-        const send = async () => validateView(await client.sendCommand(id, body), 200, {
+        const send = async () => validate(await client.sendCommand(id, body), 200, {
           id, commandRevision: body.revision,
         });
         return accept(await withRetry(send, isUncertainCommand));
