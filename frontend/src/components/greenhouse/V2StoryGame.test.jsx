@@ -256,6 +256,28 @@ describe('V2StoryGame 溫室正式畫面整合（Issue #35）', () => {
     expect(calls.filter(c => c.url.endsWith('/commands'))).toHaveLength(1);
   });
 
+  it('指令結果不明時鎖定行動，重新同步成功才解鎖', async () => {
+    const { calls, renderView } = setupV2(
+      json(201, makeView(0)),
+      json(500, { error: 'internal_error' }),
+      json(503, { error: 'v2_unconfigured' }),
+      json(200, makeView(1, { state: { ap: 4 } })),
+    );
+    renderView();
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '開始新的 21 天考核' })));
+    const action = () => screen.getByRole('button', { name: '共同制定療程：沈霧' });
+    await act(async () => fireEvent.click(action()));
+    expect(action().disabled).toBe(true);
+    expect(screen.getByRole('alert').textContent).toContain('操作可能已完成');
+    await act(async () => fireEvent.click(action()));
+    expect(calls.filter(c => c.url.endsWith('/commands'))).toHaveLength(1);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '重新讀取最新狀態' })));
+    expect(action().disabled).toBe(true);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '重新讀取最新狀態' })));
+    expect(action().disabled).toBe(false);
+    expect(screen.getByTestId('v2-ap').textContent).toBe('AP 4');
+  });
+
   it('非劇情自由行動與換日指令可從行動區執行並更新天數與 AP', async () => {
     const day1LastAp = makeView(1, {
       state: { day: 1, ap: 0 },
