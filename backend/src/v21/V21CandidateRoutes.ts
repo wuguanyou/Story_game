@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import { ACTIONS, CORES, PATIENTS, createCandidateEngine, type CandidateCommand, type CandidateRules, type CandidateState, type EndingRules } from "./V21CandidateEngine.js";
 import { createPersonalityEngine, type PersonalityRules, type PersonalityState } from "./V21Personality.js";
+import { compileStory, type StoryPresentation } from "./V21Story.js";
 
 const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);
 const token = (value: unknown): value is string => typeof value === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(value);
@@ -30,6 +31,7 @@ interface RecordState {
   readonly personality: PersonalityState;
   readonly revision: number;
   readonly commands: ReadonlyMap<string, string>;
+  readonly presentations: readonly StoryPresentation[];
 }
 export interface CandidateRouteOptions {
   readonly rules: CandidateRules;
@@ -37,6 +39,8 @@ export interface CandidateRouteOptions {
   /** 結局條件只能使用遊戲狀態；不得依人格結果決定結局。回呼必須為純函式。 */
   readonly endings: EndingRules;
   readonly profile: string;
+  /** 明確提供劇情資料才啟用演出。 */
+  readonly story?: unknown;
   readonly maxGames?: number;
 }
 
@@ -44,6 +48,7 @@ export interface CandidateRouteOptions {
 export function candidateRoutes(options: CandidateRouteOptions): Router {
   const engine = createCandidateEngine(options.rules);
   const personality = createPersonalityEngine(options.personality);
+  const story = options.story === undefined ? undefined : compileStory(options.story, options.rules);
   const endings = { ...options.endings };
   const profile = options.profile;
   const maxGames = options.maxGames ?? 100;
@@ -68,7 +73,9 @@ export function candidateRoutes(options: CandidateRouteOptions): Router {
     return {
       id, schemaVersion: "2.1-candidate", profile, revision: record.revision,
       state: { ...record.state, personality: record.personality },
-      availableCommands, ...(replayed ? { replayed: true } : {})
+      availableCommands,
+      ...(story ? { story: { source: story.source, events: story.available(record.state, availableCommands), presentations: record.presentations, ending: record.state.ending ? story.ending(record.state.ending) : null } } : {}),
+      ...(replayed ? { replayed: true } : {})
     };
   }
 
@@ -76,7 +83,7 @@ export function candidateRoutes(options: CandidateRouteOptions): Router {
     if (req.body !== undefined && (!isRecord(req.body) || Object.keys(req.body).length !== 0)) return res.status(400).json({ error: "invalid_request" });
     if (games.size >= maxGames) return res.status(503).json({ error: "session_limit" });
     const id = randomUUID();
-    const record: RecordState = { state: engine.create(), personality: personality.create(), revision: 0, commands: new Map() };
+    const record: RecordState = { state: engine.create(), personality: personality.create(), revision: 0, commands: new Map(), presentations: [] };
     const result = view(id, record);
     games.set(id, record);
     return res.status(201).json(result);
@@ -104,7 +111,10 @@ export function candidateRoutes(options: CandidateRouteOptions): Router {
     if (body.revision !== record.revision) return res.status(409).json({ error: "stale_revision", revision: record.revision });
     try {
       const next = transition(record, command);
-      const updated: RecordState = { ...next, revision: record.revision + 1, commands: new Map([...record.commands, [body.commandId, key]]) };
+      const revision = record.revision + 1;
+      const scenes = story?.after(record.state, command, next.state) ?? [];
+      const presentations = scenes.length ? [...record.presentations, { revision, commandId: body.commandId, scenes }] : record.presentations;
+      const updated: RecordState = { ...next, revision, commands: new Map([...record.commands, [body.commandId, key]]), presentations };
       const result = view(id, updated);
       games.set(id, updated);
       return res.json(result);
