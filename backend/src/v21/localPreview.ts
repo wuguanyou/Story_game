@@ -7,6 +7,14 @@ import { createStoryTemplate } from "./V21Story.js";
 const rules = fixture();
 const story = createStoryTemplate(rules);
 story.source = "synthetic-local-preview";
+ // 明確標示的測試演出，驗證播放順序與瀏覽器重整；不是正式文本。
+story.speakers.push({ id: "fixture", name: "測試旁白" });
+story.scenes.push({
+  id: "fixtureAfterMain", name: "合成演出驗收", assetStatus: "pending", background: null, audio: [],
+  lines: [{ speaker: "fixture", text: "此段僅用於驗證續玩與演出紀錄。", portrait: null, audio: null }]
+});
+story.events.find(event => event.id === "main-1-daily")!.choices.next.afterScenes = ["fixtureAfterMain"];
+
 const app = express();
 app.disable("x-powered-by");
 app.use(express.json({ limit: "100kb" }));
