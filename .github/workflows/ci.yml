@@ -58,6 +58,11 @@ jobs:
           npm run story:validate:v2 --workspace backend -- ./stories/v2-crisis-ending.fixture.json
           npm run story:validate:v2 --workspace backend -- ./stories/v2-mid-candidate.fixture.json
 
+      - name: Check V2 public asset paths
+        run: |
+          node --test scripts/check-v2-assets.test.cjs
+          node scripts/check-v2-assets.cjs
+
       - name: Smoke-test Render demo startup
         if: matrix.os == 'ubuntu-latest' && matrix.node == '20.19.0'
         shell: bash
