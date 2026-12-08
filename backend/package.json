@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "story:validate": "tsx src/validate-story.ts",
     "story:audit": "tsx src/audit-story.ts",
-    "story:validate:v2": "tsx src/validate-v2-story.ts"
+    "story:validate:v2": "tsx src/validate-v2-story.ts",
+    "dev:v21": "tsx src/v21/localPreview.ts"
   },
   "dependencies": {
     "dotenv": "^16.5.0",
