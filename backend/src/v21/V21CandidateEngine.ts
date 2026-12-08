@@ -35,6 +35,8 @@ export interface CandidateRules {
   readonly failedCoreCanRetry: boolean;
   readonly neglect: Delta;
   readonly remainingAP: "allow" | "requireEmpty";
+  readonly finalRemainingAP: "allow" | "requireEmpty";
+  readonly rescueCountsAsVisit: boolean;
   readonly crisisNight: "skip" | "apply";
   readonly finalNight: "skip" | "apply";
   readonly rescueChoices: Readonly<Record<Patient, Table<RescueChoice>>>;
@@ -123,7 +125,8 @@ function validateRules(rules: CandidateRules): void {
   }
   validDelta(rules.neglect);
   require(typeof rules.failedCoreCanRetry === "boolean", "須明定核心失敗能否重試");
-  require(["allow", "requireEmpty"].includes(rules.remainingAP), "須明定剩餘 AP 政策");
+  require(["allow", "requireEmpty"].includes(rules.remainingAP) && ["allow", "requireEmpty"].includes(rules.finalRemainingAP), "須明定剩餘 AP 政策");
+  require(typeof rules.rescueCountsAsVisit === "boolean", "須明定救援是否計探訪");
   require(["skip", "apply"].includes(rules.crisisNight) && ["skip", "apply"].includes(rules.finalNight), "須明定危機與最後一天結算政策");
   for (const plan of ["support", "shutdown"] as const) validEffects(rules.motherEffects[plan]);
 }
@@ -208,7 +211,8 @@ export function createCandidateEngine(input: CandidateRules) {
         const choice = get(rules.rescueChoices[command.patient], command.choice);
         require(!choice.requiresCore || state.cores[PATIENT_CORE[command.patient]], "尚未取得救援所需核心");
         const rescues = [...state.rescues, command.patient];
-        return { ...visit(applyEffects(state, { [command.patient]: choice.delta }), command.patient), rescues, phase: rescues.length === 3 ? "mother" : "rescue" };
+        const next = applyEffects(state, { [command.patient]: choice.delta });
+        return { ...(rules.rescueCountsAsVisit ? visit(next, command.patient) : next), rescues, phase: rescues.length === 3 ? "mother" : "rescue" };
       }
       case "mother": {
         require(state.day === 6 && state.phase === "mother", "須先完成三人救援");
@@ -224,7 +228,7 @@ export function createCandidateEngine(input: CandidateRules) {
       }
       case "submit": {
         require(state.day === 7 && state.phase === "care", "須完成第 7 天主線");
-        require(rules.remainingAP === "allow" || state.ap === 0, "尚有 AP");
+        require(rules.finalRemainingAP === "allow" || state.ap === 0, "尚有 AP");
         require(endingRules, "結局條件尚未提供");
         const next = settle(state, rules);
         return { ...next, phase: "finished", ending: resolveEnding(next, endingRules) };
