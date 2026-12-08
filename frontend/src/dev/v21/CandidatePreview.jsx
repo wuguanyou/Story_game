@@ -70,7 +70,7 @@ export default function CandidatePreview({ session: supplied }) {
     write(progressKey(game.id),next);setPlayed(next);
   }
   return <main className="preview">
-    <header><h1>植心溫室・2.1 開發試玩</h1><p>獨立候選版｜所有數值、人格與台詞僅供測試，不代表正式規格。</p></header>
+    <header><h1>植心溫室・2.1 開發試玩</h1><p>獨立候選版｜內容僅供開發驗收，正式規格以團隊核定為準。</p></header>
     <nav>
       <button disabled={busy} onClick={()=>run(()=>session.start())}>建立新局</button>
       <input aria-label="遊戲 ID" value={loadId} onChange={e=>setLoadId(e.target.value)} placeholder="遊戲 ID"/>
@@ -87,7 +87,7 @@ export default function CandidatePreview({ session: supplied }) {
         <p>核心：{Object.entries(state.cores).map(([id,done])=>id+(done?' ✓':' —')).join('　')}</p>
       </section>
       {pending ? <section aria-label="待播放演出"><h2>選後演出</h2><SceneList scenes={pending.scenes}/><button disabled={busy} onClick={acknowledge}>確認演出，繼續</button></section> :
-        state.phase==='finished' ? <section aria-label="最終報告"><h2>{endingNames[state.ending]}</h2><p>人格：{state.personality.result?.type??'未完整判定'}</p><p>合成測試結果，非正式結局門檻。</p></section> :
+        state.phase==='finished' ? <section aria-label="最終報告"><h2>{endingNames[state.ending]}</h2><p>人格：{state.personality.result?.type??'未完整判定'}</p><p>{game.profile==='synthetic-preview'?'合成測試結果，非正式結局門檻。':'匯入資料的候選驗收結果，尚非正式核定版本。'}</p></section> :
         <section aria-label="遊戲操作">
           <h2>可用事件</h2>
           {events.length>1 && <div className="events">{events.map(event=><button key={event.id} disabled={locked} aria-pressed={active?.id===event.id} onClick={()=>setSelected(event.id)}>{groupLabel(event)}</button>)}</div>}

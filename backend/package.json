@@ -11,7 +11,8 @@
     "story:validate": "tsx src/validate-story.ts",
     "story:audit": "tsx src/audit-story.ts",
     "story:validate:v2": "tsx src/validate-v2-story.ts",
-    "dev:v21": "tsx src/v21/localPreview.ts"
+    "dev:v21": "tsx src/v21/localPreview.ts",
+    "v21:bundle": "tsx src/v21/bundleCli.ts"
   },
   "dependencies": {
     "dotenv": "^16.5.0",
