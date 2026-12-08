@@ -284,6 +284,55 @@ test("V2 API：revision 防護、指令重送與 ID 衝突", async () => {
   });
 });
 
+test("V2 API：並行建立及操作三局，各局 revision、AP 與指令 ID 隔離", async () => {
+  await withApi(acceptance, async api => {
+    const created = await Promise.all([api.create(), api.create(), api.create()]);
+    for (const game of created) assert.equal(game.status, 201);
+    const [a, b, c] = created.map(game => game.body);
+    assert.equal(new Set([a.id, b.id, c.id]).size, 3);
+    const command = { type: "action", id: "coPlan", patientId: "A" };
+    const send = (id: string, commandId: string) => api.send(id, { revision: 0, commandId, command });
+
+    // 不同遊戲可使用相同 commandId，不得互相攔截。
+    const [first, second] = await Promise.all([send(a.id, "shared"), send(b.id, "shared")]);
+    for (const result of [first, second]) {
+      assert.equal(result.status, 200);
+      assert.equal(result.body.revision, 1);
+      assert.equal(result.body.state.ap, 4);
+    }
+    assert.deepEqual((await api.get(c.id)).body, c);
+
+    // 同一局兩個不同指令競爭同一 revision，只允許一個成功。
+    const race = await Promise.all(["race-1", "race-2"].map(commandId =>
+      api.send(a.id, { revision: 1, commandId, command })
+    ));
+    assert.deepEqual(race.map(result => result.status).sort(), [200, 409]);
+    assert.deepEqual(race.find(result => result.status === 409)?.body, { error: "stale_revision", revision: 2 });
+    const latest = await api.get(a.id);
+    assert.equal(latest.body.revision, 2);
+    assert.equal(latest.body.state.ap, 3);
+    assert.deepEqual((await api.get(b.id)).body, second.body);
+    assert.deepEqual((await api.get(c.id)).body, c);
+  });
+});
+
+test("V2 API：並行重送同一指令只扣一次 AP", async () => {
+  await withApi(acceptance, async api => {
+    const { body: game } = await api.create();
+    const payload = { revision: 0, commandId: "duplicate", command: { type: "action", id: "coPlan", patientId: "A" } };
+    const replies = await Promise.all([api.send(game.id, payload), api.send(game.id, payload)]);
+    for (const result of replies) {
+      assert.equal(result.status, 200);
+      assert.equal(result.body.revision, 1);
+      assert.equal(result.body.state.ap, 4);
+    }
+    assert.equal(replies.filter(result => result.body.replayed === true).length, 1);
+    const latest = await api.get(game.id);
+    assert.equal(latest.body.revision, 1);
+    assert.equal(latest.body.state.ap, 4);
+  });
+});
+
 test("V2 API：無效輸入回傳 400，被規則拒絕的指令回傳 409，兩者都不改變遊戲狀態", async () => {
   await withApi(acceptance, async api => {
     const { body: game } = await api.create();
