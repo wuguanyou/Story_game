@@ -1,6 +1,6 @@
 # 專案交接與剩餘工作
 
-盤點日期 2026-12-04。開放工作以 [GitHub Issues](https://github.com/wuguanyou/Story_game/issues?q=is%3Aissue+is%3Aopen) 為即時來源。各張 Issue 記錄待辦、驗收條件與最新決議，[#37](https://github.com/wuguanyou/Story_game/issues/37) 集中確認分工及交付日。
+Issue 盤點日期 2026-12-04。整合狀態更新於 2026-12-08。開放工作以 [GitHub Issues](https://github.com/wuguanyou/Story_game/issues?q=is%3Aissue+is%3Aopen) 為即時來源。各張 Issue 記錄待辦、驗收條件與最新決議，[#37](https://github.com/wuguanyou/Story_game/issues/37) 集中確認分工及交付日。
 
 ## 已完成的工作
 
@@ -9,14 +9,17 @@
 - 溫室 V2 畫面已串接實際後端。PR #79 完成呈現與報告調整，PR #81 修正 K2 補做資格及數值，並補上第 15 天結算比較。PR #81 的合併提交為 `dba81a6`，驗證基準見 [README](../README.md#測試結果)。三條完整候選路線已在瀏覽器驗證。[測試與試玩紀錄](DEVLOG.md#2026-12-03pr-79-審查與-v2-第-121-天瀏覽器驗收)
 - 已建立素材 Credits 流程、12 個專案管理 Labels 與 12 條 GitHub 硬性相依。
 
+- PR #87 的九張立繪、登記腳本與對話介面已納入整合。序章立繪測試台詞仍供團隊預覽，素材交付依 [美術與對話指南](README-ART.md) 追蹤。
+- PR #43 的 Render Blueprint 與 Express 靜態部署已納入整合。Render 的 V2 環境變數與劇情路徑設定另案處理。
+
 ## 等待核定的工作
 
-- #25～#29 的正式規則集中於 [Draft PR #82](https://github.com/wuguanyou/Story_game/pull/82) 審閱。優先確認正式 MBTI 選項計分與強制修剪違規判準，核定後記入 [DECISIONS](DECISIONS.md)。
+- #25～#29 以 2.0 企劃追蹤明文規格及待補實作。[已合併的 PR #82](https://github.com/wuguanyou/Story_game/pull/82) 集中審閱未定細節，優先確認 MBTI 候選選項映射與強制修剪違規判準，結論記入 [DECISIONS](DECISIONS.md)。
 - #30 由團隊確認存檔與帳號範圍。V2 已驗證同一瀏覽器在後端持續運作時可重整續玩。
 
 ## 可立即進行的工作
 
-- **已明定且影響流程**：接續追蹤危機及後段劇情差分、第 14 天核心未完成差分。第 20 天移交證據已記錄 Publish。細項依 [PR #82 最新待決清單](https://github.com/wuguanyou/Story_game/blob/docs/v2-rule-candidates-1203/docs/V2_RULE_DECISION_CHECKLIST.md)核對。
+- **已明定且影響流程**：接續追蹤危機及後段劇情差分、第 14 天核心未完成差分。第 20 天移交證據已記錄 Publish。細項依 [企劃對照清單](V2_RULE_DECISION_CHECKLIST.md)核對。
 - **待團隊核定**：錄影帶曝光自動觸發時機、序章提前限制的遊戲效果、西翼入口是否是第 7 天必要條件、第 12 天協助限制範圍，以及第 14 天備份資料成本／產物。MBTI 計分、強制修剪判準、第 15 天救援是否計探訪、共振與傷害時點、外援門檻、核心補做細節、E5 補取、「危機未控制」狀態對應、後日談重疊與停研降 W 幅度也仍待核定。
 - **非必要改善**：通用介面美化、與規格缺口無關的程式重構及新功能，等主要流程與驗收完成後再評估。
 
@@ -60,7 +63,7 @@
 2. 若畫面需要說話者、背景、立繪、音效、可選操作或隱藏資訊，前後端先約定欄位與來源。前端以 API 回傳狀態更新 UI，利用現有 client 管理等待、重送、revision 和錯誤。[前端交接](V2_FRONTEND_INTEGRATION.md) · [V2 HTTP 契約](V2_HTTP_API.md)
 3. 正式資料、素材與畫面到齊後，依 #36 驗收危機前後、各結局、例外及團隊採用的續玩情境。結果記入[開發紀錄](DEVLOG.md)。
 
-候選規則與企劃差異的待勾選項目集中在 [P0/P1 規則決議清單](V2_RULE_DECISION_CHECKLIST.md) 與 [V2 規則決策與驗收案例](V2_RULES_DECISION_CASES.md)。核定結果記入 [DECISIONS](DECISIONS.md)，再回填各 Issue 的正式驗收依據。
+企劃明文、實作缺口、開發預設及待決歧義見 [企劃對照與待決清單](V2_RULE_DECISION_CHECKLIST.md) 與 [V2 規則對照與驗收案例](V2_RULES_DECISION_CASES.md)。核定結果記入 [DECISIONS](DECISIONS.md)，再回填各 Issue 的正式驗收依據。
 
 ## 既有 PR 與發布條件
 

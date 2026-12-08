@@ -1,0 +1,666 @@
+{
+  "$comment": "待核定候選（candidate）。不得視為正式規則；正式伺服器未載入此檔。",
+  "status": "candidate-pending-approval",
+  "issue": "https://github.com/wuguanyou/Story_game/issues/27",
+  "baseline": "main 76cf204",
+  "source": "企劃 p.8：E交流/I觀察、S證據/N象徵、T理性/F共鳴、J計畫/P應變；普通選項 +1，重大決策 +2～3；第 15 天鎖定；同分依危機前最後一次相關選擇。",
+  "weights": {
+    "ordinary": 1,
+    "major": 2
+  },
+  "rules": {
+    "scoreOncePerChoice": "每個事件選項整局最多計分一次（引擎本就限制同一事件只能選一次）",
+    "afterLock": "第 15 天起或人格已鎖定後，映射一律不回傳分數（否則引擎會拒絕該指令）",
+    "ties": "lastRelatedChoice（企劃 p.8 明定）",
+    "zeroAxis": "某軸兩端皆 0 分且從未有相關選擇時，該軸不判定，人格為 null，不提供危機技能，報告顯示「人格未定型」",
+    "genericActions": "不計分（含強制修剪等 9 種 1 AP 行動）",
+    "freeDialogue": "不計分",
+    "makeupCore": "不計分（補做不重複計入原核心事件的人格分數）",
+    "trustFollowup": "不計分",
+    "catchUpInvestigation": "backupE1、backupE3 不計分",
+    "day14": "prepareIsolation、bookBackup 不計分"
+  },
+  "choices": [
+    {
+      "commandType": "earlyEvent",
+      "eventId": "prologue",
+      "choice": "keepTape",
+      "eventTitle": "被刪除的錄影帶",
+      "label": "保存錄影帶",
+      "sourcePage": 4,
+      "weight": "major",
+      "scores": {
+        "S": 2
+      },
+      "reason": "把錄影帶留作證物，重視可查證的具體紀錄。"
+    },
+    {
+      "commandType": "earlyEvent",
+      "eventId": "prologue",
+      "choice": "sendCopy",
+      "eventTitle": "被刪除的錄影帶",
+      "label": "寄副本給外部聯絡人",
+      "sourcePage": 4,
+      "weight": "major",
+      "scores": {
+        "E": 2
+      },
+      "reason": "第一步就向外部聯絡人求援，屬於向外交流。"
+    },
+    {
+      "commandType": "earlyEvent",
+      "eventId": "prologue",
+      "choice": "photoOnly",
+      "eventTitle": "被刪除的錄影帶",
+      "label": "只帶照片",
+      "sourcePage": 4,
+      "weight": "major",
+      "scores": {
+        "N": 2
+      },
+      "reason": "只帶走與童年白花相連的照片，依象徵與直覺行動。"
+    },
+    {
+      "commandType": "earlyEvent",
+      "eventId": "day1",
+      "choice": "acceptRules",
+      "eventTitle": "森林深處的療養院",
+      "label": "接受規章",
+      "sourcePage": 9,
+      "weight": "ordinary",
+      "scores": {
+        "J": 1
+      },
+      "reason": "先接受院方規章，按既定程序行事。"
+    },
+    {
+      "commandType": "earlyEvent",
+      "eventId": "day1",
+      "choice": "askWestWing",
+      "eventTitle": "森林深處的療養院",
+      "label": "追問西翼",
+      "sourcePage": 9,
+      "weight": "ordinary",
+      "scores": {
+        "N": 1,
+        "P": 1
+      },
+      "reason": "追問門縫的白色根絲，循直覺偏離安排。"
+    },
+    {
+      "commandType": "earlyEvent",
+      "eventId": "day1",
+      "choice": "askNurse",
+      "eventTitle": "森林深處的療養院",
+      "label": "詢問葉眠",
+      "sourcePage": 9,
+      "weight": "ordinary",
+      "scores": {
+        "E": 1,
+        "N": 1
+      },
+      "reason": "主動向葉眠打聽，並得到「不要回應植物」的象徵性警告。"
+    },
+    {
+      "commandType": "earlyEvent",
+      "eventId": "day2",
+      "choice": "inspect",
+      "eventTitle": "長滿尖刺的人",
+      "label": "直接檢查",
+      "sourcePage": 9,
+      "weight": "ordinary",
+      "scores": {
+        "T": 1
+      },
+      "reason": "不顧拒絕直接檢查，以處置效率為先。"
+    },
+    {
+      "commandType": "earlyEvent",
+      "eventId": "day2",
+      "choice": "accompany",
+      "eventTitle": "長滿尖刺的人",
+      "label": "遠處陪伴",
+      "sourcePage": 9,
+      "weight": "ordinary",
+      "scores": {
+        "I": 1,
+        "F": 1
+      },
+      "reason": "保持距離觀察並陪伴，尊重他的感受。"
+    },
+    {
+      "commandType": "earlyEvent",
+      "eventId": "day2",
+      "choice": "coPlan",
+      "eventTitle": "長滿尖刺的人",
+      "label": "共同制定療程",
+      "sourcePage": 9,
+      "weight": "ordinary",
+      "scores": {
+        "E": 1,
+        "J": 1
+      },
+      "reason": "和他一起討論、訂出療程，兼具交流與計畫。"
+    },
+    {
+      "commandType": "earlyEvent",
+      "eventId": "day3",
+      "choice": "alwaysStay",
+      "eventTitle": "請不要離開我",
+      "label": "承諾永遠陪伴",
+      "sourcePage": 10,
+      "weight": "ordinary",
+      "scores": {
+        "F": 1,
+        "P": 1
+      },
+      "reason": "順著當下的情緒給出無期限承諾，沒有規劃。"
+    },
+    {
+      "commandType": "earlyEvent",
+      "eventId": "day3",
+      "choice": "promise",
+      "eventTitle": "請不要離開我",
+      "label": "約定下次見面",
+      "sourcePage": 10,
+      "weight": "ordinary",
+      "scores": {
+        "J": 1
+      },
+      "reason": "約定明確的下次見面時間。"
+    },
+    {
+      "commandType": "earlyEvent",
+      "eventId": "day3",
+      "choice": "cutVine",
+      "eventTitle": "請不要離開我",
+      "label": "切斷藤蔓",
+      "sourcePage": 10,
+      "weight": "ordinary",
+      "scores": {
+        "T": 1
+      },
+      "reason": "直接切斷藤蔓，以問題處理優先於情緒。"
+    },
+    {
+      "commandType": "earlyEvent",
+      "eventId": "day4",
+      "choice": "acceptDevice",
+      "eventTitle": "第一份治療計畫",
+      "label": "接受設備",
+      "sourcePage": 10,
+      "weight": "major",
+      "scores": {
+        "T": 2
+      },
+      "reason": "接受以數據達標為目標的設備，重大的理性取向決定。"
+    },
+    {
+      "commandType": "earlyEvent",
+      "eventId": "day4",
+      "choice": "refuseDevice",
+      "eventTitle": "第一份治療計畫",
+      "label": "拒絕",
+      "sourcePage": 10,
+      "weight": "major",
+      "scores": {
+        "F": 2
+      },
+      "reason": "為保留病患自主而拒絕設備，承擔警戒上升，重大的共鳴取向決定。"
+    },
+    {
+      "commandType": "earlyEvent",
+      "eventId": "day4",
+      "choice": "negotiateRecords",
+      "eventTitle": "第一份治療計畫",
+      "label": "協商",
+      "sourcePage": 10,
+      "weight": "major",
+      "scores": {
+        "S": 2
+      },
+      "reason": "以協商換取病歷，重大的證據取向決定。"
+    },
+    {
+      "commandType": "earlyEvent",
+      "eventId": "day5",
+      "choice": "calm",
+      "eventTitle": "赤野的怒火",
+      "label": "要求冷靜",
+      "sourcePage": 11,
+      "weight": "ordinary",
+      "scores": {
+        "T": 1
+      },
+      "reason": "要求他先冷靜，以秩序和理性回應怒火。"
+    },
+    {
+      "commandType": "earlyEvent",
+      "eventId": "day5",
+      "choice": "askPhoto",
+      "eventTitle": "赤野的怒火",
+      "label": "詢問照片",
+      "sourcePage": 11,
+      "weight": "ordinary",
+      "scores": {
+        "E": 1
+      },
+      "reason": "主動開口詢問照片的事。"
+    },
+    {
+      "commandType": "earlyEvent",
+      "eventId": "day5",
+      "choice": "returnPhoto",
+      "eventTitle": "赤野的怒火",
+      "label": "歸還照片",
+      "sourcePage": 11,
+      "weight": "ordinary",
+      "scores": {
+        "I": 1,
+        "F": 1
+      },
+      "reason": "不多問，默默歸還照片，表達對他情緒的理解。"
+    },
+    {
+      "commandType": "earlyEvent",
+      "eventId": "day6",
+      "choice": "readTogether",
+      "eventTitle": "無法寄出的信",
+      "label": "陪讀",
+      "sourcePage": 11,
+      "weight": "ordinary",
+      "scores": {
+        "I": 1,
+        "F": 1
+      },
+      "reason": "安靜地陪她讀信，給予情感支持。"
+    },
+    {
+      "commandType": "earlyEvent",
+      "eventId": "day6",
+      "choice": "express",
+      "eventTitle": "無法寄出的信",
+      "label": "鼓勵表達",
+      "sourcePage": 11,
+      "weight": "ordinary",
+      "scores": {
+        "E": 1,
+        "N": 1
+      },
+      "reason": "鼓勵她把心意說出來，信件本身帶有象徵意義。"
+    },
+    {
+      "commandType": "earlyEvent",
+      "eventId": "day6",
+      "choice": "practice",
+      "eventTitle": "無法寄出的信",
+      "label": "安排獨立練習",
+      "sourcePage": 11,
+      "weight": "ordinary",
+      "scores": {
+        "J": 1
+      },
+      "reason": "安排有步驟的獨立練習。"
+    },
+    {
+      "commandType": "earlyEvent",
+      "eventId": "day7",
+      "choice": "returnRecord",
+      "eventTitle": "被鎖住的病歷",
+      "label": "交還",
+      "sourcePage": 12,
+      "weight": "major",
+      "scores": {
+        "J": 2
+      },
+      "reason": "依院方規定交還病歷，重大的計畫取向決定。"
+    },
+    {
+      "commandType": "earlyEvent",
+      "eventId": "day7",
+      "choice": "noteCode",
+      "eventTitle": "被鎖住的病歷",
+      "label": "記下編號",
+      "sourcePage": 12,
+      "weight": "major",
+      "scores": {
+        "S": 2
+      },
+      "reason": "記下病歷編號留作證據，重大的證據取向決定。"
+    },
+    {
+      "commandType": "earlyEvent",
+      "eventId": "day7",
+      "choice": "showTape",
+      "eventTitle": "被鎖住的病歷",
+      "label": "出示錄影帶",
+      "sourcePage": 12,
+      "weight": "major",
+      "scores": {
+        "P": 2
+      },
+      "reason": "當場拿出錄影帶交換說明，屬於臨場的重大冒險。"
+    },
+    {
+      "commandType": "midEvent",
+      "eventId": "day8",
+      "choice": "chooseDisclosure",
+      "eventTitle": "沈霧的深夜告白",
+      "label": "讓他自行決定公開範圍",
+      "sourcePage": 12,
+      "weight": "ordinary",
+      "scores": {
+        "I": 1,
+        "P": 1
+      },
+      "reason": "不替他預設答案，退後觀察並讓他自己決定。"
+    },
+    {
+      "commandType": "midEvent",
+      "eventId": "day8",
+      "choice": "keepSecret",
+      "eventTitle": "沈霧的深夜告白",
+      "label": "承諾替他保守一切秘密",
+      "sourcePage": 12,
+      "weight": "ordinary",
+      "scores": {
+        "F": 1,
+        "J": 1
+      },
+      "reason": "以保守一切秘密的承諾回應他的情感。"
+    },
+    {
+      "commandType": "midEvent",
+      "eventId": "day8",
+      "choice": "forget",
+      "eventTitle": "沈霧的深夜告白",
+      "label": "要求忘記",
+      "sourcePage": 12,
+      "weight": "ordinary",
+      "scores": {
+        "T": 1
+      },
+      "reason": "要求他忘記，以理性壓下情緒。"
+    },
+    {
+      "commandType": "midEvent",
+      "eventId": "day9",
+      "choice": "stayAllDay",
+      "eventTitle": "一個人的下午",
+      "label": "陪整天",
+      "sourcePage": 13,
+      "weight": "ordinary",
+      "scores": {
+        "F": 1,
+        "P": 1
+      },
+      "reason": "放下其他工作陪她一整天，順著情感調整行程。"
+    },
+    {
+      "commandType": "midEvent",
+      "eventId": "day9",
+      "choice": "alone",
+      "eventTitle": "一個人的下午",
+      "label": "安排獨處任務",
+      "sourcePage": 13,
+      "weight": "ordinary",
+      "scores": {
+        "I": 1,
+        "J": 1
+      },
+      "reason": "安排有目標的獨處任務，退到一旁觀察她練習。"
+    },
+    {
+      "commandType": "midEvent",
+      "eventId": "day9",
+      "choice": "askNurse",
+      "eventTitle": "一個人的下午",
+      "label": "請葉眠陪伴",
+      "sourcePage": 13,
+      "weight": "ordinary",
+      "scores": {
+        "T": 1
+      },
+      "reason": "把陪伴交給葉眠，以資源分配為考量。"
+    },
+    {
+      "commandType": "midEvent",
+      "eventId": "day10",
+      "choice": "writeLetter",
+      "eventTitle": "失去的家人",
+      "label": "聆聽並寫道別信",
+      "sourcePage": 13,
+      "weight": "ordinary",
+      "scores": {
+        "N": 1,
+        "F": 1
+      },
+      "reason": "以寫道別信的儀式處理悲傷，兼具象徵與共鳴。"
+    },
+    {
+      "commandType": "midEvent",
+      "eventId": "day10",
+      "choice": "analyze",
+      "eventTitle": "失去的家人",
+      "label": "分析事故責任",
+      "sourcePage": 13,
+      "weight": "ordinary",
+      "scores": {
+        "T": 1
+      },
+      "reason": "分析事故責任歸屬。"
+    },
+    {
+      "commandType": "midEvent",
+      "eventId": "day10",
+      "choice": "noBlame",
+      "eventTitle": "失去的家人",
+      "label": "保證他沒有任何責任",
+      "sourcePage": 13,
+      "weight": "ordinary",
+      "scores": {
+        "F": 1,
+        "P": 1
+      },
+      "reason": "當下立即安慰、保證他沒有責任，順著情緒回應。"
+    },
+    {
+      "commandType": "midEvent",
+      "eventId": "day11",
+      "choice": "settlePatient",
+      "eventTitle": "植物的低語",
+      "label": "先安置病患（指定一人）",
+      "sourcePage": 14,
+      "weight": "ordinary",
+      "scores": {
+        "J": 1
+      },
+      "reason": "停電時先照既定優先順序安置病患。"
+    },
+    {
+      "commandType": "midEvent",
+      "eventId": "day11",
+      "choice": "tracePower",
+      "eventTitle": "植物的低語",
+      "label": "追查電源",
+      "sourcePage": 14,
+      "weight": "ordinary",
+      "scores": {
+        "I": 1,
+        "S": 1
+      },
+      "reason": "獨自追查電源，取得設備圖這項具體證據。"
+    },
+    {
+      "commandType": "midEvent",
+      "eventId": "day11",
+      "choice": "touchFlower",
+      "eventTitle": "植物的低語",
+      "label": "觸碰白花",
+      "sourcePage": 14,
+      "weight": "ordinary",
+      "scores": {
+        "N": 1,
+        "P": 1
+      },
+      "reason": "依直覺觸碰白花，換取童年記憶。"
+    },
+    {
+      "commandType": "midEvent",
+      "eventId": "day12",
+      "choice": "guaranteeAnonymity",
+      "eventTitle": "護士的秘密",
+      "label": "保證匿名",
+      "sourcePage": 14,
+      "weight": "major",
+      "scores": {
+        "I": 2
+      },
+      "reason": "為葉眠保守身分，選擇低調的重大決定。"
+    },
+    {
+      "commandType": "midEvent",
+      "eventId": "day12",
+      "choice": "askTestimony",
+      "eventTitle": "護士的秘密",
+      "label": "要求公開作證",
+      "sourcePage": 14,
+      "weight": "major",
+      "scores": {
+        "E": 2
+      },
+      "reason": "要求她公開作證，向外揭露的重大決定。"
+    },
+    {
+      "commandType": "midEvent",
+      "eventId": "day12",
+      "choice": "deferToDirector",
+      "eventTitle": "護士的秘密",
+      "label": "交給白衡處理",
+      "sourcePage": 14,
+      "weight": "major",
+      "scores": {
+        "T": 2
+      },
+      "reason": "把事情交給院長處理以降低警戒，以利害計算為先。"
+    },
+    {
+      "commandType": "midEvent",
+      "eventId": "day13",
+      "choice": "backupE4",
+      "eventTitle": "地下研究室",
+      "label": "備份母株紀錄",
+      "sourcePage": 15,
+      "weight": "major",
+      "scores": {
+        "S": 2
+      },
+      "reason": "備份母株紀錄，重大的證據取向決定。"
+    },
+    {
+      "commandType": "midEvent",
+      "eventId": "day13",
+      "choice": "askExplanation",
+      "eventTitle": "地下研究室",
+      "label": "要求解釋",
+      "sourcePage": 15,
+      "weight": "major",
+      "scores": {
+        "N": 2
+      },
+      "reason": "追問自己的身世意義，重大的象徵取向決定。"
+    },
+    {
+      "commandType": "midEvent",
+      "eventId": "day13",
+      "choice": "cutRoots",
+      "eventTitle": "地下研究室",
+      "label": "先切斷支根",
+      "sourcePage": 15,
+      "weight": "major",
+      "scores": {
+        "P": 2
+      },
+      "reason": "當場切斷支根，臨場應變的重大決定。"
+    }
+  ],
+  "unscored": [
+    {
+      "commandType": "action",
+      "ids": [
+        "rationalAnalysis",
+        "gentleCompanion",
+        "forcedPruning",
+        "coPlan",
+        "listenMemory",
+        "professionalTreatment",
+        "overpromise",
+        "transferTherapy",
+        "independentPractice"
+      ],
+      "reason": "可每天重複執行，計分會讓玩家用 AP 刷特定人格；企劃 p.8 的計分對象是「選項」與「重大決策」。"
+    },
+    {
+      "commandType": "freeDialogue",
+      "reason": "0 AP 可重複，無法防刷分。"
+    },
+    {
+      "commandType": "midEvent",
+      "ids": [
+        "makeupCore",
+        "trustFollowup",
+        "prepareIsolation",
+        "bookBackup",
+        "backupE3"
+      ],
+      "reason": "補做或準備性質，沒有人格上的取捨。"
+    },
+    {
+      "commandType": "earlyEvent",
+      "ids": [
+        "backupE1"
+      ],
+      "reason": "補查證據，沒有人格上的取捨。"
+    }
+  ],
+  "alternative": {
+    "name": "通用行動首次使用計分（備選，不建議）",
+    "rule": "每種通用行動整局只在第一次使用時計 +1",
+    "scores": {
+      "rationalAnalysis": {
+        "T": 1
+      },
+      "gentleCompanion": {
+        "F": 1
+      },
+      "forcedPruning": {
+        "P": 1
+      },
+      "coPlan": {
+        "J": 1
+      },
+      "listenMemory": {
+        "I": 1
+      },
+      "professionalTreatment": {
+        "S": 1
+      },
+      "overpromise": {
+        "E": 1
+      },
+      "transferTherapy": {
+        "N": 1
+      },
+      "independentPractice": {
+        "J": 1
+      }
+    }
+  },
+  "scope": "序章（prologue）及第 1～13 天，共 14 組事件、42 個計分選項；第 14 天起不計分",
+  "verification": {
+    "combinationEnumeration": "14 組事件各選一項的 4,782,969 種組合（3^14），不考慮信任、證據門檻與 AP，也不考慮略過事件：16 型皆出現，各型 4.5%～8.2%。這是選項組合的理論分布，不等於實際遊戲可達性。",
+    "gatedExclusion": "排除需門檻的 5 個選項（day7/showTape、day8/chooseDisclosure、day9/alone、day10/writeLetter、day12/askTestimony）後再窮舉 629,856 種組合：16 型仍皆出現，ESFx、ENFx 約 2.2%。仍屬組合推算。",
+    "engineRoutes": "兩組候選設定 × 7 條既有結局路線經 HTTP 實跑：完整做事件的 3 條鎖定 ISFJ；略過大部分事件的 4 條人格為 null。",
+    "engineReachability": "以 HTTP 從第 1 天玩到第 15 天，每型 12 局定向策略，兩組候選設定各 192 局：16 型皆實際鎖定；ESTP 最難（5／12）；略過事件的局有 9～10 局為 null。詳見 docs/V2_RULES_DECISION_CASES.md §10"
+  }
+}

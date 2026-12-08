@@ -16,7 +16,20 @@
     { "id": "linXu", "name": "林序" },
     { "id": "narrator", "name": "旁白" }
   ],
-  "assets": [],
+  "assets": [
+    {"id":"A-i","kind":"portrait","path":"/assets/characters/A-i.PNG"},
+    {"id":"A-s","kind":"portrait","path":"/assets/characters/A-s.PNG"},
+    {"id":"B-i","kind":"portrait","path":"/assets/characters/B-i.PNG"},
+    {"id":"C-i","kind":"portrait","path":"/assets/characters/C-i.PNG"},
+    {"id":"test-background","kind":"background","path":"/assets/backgrounds/test.PNG"},
+    {"id":"A-h","kind":"portrait","path":"/assets/characters/A-h.PNG"},
+    {"id":"B-h","kind":"portrait","path":"/assets/characters/B-h.PNG"},
+    {"id":"B-s","kind":"portrait","path":"/assets/characters/B-s.PNG"},
+    {"id":"C-h","kind":"portrait","path":"/assets/characters/C-h.PNG"},
+    {"id":"C-s","kind":"portrait","path":"/assets/characters/C-s.PNG"},
+    {"id":"flower-ground","kind":"background","path":"/assets/backgrounds/flower-ground.png"},
+    {"id":"test-skull","kind":"background","path":"/assets/backgrounds/test-skull.png"}
+  ],
   "scenes": [
     {
       "id": "newsBroadcast",
@@ -81,7 +94,11 @@
       "assetStatus": "pending",
       "background": null,
       "audio": [],
-      "lines": []
+      "lines": [
+        { "speaker": "shenWu", "text": "（立繪測試：沈霧 A-i）", "portrait": "A-i", "audio": null },
+        { "speaker": "xiaTeng", "text": "（立繪測試：夏藤 B-i）", "portrait": "B-i", "audio": null },
+        { "speaker": "chiYe", "text": "（立繪測試：赤野 C-i）", "portrait": "C-i", "audio": null }
+      ]
     },
     { "id": "prologueArchiveRestriction", "name": "院方提前限制檔案室", "assetStatus": "pending", "background": null, "audio": [], "lines": [
       { "speaker": "narrator", "text": "外部聯絡人收到副本，外援已有預約。院方也提前限制了檔案室的出入。", "portrait": null, "audio": null }
@@ -90,7 +107,7 @@
       "id": "hospitalArrival",
       "name": "封閉西翼與入院考核",
       "assetStatus": "pending",
-      "background": null,
+      "background": "test-background",
       "audio": [],
       "lines": [
         {
@@ -117,7 +134,7 @@
         {
           "speaker": "shenWu",
           "text": "上一個醫生說不會碰我，結果呢？",
-          "portrait": null,
+          "portrait": "A-i",
           "audio": null
         }
       ]
@@ -140,7 +157,7 @@
         {
           "speaker": "xiaTeng",
           "text": "你走了以後，還會回來嗎？",
-          "portrait": null,
+          "portrait": "B-i",
           "audio": null
         }
       ]
@@ -178,7 +195,7 @@
         {
           "speaker": "chiYe",
           "text": "誰准你們翻我的東西？",
-          "portrait": null,
+          "portrait": "C-i",
           "audio": null
         }
       ]
@@ -246,7 +263,7 @@
         {
           "speaker": "shenWu",
           "text": "我不想再把自己交給任何人。",
-          "portrait": null,
+          "portrait": "A-i",
           "audio": null
         }
       ]
@@ -268,7 +285,7 @@
         {
           "speaker": "chiYe",
           "text": "我活著，她卻不在。",
-          "portrait": null,
+          "portrait": "C-i",
           "audio": null
         }
       ]
@@ -355,7 +372,7 @@
       "background": null,
       "audio": [],
       "lines": [
-        { "speaker": "chiYe", "text": "我不值得被救", "portrait": null, "audio": null }
+        { "speaker": "chiYe", "text": "我不值得被救", "portrait": "C-i", "audio": null }
       ]
     },
     { "id": "crisisStageRescue", "name": "危機階段：個別救援", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
@@ -436,9 +453,9 @@
       "background": null,
       "audio": [],
       "lines": [
-        { "speaker": "shenWu", "text": "謝謝你讓我決定。", "portrait": null, "audio": null },
-        { "speaker": "xiaTeng", "text": "離別不代表我不值得被愛。", "portrait": null, "audio": null },
-        { "speaker": "chiYe", "text": "活下去不是背叛過去。", "portrait": null, "audio": null }
+        { "speaker": "shenWu", "text": "謝謝你讓我決定。", "portrait": "A-i", "audio": null },
+        { "speaker": "xiaTeng", "text": "離別不代表我不值得被愛。", "portrait": "B-i", "audio": null },
+        { "speaker": "chiYe", "text": "活下去不是背叛過去。", "portrait": "C-i", "audio": null }
       ]
     },
     { "id": "day20AfterFarewellA", "name": "第 20 天選後：告別（沈霧）", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
@@ -468,7 +485,7 @@
       "background": null,
       "audio": [],
       "lines": [
-        { "speaker": "shenWu", "text": "這一次，是我自己選擇相信你。", "portrait": null, "audio": null }
+        { "speaker": "shenWu", "text": "這一次，是我自己選擇相信你。", "portrait": "A-i", "audio": null }
       ]
     },
     {
@@ -478,7 +495,7 @@
       "background": null,
       "audio": [],
       "lines": [
-        { "speaker": "shenWu", "text": "請問，你是誰？", "portrait": null, "audio": null }
+        { "speaker": "shenWu", "text": "請問，你是誰？", "portrait": "A-i", "audio": null }
       ]
     },
     {
@@ -488,7 +505,7 @@
       "background": null,
       "audio": [],
       "lines": [
-        { "speaker": "xiaTeng", "text": "你說過不會丟下我。", "portrait": null, "audio": null }
+        { "speaker": "xiaTeng", "text": "你說過不會丟下我。", "portrait": "B-i", "audio": null }
       ]
     },
     {
@@ -508,7 +525,7 @@
       "background": null,
       "audio": [],
       "lines": [
-        { "speaker": "shenWu", "text": "你不是說過，不該為別人失去自己嗎？", "portrait": null, "audio": null },
+        { "speaker": "shenWu", "text": "你不是說過，不該為別人失去自己嗎？", "portrait": "A-i", "audio": null },
         { "speaker": "linXu", "text": "這一次，我也想試著被幫助。", "portrait": null, "audio": null }
       ]
     },
@@ -519,7 +536,7 @@
       "background": null,
       "audio": [],
       "lines": [
-        { "speaker": "xiaTeng", "text": "接下來去哪裡？", "portrait": null, "audio": null },
+        { "speaker": "xiaTeng", "text": "接下來去哪裡？", "portrait": "B-i", "audio": null },
         { "speaker": "linXu", "text": "去任何我們自己想去的地方。", "portrait": null, "audio": null }
       ]
     },
