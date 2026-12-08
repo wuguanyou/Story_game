@@ -275,6 +275,7 @@ export default function V2StoryGame({ session: injectedSession, tracker: injecte
   }, [hiddenUI]);
 
   const { game, busy } = snapshot;
+  const commandsLocked = busy || session.syncRequired;
   const state = game?.state;
   const story = game?.story;
   const pendingPresentations = tracker.getPendingPresentations(game);
@@ -476,7 +477,7 @@ export default function V2StoryGame({ session: injectedSession, tracker: injecte
         {errorInfo && (
           <div className="vn-toast v2-toast-bar" role="alert">
             <span><X size={13} /> {errorInfo.message}</span>
-            {(errorInfo.code === 'stale_revision' || errorInfo.code === 'command_sync_required') && (
+            {(session.syncRequired || errorInfo.code === 'stale_revision' || errorInfo.code === 'command_sync_required') && (
               <button type="button" className="v2-toast-refresh" disabled={busy} onClick={handleRefresh}>
                 重新讀取最新狀態
               </button>
@@ -651,7 +652,7 @@ export default function V2StoryGame({ session: injectedSession, tracker: injecte
                     <button
                       key={option.id}
                       type="button"
-                      disabled={busy}
+                      disabled={commandsLocked}
                       onClick={() => handleSend(option.command)}
                     >
                       <span className="vn-choice-mark" aria-hidden="true" />
@@ -682,7 +683,7 @@ export default function V2StoryGame({ session: injectedSession, tracker: injecte
                               key={commandKey(command)}
                               type="button"
                               className="v2-action-chip"
-                              disabled={busy}
+                              disabled={commandsLocked}
                               onClick={() => handleSend(command)}
                             >
                               {formatCommandLabel(command)}
