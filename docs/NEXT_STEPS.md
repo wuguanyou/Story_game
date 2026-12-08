@@ -1,5 +1,50 @@
 # 專案交接與剩餘工作
 
+2026-12-09 盤點。以 [GitHub Issues](https://github.com/wuguanyou/Story_game/issues?q=is%3Aissue+is%3Aopen) 為即時工作來源；[2.1 草案](https://docs.google.com/document/d/1RkgPCrzp30jZFTjfqep-FQwj-KWUxV3ju1Rpe-djOmY/edit?tab=t.q88tbmalbzni) 尚待團隊核定，[#37](https://github.com/wuguanyou/Story_game/issues/37) 確認採用範圍、負責人與期限。12/21 期末報告。
+
+## 目前基準
+
+- main `cb822cb`：2.0 已合併 #86–#92，含部署、續玩、多人隔離、素材檢查及同步鎖；[CI 4/4，304 後端、52 前端](https://github.com/wuguanyou/Story_game/actions/runs/48106600921)。
+- [Draft #93](https://github.com/wuguanyou/Story_game/pull/93) `4921095`：2.1 候選獨立引擎、資料驗證與本機前後端已完成合成驗收；[CI 4/4，324 後端、55 前端、5 素材測試、3/3 Chrome 合成路線](https://github.com/wuguanyou/Story_game/actions/runs/48112487427)。未合併／部署。
+- [本機試玩與交付包操作](https://github.com/wuguanyou/Story_game/blob/49210956efc719ddf88bd26c7ee63bcc64e66b83/docs/V21_LOCAL_PREVIEW.md)；[2.1 交付欄位與正式驗收](V21_INTEGRATION_READINESS.md)。
+
+## 開放工作
+
+| Issue | 工作 | 優先 | 狀態 | 對接職能 |
+| --- | --- | --- | --- | --- |
+| [#37](https://github.com/wuguanyou/Story_game/issues/37) | 分工、採用版本及交付日期 | P2 | 可開始 | 專案協調 |
+| [#24](https://github.com/wuguanyou/Story_game/issues/24) | 七天正式文本與選項 | P0 | 進行中 | 文本／角色 |
+| [#25](https://github.com/wuguanyou/Story_game/issues/25) | 滿月危機與救援結算 | P0 | 等待核定 | 評分／文本／後端 |
+| [#26](https://github.com/wuguanyou/Story_game/issues/26) | 核心事件與解鎖 | P1 | 等待核定 | 評分／文本／後端 |
+| [#27](https://github.com/wuguanyou/Story_game/issues/27) | MBTI 計分與人格分析 | P0 | 等待核定 | 評分／文本／後端／前端 |
+| [#28](https://github.com/wuguanyou/Story_game/issues/28) | AP、病患數值與每日結算 | P0 | 等待核定 | 評分／文本／後端 |
+| [#29](https://github.com/wuguanyou/Story_game/issues/29) | 三結局與最終報告 | P0 | 等待核定 | 評分／文本／後端／前端 |
+| [#30](https://github.com/wuguanyou/Story_game/issues/30) | 續玩與持久化範圍 | P2 | 等待核定 | 前後端 |
+| [#7](https://github.com/wuguanyou/Story_game/issues/7) | 正式畫面採用 | P1 | 可開始 | 前端 |
+| [#31](https://github.com/wuguanyou/Story_game/issues/31) | 素材規格及授權 | P1 | 可開始 | 美術／前端／文本 |
+| [#34](https://github.com/wuguanyou/Story_game/issues/34) | 正式美術及音效 | P1 | 受阻擋 | 美術／前端 |
+| [#33](https://github.com/wuguanyou/Story_game/issues/33) | 正式資料包匯入 | P1 | 受阻擋 | 文本／後端 |
+| [#35](https://github.com/wuguanyou/Story_game/issues/35) | 正式前後端整合 | P1 | 受阻擋 | 前後端 |
+| [#36](https://github.com/wuguanyou/Story_game/issues/36) | 正式全程驗收及部署 | P1 | 受阻擋 | 全組 |
+
+## 交付順序
+
+1. #37 核定期末展示範圍、窗口及日期；#24 文本與 #25–#29 評分規則並行，#7／#31／#34 畫面與素材並行。
+2. #33 收到核定資料後匯入候選引擎，修正正式資料檢查及實際數值、人格與結局問題。
+3. #35 正式前端接入新版 API、演出及素材。#30 的持久化範圍另行確認；同一後端運作期間重整已驗證，重啟會清除。
+4. #36 正式版三結局、桌面／手機、CI、Render 部署、全組試玩與彩排；保留本機備援。
+
+**不阻擋現行候選試玩：** 舊 #8 原型衝突、帳號及長期存檔、2.0 已被草案縮減的玩法。這些不等於團隊正式取消，原紀錄保留。
+
+## 版本與 PR
+
+- #93 維持草稿，正式採用與資料驗收前不合併、不部署。
+- #8 舊原型保留供前端參考，不優先解衝突；是否關閉由前端組與 #7 確認。
+- README 是入口；Issues 是待辦與驗收；DECISIONS 只記正式決議及明確待決；DEVLOG 記實際里程碑。不要把合成範例寫成核定規則。
+
+<details>
+<summary>舊版 2.0 交接與相依盤點（完整保留，非目前 2.1 待辦）</summary>
+
 Issue 盤點日期 2026-12-04。整合狀態更新於 2026-12-08。開放工作以 [GitHub Issues](https://github.com/wuguanyou/Story_game/issues?q=is%3Aissue+is%3Aopen) 為即時來源。各張 Issue 記錄待辦、驗收條件與最新決議，[#37](https://github.com/wuguanyou/Story_game/issues/37) 集中確認分工及交付日。
 
 ## 2026-12-09 技術基礎與 2.1 候選整合準備
@@ -78,3 +123,6 @@ Issue 盤點日期 2026-12-04。整合狀態更新於 2026-12-08。開放工作�
 
 - [PR #8](https://github.com/wuguanyou/Story_game/pull/8) 仍為 Draft，與 main 有衝突；保留試用原型的參考價值。主頁已有 PR #42 的溫室風格，是否沿用獨立原型設計及哪些細節由 #7 決定。
 - [PR #43](https://github.com/wuguanyou/Story_game/pull/43) 仍開放，GitHub 判定可合併。它提供 Express 靜態服務與 Render 設定，供團隊評估部署方式；公開前需完成部署驗證、HawkScan、安全性審查和工作階段容量評估。詳細限制見[開發紀錄](DEVLOG.md#2026-11-30v2-候選流程與組員交接)。
+
+
+</details>

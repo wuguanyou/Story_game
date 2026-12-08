@@ -6,6 +6,12 @@
 - 後端：`backend/src/`（遊戲系統在 `backend/src/game/`）
 - 文件：`README.md`、`docs/`
 
+## 版本協作（2026-12-09）
+
+- `main` 保留目前 2.0 公開試玩；2.1 候選基礎集中 [Draft #93](https://github.com/wuguanyou/Story_game/pull/93)，未核定前不合併／部署。正式交付範圍依 #37 確認。
+- 2.1 文本／評分交付以[候選資料包操作](https://github.com/wuguanyou/Story_game/blob/49210956efc719ddf88bd26c7ee63bcc64e66b83/docs/V21_LOCAL_PREVIEW.md)及[整合準備](V21_INTEGRATION_READINESS.md)為參考。正式素材維持原 Credits 流程；不得將合成範例當核定資料。
+- 目前待辦與狀態統一以 Issues 為準；舊版紀錄保留供追溯。各組員先確認相依與分支，避免同時修改相同正式資料。
+
 ## 分支流程
 
 1. `git pull origin main`
