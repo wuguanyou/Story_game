@@ -11,4 +11,9 @@ services:
       - key: NODE_VERSION
         value: 20.19.0
       - key: GAME_STORY_FILE
-        value: backend/stories/day-1-21.fixture.json
+        value: stories/day-1-21.fixture.json
+      # Demo only: acceptance is a candidate profile, not approved game rules.
+      - key: V2_CANDIDATE_PROFILE
+        value: acceptance
+      - key: V2_STORY_FILE
+        value: stories/v2-story.json
