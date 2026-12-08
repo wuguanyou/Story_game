@@ -83,7 +83,7 @@ function commandKey(command) {
   return JSON.stringify(Object.keys(command).sort().map(key => [key, command[key]]));
 }
 
-function readLastGameId() {
+export function readLastGameId() {
   try {
     return globalThis.localStorage?.getItem(LAST_GAME_ID_KEY) || '';
   } catch {
@@ -96,6 +96,14 @@ function writeLastGameId(id) {
     if (id) globalThis.localStorage?.setItem(LAST_GAME_ID_KEY, id);
   } catch {
     // 忽略本機儲存空間限制
+  }
+}
+
+function clearLastGameId(id) {
+  try {
+    if (id && readLastGameId() === id) globalThis.localStorage?.removeItem(LAST_GAME_ID_KEY);
+  } catch {
+    // 不影響其他存檔
   }
 }
 
@@ -235,7 +243,7 @@ function ModalDialog({ title, onClose, children }) {
  * - 單一演出播放源：統一透過 `createV2PresentationTracker` 依序消費 `presentations` 並同步跨分頁進度。
  * - 唯讀查閱：`story.crisis` 與 `story.ending`／`state.finalReport` 僅作狀態與結果查閱，不作為自動播放來源。
  */
-export default function V2StoryGame({ session: injectedSession, tracker: injectedTracker, settings, onExit }) {
+export default function V2StoryGame({ session: injectedSession, tracker: injectedTracker, settings, onExit, resumeId = '' }) {
   const session = useMemo(() => injectedSession ?? createV2Session(), [injectedSession]);
   const tracker = useMemo(
     () => injectedTracker ?? createV2PresentationTracker({ storage: globalThis.localStorage }),
@@ -245,6 +253,7 @@ export default function V2StoryGame({ session: injectedSession, tracker: injecte
   const [snapshot, setSnapshot] = useState(() => ({ game: session.game, busy: session.busy }));
   const [trackerTick, setTrackerTick] = useState(0);
   const [loadId, setLoadId] = useState(() => readLastGameId());
+  const attemptedResume = useRef(null);
   const [errorInfo, setErrorInfo] = useState(null);
   const [notice, setNotice] = useState('');
   const [panel, setPanel] = useState(null);
@@ -304,7 +313,7 @@ export default function V2StoryGame({ session: injectedSession, tracker: injecte
     return story.presentations.filter(item => item.revision <= lastRevision);
   }, [game?.id, story?.presentations, tracker, trackerTick]);
 
-  async function runTask(task, onSuccessNotice = '') {
+  async function runTask(task, onSuccessNotice = '', requestedId = '') {
     setErrorInfo(null);
     setNotice('');
     try {
@@ -317,15 +326,25 @@ export default function V2StoryGame({ session: injectedSession, tracker: injecte
       return view;
     } catch (error) {
       const code = error instanceof V2ApiError ? error.code : 'unknown';
+      if (code === 'game_not_found' && error.status === 404 && requestedId) {
+        clearLastGameId(requestedId);
+        setLoadId(current => current === requestedId ? '' : current);
+      }
       setErrorInfo({ code, message: describeV2ApiError(error) });
       return null;
     }
   }
 
   const handleStart = () => runTask(() => session.start(), '已建立新的 21 天療養院考核');
-  const handleLoad = id => runTask(() => session.load(id.trim()), '已重新載入後端進度');
+  const handleLoad = id => runTask(() => session.load(id.trim()), '已重新載入後端進度', id.trim());
   const handleRefresh = () => runTask(() => session.refresh(), '已同步後端最新狀態');
   const handleSend = command => runTask(() => session.send(command));
+
+  useEffect(() => {
+    if (!resumeId || attemptedResume.current === resumeId) return;
+    attemptedResume.current = resumeId;
+    void handleLoad(resumeId);
+  }, [resumeId]);
 
   function advancePresentation() {
     if (!game || !currentPresentation) return;

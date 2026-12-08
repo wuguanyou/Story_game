@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import BackendGame from './components/BackendGame.jsx';
 import TitleScreen, { readSettings } from './components/greenhouse/TitleScreen.jsx';
 import StoryGame from './components/greenhouse/StoryGame.jsx';
-import V2StoryGame from './components/greenhouse/V2StoryGame.jsx';
+import V2StoryGame, { readLastGameId } from './components/greenhouse/V2StoryGame.jsx';
 import { story, START_NODE } from './stories/index.js';
 
 const STORAGE_KEY = 'greenhouse-ui-progress-v1';
@@ -18,6 +18,7 @@ function loadProgress() {
 export default function App() {
   const [settings, setSettings] = useState(readSettings);
   const [screen, setScreen] = useState('home');
+  const [v2ResumeId, setV2ResumeId] = useState('');
   const [progress, setProgress] = useState(freshProgress);
   const [message, setMessage] = useState('');
   const [backendSession, setBackendSession] = useState(null);
@@ -54,6 +55,11 @@ export default function App() {
     setProgress(loadProgress());
     setMessage('');
     setScreen('game');
+  }
+
+  function enterV2(continueSaved = false) {
+    setV2ResumeId(continueSaved ? readLastGameId() : '');
+    setScreen('v2');
   }
 
   function reset() {
@@ -95,6 +101,7 @@ export default function App() {
       <div className={`greenhouse-app text-${settings.textSize}${settings.reducedMotion ? ' reduce-motion' : ''}`}>
         <V2StoryGame
           settings={settings}
+          resumeId={v2ResumeId}
           onExit={() => setScreen('home')}
         />
       </div>
@@ -122,9 +129,11 @@ export default function App() {
       <TitleScreen
         onBackend={() => setScreen('backend')}
         onStart={start}
-        onStartV2={() => setScreen('v2')}
+        onStartV2={() => enterV2()}
         onContinue={resume}
+        onContinueV2={() => enterV2(true)}
         hasSave={hasSave}
+        hasV2Save={Boolean(readLastGameId())}
         settings={settings}
         onSettings={updateSettings}
       />

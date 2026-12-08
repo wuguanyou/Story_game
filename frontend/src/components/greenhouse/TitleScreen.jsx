@@ -43,7 +43,7 @@ function Overlay({ title, eyebrow, onClose, children, wide = false }) {
   </div>;
 }
 
-export default function TitleScreen({ onStart, onStartV2, onContinue, hasSave, onBackend, settings, onSettings }) {
+export default function TitleScreen({ onStart, onStartV2, onContinue, hasSave, onContinueV2, hasV2Save, onBackend, settings, onSettings }) {
   const [lit, setLit] = useState(false);
   const [pull, setPull] = useState(0);
   const [panel, setPanel] = useState(null);
@@ -156,7 +156,7 @@ export default function TitleScreen({ onStart, onStartV2, onContinue, hasSave, o
           items[next]?.focus();
         }}>
           <button className="gh-menu-item gh-start" onClick={() => setPanel('start')}>開始遊戲</button>
-          <button className="gh-menu-item" disabled={!hasSave} title={!hasSave ? '尚無本機存檔' : '讀取本機存檔'} onClick={onContinue}>繼續遊戲</button>
+          <button className="gh-menu-item" disabled={!hasSave && !hasV2Save} title={hasV2Save ? '讀取後端遊戲進度' : !hasSave ? '尚無本機存檔' : '讀取本機存檔'} onClick={() => hasSave && hasV2Save ? setPanel('continue') : hasV2Save ? onContinueV2() : onContinue()}>繼續遊戲</button>
           <button className="gh-menu-item" onClick={() => setPanel('settings')}>遊戲設定</button>
           <button className="gh-menu-item" onClick={() => setPanel('about')}>關於遊戲</button>
         </nav>
@@ -205,6 +205,11 @@ export default function TitleScreen({ onStart, onStartV2, onContinue, hasSave, o
     </Overlay>}
     {panel === 'about' && <Overlay title="關於遊戲" onClose={closePanel}>
       <p className="gh-prose">《植心溫室》</p><p className="gh-prose">你將扮演新入職的「植心師」，走進一座隱蔽的療養院。這裡的人們，因心中的創傷而長出了奇異植物。</p><p className="gh-fine-print">開發中版本 · 正式劇情尚未開放</p><button className="gh-dev-entry" onClick={onBackend}>後端測試模式</button>
+    </Overlay>}
+    {panel === 'continue' && <Overlay title="繼續遊戲" onClose={closePanel}>
+      <p className="gh-prose">選擇要接續的遊戲進度。</p>
+      <button className="gh-dialog-primary" onClick={onContinueV2}>繼續正式版（V2 後端） <ArrowRight size={17}/></button>
+      <button className="gh-dev-entry" onClick={onContinue}>繼續本機流程預覽</button>
     </Overlay>}
     {panel === 'start' && <Overlay title="開始新遊戲" onClose={closePanel}>
       <p className="gh-prose">可連線後端遊玩 21 天完整規則（V2），或進入本機流程預覽。</p>
