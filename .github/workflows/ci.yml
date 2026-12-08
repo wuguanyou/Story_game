@@ -57,3 +57,48 @@ jobs:
           npm run story:validate:v2 --workspace backend -- ./stories/v2-prologue-day02.json
           npm run story:validate:v2 --workspace backend -- ./stories/v2-crisis-ending.fixture.json
           npm run story:validate:v2 --workspace backend -- ./stories/v2-mid-candidate.fixture.json
+
+      - name: Smoke-test Render demo startup
+        if: matrix.os == 'ubuntu-latest' && matrix.node == '20.19.0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Read the actual Blueprint values rather than duplicating deployment configuration.
+          for key in GAME_STORY_FILE V2_CANDIDATE_PROFILE V2_STORY_FILE; do
+            value="$(awk -v key="$key" '$1 == "-" && $2 == "key:" && $3 == key { getline; if ($1 == "value:") print $2 }' render.yaml)"
+            test -n "$value"
+            export "$key=$value"
+          done
+          export PORT=38123
+          setsid npm start > /tmp/story-game-render-smoke.log 2>&1 &
+          server_pid=$!
+          trap 'kill -- "-$server_pid" 2>/dev/null || true; cat /tmp/story-game-render-smoke.log' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent "http://127.0.0.1:$PORT/api/health" >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          const base = 'http://127.0.0.1:' + process.env.PORT;
+          const health = await fetch(base + '/api/health');
+          assert.equal(health.status, 200);
+          assert.equal((await health.json()).status, 'ok');
+          const page = await fetch(base + '/');
+          assert.equal(page.status, 200);
+          assert.match(page.headers.get('content-type'), /text\/html/);
+          const html = await page.text();
+          assert.match(html, /<script[^>]+src=["'][^"']*\/assets\//);
+          const v2 = await fetch(base + '/api/v2/games', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: '{}'
+          });
+          assert.equal(v2.status, 201);
+          const game = await v2.json();
+          assert.equal(game.profile, 'acceptance');
+          assert.equal(game.state.day, 1);
+          assert.ok(game.story?.events?.some(event => event.id === 'prologue'), 'V2 prologue must load');
+          console.log('Render demo startup, health, built frontend and V2 prologue passed.');
+          NODE
