@@ -92,9 +92,11 @@ export function createStoryTemplate(rules: CandidateRules): StoryInput {
       id: group.id, title: group.id, dialogueStatus: "pending", scenes: [],
       choices: Object.fromEntries(group.choices.map(choice => [choice, { label: choice, afterScenes: [] }]))
     })),
-    endings: Object.fromEntries(["good", "normal", "bad"].map(ending => [
-      ending, { title: ending, dialogueStatus: "pending", scenes: [] }
-    ])) as Record<Ending, EndingBlock>
+    endings: {
+      good: { title: "good", dialogueStatus: "pending", scenes: [] },
+      normal: { title: "normal", dialogueStatus: "pending", scenes: [] },
+      bad: { title: "bad", dialogueStatus: "pending", scenes: [] }
+    }
   };
 }
 
@@ -173,7 +175,9 @@ export function compileStory(input: unknown, rules: CandidateRules) {
     const resolved = new Map(group.choices.map(choice => {
       const option = object(choices[choice], id + "." + choice);
       exactKeys(option, ["label", "afterScenes"], "choice");
-      return [choice, { label: text(option.label, "choice.label"), afterScenes: refs(option.afterScenes, id + "." + choice + ".afterScenes") }];
+      const afterScenes = refs(option.afterScenes, id + "." + choice + ".afterScenes");
+      if (delivery === "ready" && afterScenes.some(scene => !scene.lines.length)) fail(id + "." + choice + " 標記 ready 但選後場景缺少台詞");
+      return [choice, { label: text(option.label, "choice.label"), afterScenes }];
     }));
     return { id, title: text(row.title, id + ".title"), dialogueStatus: delivery, scenes: before, choices: resolved };
   }), row => row.id, "events");

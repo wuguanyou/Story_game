@@ -130,7 +130,7 @@ function validateRules(rules: CandidateRules): void {
     const steps = rules.mainSteps[day];
     require(Array.isArray(steps) && steps.length > 0, "每日須有主線節點");
     const seen = new Set<string>();
-    for (const step of steps) {
+    for (const step of steps as readonly MainStep[]) {
       require(validId(step.id) && !seen.has(step.id), "主線節點 ID 不合法或同日重複");
       seen.add(step.id);
       for (const choice of choiceValues(step.choices)) validEffects(choice.effects);
