@@ -13,7 +13,8 @@
     { "id": "chiYe", "name": "赤野" },
     { "id": "xiaTengLetter", "name": "夏藤的信" },
     { "id": "whiteFlower", "name": "白花" },
-    { "id": "linXu", "name": "林序" }
+    { "id": "linXu", "name": "林序" },
+    { "id": "narrator", "name": "旁白" }
   ],
   "assets": [
     {"id":"A-i","kind":"portrait","path":"/assets/characters/A-i.PNG"},
@@ -99,6 +100,9 @@
         { "speaker": "chiYe", "text": "（立繪測試：赤野 C-i）", "portrait": "C-i", "audio": null }
       ]
     },
+    { "id": "prologueArchiveRestriction", "name": "院方提前限制檔案室", "assetStatus": "pending", "background": null, "audio": [], "lines": [
+      { "speaker": "narrator", "text": "外部聯絡人收到副本，外援已有預約。院方也提前限制了檔案室的出入。", "portrait": null, "audio": null }
+    ] },
     {
       "id": "hospitalArrival",
       "name": "封閉西翼與入院考核",
@@ -115,7 +119,9 @@
       ]
     },
     { "id": "day1AfterAcceptRules", "name": "入院考核選後：接受規章", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
-    { "id": "day1AfterAskWestWing", "name": "入院考核選後：追問西翼", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day1AfterAskWestWing", "name": "西翼調查入口", "assetStatus": "pending", "background": null, "audio": [], "lines": [
+      { "speaker": "narrator", "text": "你找到一條調查西翼的線索，之後可循線查閱西翼檔案。", "portrait": null, "audio": null }
+    ] },
     { "id": "day1AfterAskNurse", "name": "入院考核選後：詢問葉眠", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "day1NightWhiteFlower", "name": "第 1 天深夜：窗邊白花", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     {
@@ -138,7 +144,9 @@
     { "id": "day2AfterCoPlan", "name": "沈霧病房選後：共同制定療程", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "day2NightAskedForHelp", "name": "第 2 天夜間：玻璃破裂與主動求助", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "day2NightNurseIntervened", "name": "第 2 天夜間：玻璃破裂與葉眠代處置", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
-    { "id": "prologueTapeExposedScene", "name": "白衡發現錄影帶", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "prologueTapeExposedScene", "name": "白衡發現錄影帶", "assetStatus": "pending", "background": null, "audio": [], "lines": [
+      { "speaker": "narrator", "text": "白衡發現你保留的錄影帶，院方提高了警戒。", "portrait": null, "audio": null }
+    ] },
     {
       "id": "xiaTengRoomDay3",
       "name": "夏藤病房：紙花與門把藤蔓",
@@ -230,6 +238,12 @@
         }
       ]
     },
+    { "id": "day7EscortRequired", "name": "檔案室進入限制", "assetStatus": "pending", "background": null, "audio": [], "lines": [
+      { "speaker": "narrator", "text": "院方提高了警戒。進檔案室需要葉眠陪同。", "portrait": null, "audio": null }
+    ] },
+    { "id": "day7EscortGranted", "name": "葉眠陪同進入檔案室", "assetStatus": "pending", "background": null, "audio": [], "lines": [
+      { "speaker": "narrator", "text": "葉眠來到門前，準備陪你進入檔案室。", "portrait": null, "audio": null }
+    ] },
     { "id": "day7AfterReturnRecord", "name": "檔案室選後：交還", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "day7AfterNoteCode", "name": "檔案室選後：記下編號", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
     { "id": "day7AfterShowTape", "name": "檔案室選後：出示錄影帶", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
@@ -319,7 +333,9 @@
     { "id": "day12TestimonyRefused", "name": "護士的秘密選後：葉眠拒絕作證", "assetStatus": "pending", "background": null, "audio": [], "lines": [
       { "speaker": "yeMian", "text": "沒有證據，我不能公開作證。", "portrait": null, "audio": null }
     ] },
-    { "id": "day12AfterDeferToDirector", "name": "護士的秘密選後：交給白衡處理", "assetStatus": "pending", "background": null, "audio": [], "lines": [] },
+    { "id": "day12AfterDeferToDirector", "name": "失去葉眠當日協助", "assetStatus": "pending", "background": null, "audio": [], "lines": [
+      { "speaker": "narrator", "text": "你把這件事交給白衡處理。葉眠今天無法再提供協助。", "portrait": null, "audio": null }
+    ] },
     {
       "id": "basementLabDay13",
       "name": "地下研究室：P-000 童年照片",
@@ -551,7 +567,7 @@
           "id": "sendCopy",
           "label": "寄副本給外部聯絡人",
           "command": { "type": "earlyEvent", "id": "prologue", "choice": "sendCopy" },
-          "afterScenes": ["busTransition"]
+          "afterScenes": ["busTransition", "prologueArchiveRestriction"]
         },
         {
           "id": "photoOnly",
@@ -733,6 +749,23 @@
           "label": "安排獨立練習",
           "command": { "type": "earlyEvent", "id": "day6", "choice": "practice" },
           "afterScenes": ["day6AfterPractice"]
+        }
+      ]
+    },
+    {
+      "id": "archiveEscort",
+      "day": 7,
+      "title": "請葉眠陪同",
+      "summary": "院方警戒達到 3 時，進檔案室需要葉眠陪同。",
+      "sourcePages": [12],
+      "dialogueStatus": "pending",
+      "scenes": ["day7EscortRequired"],
+      "options": [
+        {
+          "id": "request",
+          "label": "請葉眠陪同進檔案室",
+          "command": { "type": "earlyEvent", "id": "archiveEscort", "choice": "request" },
+          "afterScenes": ["day7EscortGranted"]
         }
       ]
     },

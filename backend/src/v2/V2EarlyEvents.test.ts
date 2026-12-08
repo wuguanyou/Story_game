@@ -23,6 +23,9 @@ test("序章三路只選一次，寄副本的 E1 由候選設定決定，錄影�
   assert.equal(keep.W, 0);
   const exposed = exposeV2PrologueTape(keep);
   assert.equal(exposed.W, 1);
+  assert.equal(exposed.ap, keep.ap);
+  assert.equal(exposed.earlyEvents.tapeExposed, true);
+  assert.equal(exposeV2PrologueTape({ ...keep, W: 5 }).W, 5);
   assert.throws(() => exposeV2PrologueTape(exposed), /已曝光/);
   assert.throws(() => executeV2EarlyEvent(keep, { id: "prologue", choice: "photoOnly" }, policy), /已選擇/);
 
@@ -30,6 +33,7 @@ test("序章三路只選一次，寄副本的 E1 由候選設定決定，錄影�
   assert.equal(copy.earlyEvents.externalBackupBooked, true);
   assert.equal(copy.earlyEvents.earlyArchiveRestriction, true);
   assert.equal(copy.evidence.E1, false);
+  assert.throws(() => exposeV2PrologueTape(copy), /無法觸發/);
   assert.equal(executeV2EarlyEvent(initial, { id: "prologue", choice: "sendCopy" },
     { ...policy, sendCopyGrantsE1: true }).evidence.E1, true);
 
@@ -38,6 +42,25 @@ test("序章三路只選一次，寄副本的 E1 由候選設定決定，錄影�
   assert.equal(photo.earlyEvents.externalBackupBooked, false);
   assert.throws(() => exposeV2PrologueTape(photo), /無法觸發/);
   assert.equal(initial.ap, 5);
+});
+
+test("第 7 天 W 由 2 到 3 後需請葉眠陪同，補證據仍扣原有 1 AP", () => {
+  const request = { id: "archiveEscort", choice: "request" } as const;
+  const backup = { id: "backupE1", choice: "backup" } as const;
+  const day7 = { ...createInitialV2GameState(), day: 7, W: 2 };
+  assert.throws(() => executeV2EarlyEvent(day7, request, policy), /無須/);
+  const noted = executeV2EarlyEvent(day7, { id: "day7", choice: "noteCode" }, policy);
+  assert.equal(noted.W, 3);
+  assert.throws(() => executeV2EarlyEvent(noted, backup, policy), /需要葉眠陪同/);
+  const escorted = executeV2EarlyEvent(noted, request, policy);
+  assert.equal(escorted.ap, noted.ap);
+  assert.equal(escorted.W, noted.W);
+  assert.deepEqual(escorted.evidence, noted.evidence);
+  assert.throws(() => executeV2EarlyEvent(escorted, request, policy), /已選擇/);
+  const backedUp = executeV2EarlyEvent(escorted, backup, policy);
+  assert.equal(backedUp.evidence.E1, true);
+  assert.equal(backedUp.ap, escorted.ap - 1);
+  assert.throws(() => executeV2EarlyEvent({ ...escorted, day: 8 }, request, policy), /第 7 天/);
 });
 
 test("Day 1 記錄調查與提醒；Day 2 夜間依候選分流", () => {
