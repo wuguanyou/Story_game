@@ -237,5 +237,26 @@ export function createCandidateEngine(input: CandidateRules) {
     }
   }
 
-  return { create, apply };
+  /** 列出候選指令形狀；真正合法性仍由 apply 判斷。 */
+  function candidates(state: CandidateState): CandidateCommand[] {
+    switch (state.phase) {
+      case "main":
+        return Object.keys(rules.mainChoices[state.day]).map(choice => ({ type: "main", choice }));
+      case "care":
+        return [
+          ...PATIENTS.flatMap(patient => ACTIONS.map(action => ({ type: "action" as const, patient, action }))),
+          ...CORES.flatMap(core => Object.keys(rules.coreChoices[core]).map(choice => ({ type: "core" as const, core, choice }))),
+          state.day === 7 ? { type: "submit" } : { type: "advance" }
+        ];
+      case "rescue": {
+        const patient = PATIENTS[state.rescues.length];
+        return patient ? Object.keys(rules.rescueChoices[patient]).map(choice => ({ type: "rescue", patient, choice })) : [];
+      }
+      case "mother": return [{ type: "mother", plan: "support" }, { type: "mother", plan: "shutdown" }];
+      case "crisisComplete": return [{ type: "advance" }];
+      case "finished": return [];
+    }
+  }
+
+  return { create, apply, candidates };
 }
