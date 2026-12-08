@@ -75,6 +75,7 @@ function setupV2(...replies) {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   globalThis.localStorage?.clear?.();
 });
 
@@ -405,6 +406,54 @@ describe('V2StoryGame 溫室正式畫面整合（Issue #35）', () => {
     expect(screen.getByTestId('v2-final-report').textContent).toContain('公開並疏散');
     expect(screen.getByTestId('v2-final-report').textContent).not.toMatch(/evacuate|ending_06/);
     expect(screen.getByTestId('v2-final-report').textContent).not.toContain('白衡接受調查，三人轉往獨立照護。');
+  });
+
+
+  it('重新整理後從主選單直接接續 V2 原局，不建立新局', async () => {
+    localStorage.setItem('greenhouse-v2-last-game-id', 'v2-g1');
+    const fetchMock = vi.fn(async () => json(200, makeView(2, { state: { day: 3, ap: 2 } })));
+    vi.stubGlobal('fetch', fetchMock);
+    render(<App />);
+    const continueButton = screen.getByRole('button', { name: '繼續遊戲' });
+    expect(continueButton.disabled).toBe(false);
+    await act(async () => fireEvent.click(continueButton));
+    expect((await screen.findByTestId('v2-day')).textContent).toBe('第 3 天');
+    expect(screen.getByTestId('v2-ap').textContent).toBe('AP 2');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/v2/games/v2-g1');
+    expect(fetchMock.mock.calls[0][1].method ?? 'GET').toBe('GET');
+  });
+
+  it('兩種存檔同時存在時保留本機預覽與 V2 續玩選擇', async () => {
+    localStorage.setItem('greenhouse-v2-last-game-id', 'v2-g1');
+    localStorage.setItem('greenhouse-ui-progress-v1', JSON.stringify({ node: 'start', history: [] }));
+    render(<App />);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '繼續遊戲' })));
+    expect(screen.getByRole('button', { name: /繼續正式版/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '繼續本機流程預覽' })).toBeTruthy();
+  });
+
+  it('後端確認 404 時清除失效的 V2 ID，不影響本機預覽存檔', async () => {
+    localStorage.setItem('greenhouse-v2-last-game-id', 'v2-g1');
+    const localSave = JSON.stringify({ node: 'start', history: [] });
+    localStorage.setItem('greenhouse-ui-progress-v1', localSave);
+    vi.stubGlobal('fetch', vi.fn(async () => json(404, { error: 'game_not_found' })));
+    render(<App />);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '繼續遊戲' })));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: /繼續正式版/ })));
+    expect((await screen.findByRole('alert')).textContent).toContain('找不到這局遊戲');
+    expect(localStorage.getItem('greenhouse-v2-last-game-id')).toBeNull();
+    expect(localStorage.getItem('greenhouse-ui-progress-v1')).toBe(localSave);
+  });
+
+  it('暫時連線失敗時保留 V2 ID，允許玩家重新讀取', async () => {
+    localStorage.setItem('greenhouse-v2-last-game-id', 'v2-g1');
+    vi.stubGlobal('fetch', vi.fn(async () => json(503, { error: 'v2_unconfigured' })));
+    render(<App />);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '繼續遊戲' })));
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(localStorage.getItem('greenhouse-v2-last-game-id')).toBe('v2-g1');
+    expect(screen.getByLabelText('遊戲 ID').value).toBe('v2-g1');
   });
 
   it('從 App 首頁可分別進入 V2 正式版與既有 V1 後端測試模式', async () => {
