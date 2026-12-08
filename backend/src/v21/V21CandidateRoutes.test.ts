@@ -7,6 +7,7 @@ import { candidateRoutes, type CandidateRouteOptions } from "./V21CandidateRoute
 import { createPersonalityEngine, personalityKey, type PersonalityRules } from "./V21Personality.js";
 import { createCandidateEngine, DAYS, PATIENTS, type Core } from "./V21CandidateEngine.js";
 import { fixture, syntheticEndings } from "./V21SyntheticFixture.js";
+import { createStoryTemplate } from "./V21Story.js";
 
 const key = (...parts: (string | number)[]) => JSON.stringify(parts);
 const scoring: PersonalityRules = {
@@ -145,4 +146,27 @@ test("2.1 HTTP: all three synthetic routes play through Day 7 and lock the repor
       assert.deepEqual(replay.body.state, view.state);
     }
   });
+});
+
+test("2.1 HTTP story: ordered presentations survive refresh and replay without duplication", async () => {
+  const story = createStoryTemplate(options.rules);
+  story.speakers.push({ id: "test", name: "測試" });
+  story.scenes.push({ id: "testScene", name: "合成", assetStatus: "pending", background: null, audio: [], lines: [{ speaker: "test", text: "合成演出", portrait: null, audio: null }] });
+  story.events.find(event => event.id === "main-1-daily")!.choices.next.afterScenes = ["testScene"];
+  story.events.find(event => event.id === "action-A-coPlan")!.choices.default.afterScenes = ["testScene"];
+  await withApi(async base => {
+    const first = (await call(base, {})).body;
+    assert.equal(first.story.events[0].id, "main-1-daily");
+    assert.deepEqual(first.story.presentations, []);
+    const main = { type: "main", step: "daily", choice: "next" };
+    const result = (await send(base, first.id, 0, "main", main)).body;
+    const action = { type: "action", patient: "A", action: "coPlan", choice: "default" };
+    const played = (await send(base, first.id, 1, "action", action)).body;
+    assert.deepEqual(played.story.presentations.map((row: { revision: number }) => row.revision), [1, 2]);
+    assert.equal(result.story.presentations.length, 1);
+    const replay = (await send(base, first.id, 0, "main", main)).body;
+    assert.equal(replay.replayed, true);
+    assert.deepEqual(replay.story.presentations, played.story.presentations);
+    assert.deepEqual((await call(base + "/" + first.id)).body, played);
+  }, { ...options, story });
 });
