@@ -126,14 +126,24 @@ describe('createV2Session', () => {
     const { fetch, calls } = scriptedFetch(
       json(201, view(0)),
       new TypeError('x'), new TypeError('x'), new TypeError('x'),
+      json(503, { error: 'v2_unconfigured' }), json(200, view(0)),
       json(409, { error: 'command_rejected', message: '專業治療需要病歷' }),
     );
     const game = session(fetch, { retries: 2 });
     await game.start();
     await expect(game.send({ type: 'advanceDay' })).rejects.toMatchObject({ code: 'command_sync_required' });
     expect(calls).toHaveLength(4);
-    await expect(game.send({ type: 'action', id: 'professionalTreatment', patientId: 'A' })).rejects.toMatchObject({ code: 'command_rejected' });
+    expect(game.syncRequired).toBe(true);
+    await expect(game.send({ type: 'advanceDay' })).rejects.toMatchObject({ code: 'command_sync_required' });
+    expect(calls).toHaveLength(4);
+    await expect(game.refresh()).rejects.toMatchObject({ code: 'v2_unconfigured' });
+    expect(game.syncRequired).toBe(true);
+    await expect(game.send({ type: 'advanceDay' })).rejects.toMatchObject({ code: 'command_sync_required' });
     expect(calls).toHaveLength(5);
+    await game.refresh();
+    expect(game.syncRequired).toBe(false);
+    await expect(game.send({ type: 'action', id: 'professionalTreatment', patientId: 'A' })).rejects.toMatchObject({ code: 'command_rejected' });
+    expect(calls).toHaveLength(7);
     expect(game.game.revision).toBe(0);
   });
 
@@ -228,6 +238,23 @@ describe('createV2Session', () => {
     await expect(game.send({ type: 'advanceDay' })).rejects.toMatchObject({ code: 'stale_revision', revision: 3 });
     expect(game.game.revision).toBe(3);
     expect(calls.map(call => call.method)).toEqual(['POST', 'POST', 'GET']);
+  });
+
+  it('過期版本且自動同步失敗時，成功同步前不送出新指令', async () => {
+    const { fetch, calls } = scriptedFetch(
+      json(201, view(0)), json(409, { error: 'stale_revision', revision: 2 }),
+      new TypeError('offline'), json(200, view(2)), json(200, view(3)),
+    );
+    const game = session(fetch, { retries: 0 });
+    await game.start();
+    await expect(game.send({ type: 'advanceDay' })).rejects.toMatchObject({ code: 'stale_revision' });
+    expect(game.syncRequired).toBe(true);
+    await expect(game.send({ type: 'advanceDay' })).rejects.toMatchObject({ code: 'command_sync_required' });
+    expect(calls).toHaveLength(3);
+    await game.refresh();
+    expect(game.syncRequired).toBe(false);
+    await game.send({ type: 'advanceDay' });
+    expect(calls[4].body.revision).toBe(2);
   });
 
   it('尚未建立遊戲時不能送出指令；建立遊戲不自動重試', async () => {

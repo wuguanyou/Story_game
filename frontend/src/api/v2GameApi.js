@@ -181,6 +181,7 @@ export function createV2Session({
 } = {}) {
   let game = null;
   let busy = false;
+  let syncRequired = false;
   const listeners = new Set();
 
   function emit() {
@@ -201,6 +202,7 @@ export function createV2Session({
 
   function accept(view) {
     game = view;
+    syncRequired = false;
     return view;
   }
 
@@ -226,6 +228,7 @@ export function createV2Session({
   return {
     get game() { return game; },
     get busy() { return busy; },
+    get syncRequired() { return syncRequired; },
     /** @param {(snapshot: { game: object | null, busy: boolean }) => void} listener */
     subscribe(listener) {
       listeners.add(listener);
@@ -246,6 +249,7 @@ export function createV2Session({
      */
     send: command => exclusive(async () => {
       if (!game) throw new V2ApiError('no_game', 0);
+      if (syncRequired) throw new V2ApiError('command_sync_required', 0);
       const body = { revision: game.revision, commandId: newCommandId(), command };
       try {
         const id = game.id;
@@ -258,10 +262,12 @@ export function createV2Session({
           try {
             accept(await withRetry(() => readGame(game.id)));
           } catch {
-            // 重新讀取失敗時保留原狀態，仍回報 stale_revision
+            // 未取得最新狀態前，禁止再次送出指令。
+            syncRequired = true;
           }
         }
         if (isUncertainCommand(error)) {
+          syncRequired = true;
           throw new V2ApiError('command_sync_required', error.status);
         }
         throw error;
