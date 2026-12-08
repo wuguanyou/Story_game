@@ -139,31 +139,34 @@ export class V2ApiError extends Error {
   revision?: number;
 }
 
-export interface V2Client {
-  createGame(): Promise<V2GameView>;
-  getGame(id: string): Promise<V2GameView>;
-  sendCommand(id: string, body: { revision: number; commandId: string; command: V2ClientCommand }): Promise<V2GameView>;
+export interface V2Client<View = V2GameView, Command = V2ClientCommand> {
+  createGame(): Promise<View>;
+  getGame(id: string): Promise<View>;
+  sendCommand(id: string, body: { revision: number; commandId: string; command: Command }): Promise<View>;
 }
 
-export function createV2Client(options?: { baseUrl?: string; fetch?: typeof fetch; timeoutMs?: number }): V2Client;
+export type ViewValidator<View> = (value: unknown, status: number, expected: { id?: string; initial?: boolean; commandRevision?: number }) => View;
+export function createV2Client<View = V2GameView, Command = V2ClientCommand>(options?: { baseUrl?: string; fetch?: typeof fetch; timeoutMs?: number; validate?: ViewValidator<View> }): V2Client<View, Command>;
 
-export interface V2Session {
-  readonly game: V2GameView | null;
+export interface V2Session<View = V2GameView, Command = V2ClientCommand> {
+  readonly game: View | null;
   readonly busy: boolean;
-  subscribe(listener: (snapshot: { game: V2GameView | null; busy: boolean }) => void): () => void;
-  start(): Promise<V2GameView>;
-  load(id: string): Promise<V2GameView>;
-  refresh(): Promise<V2GameView>;
-  send(command: V2ClientCommand): Promise<V2GameView>;
+  readonly syncRequired: boolean;
+  subscribe(listener: (snapshot: { game: View | null; busy: boolean }) => void): () => void;
+  start(): Promise<View>;
+  load(id: string): Promise<View>;
+  refresh(): Promise<View>;
+  send(command: Command): Promise<View>;
 }
 
-export function createV2Session(options?: {
-  client?: V2Client;
+export function createV2Session<View = V2GameView, Command = V2ClientCommand>(options?: {
+  client?: V2Client<View, Command>;
+  validate?: ViewValidator<View>;
   newCommandId?: () => string;
   retries?: number;
   retryDelayMs?: number;
   sleep?: (ms: number) => Promise<void>;
-}): V2Session;
+}): V2Session<View, Command>;
 
 export function describeV2ApiError(error: unknown): string;
 
