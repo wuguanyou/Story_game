@@ -84,7 +84,9 @@ npm run dev
 
 如需本機試玩，請使用 [PR #93](https://github.com/wuguanyou/Story_game/pull/93) 的候選分支，依[獨立啟動與 JSON 資料匯入說明](https://github.com/wuguanyou/Story_game/blob/49210956efc719ddf88bd26c7ee63bcc64e66b83/docs/V21_LOCAL_PREVIEW.md)操作。不要在 main 執行候選專用指令，也不要以候選設定覆蓋 Render。
 
-## 架構（main／2.0）
+## 架構
+
+以下為 main／2.0 架構；2.1 候選仍在 #93。
 
 ```mermaid
 flowchart LR
