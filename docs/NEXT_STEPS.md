@@ -7,7 +7,7 @@ Issue 盤點日期 2026-12-04。整合狀態更新於 2026-12-08。開放工作�
 - [PR #88](https://github.com/wuguanyou/Story_game/pull/88)：修正 Render V2 環境設定及部署啟動測試。
 - [PR #89](https://github.com/wuguanyou/Story_game/pull/89)：主選單續玩，已在公開站實際驗證重新整理後 Day 1 / AP 4 不變。
 - [PR #90](https://github.com/wuguanyou/Story_game/pull/90)：多人並行、指令重送與素材路徑自動驗證，CI 全數通過。
-- [PR #91](https://github.com/wuguanyou/Story_game/pull/91)：指令結果不明時同步鎖定，PR CI 全數通過；已合併至 `bb135ad`，合併後 CI 與最新部署仍需確認。
+- [PR #91](https://github.com/wuguanyou/Story_game/pull/91)：指令結果不明時同步鎖定，PR CI 全數通過；已合併至 `bb135ad`，[合併後 CI](https://github.com/wuguanyou/Story_game/actions/runs/48105071476) 4/4 通過；最新部署功能尚未重新驗收。
 - 團隊正在討論 2.1 七天精簡版。已完成[新版整合準備、交付欄位與驗收清單](V21_INTEGRATION_READINESS.md)，不代表新版企劃已核定或已實作。下列既有 2.0 Issue 及規則追蹤保留，須於新版核定後重新對照，不直接宣告完成或作廢。
 - 存檔持久化、帳號暫留 #30，不影響同一伺服器運作期間的續玩。待交付素材仍可產生非阻擋警告。
 
