@@ -33,3 +33,5 @@ npm run dev:v21 -w backend -- --bundle ../v21-candidate.json
 template 不覆蓋既有檔案；check 與啟動都會驗證資料。檔案包含 rules（7 天主線、事件及效果）、personality（以 JSON 字串化組合鍵識別選項，null 表示明確不計分）、story（場景、素材及選項文字）、endings（明確條件及重疊優先序）。選項 ID 改變時，須同步調整 story 與 personality。strict/reject 設定下漏配或舊選項映射會直接報錯，不會到遊戲中才卡住。
 
 目前結局 JSON 支援 all/any 巢狀條件、單一病患 H/T/R 的 eq/gte/lte/gt/lt、核心布林及裝置方案；Normal 為未符合 Good/Bad 的候選後備。正式規則若需要平均值或其他條件，待規格核定後擴充，不猜測。check 僅驗證結構與交叉引用，不證明數值平衡、素材檔案實際存在或正式結局可達。外部匯入局仍僅供本機候選驗收。
+
+`check` 也會列出待交付事件、結局及素材場景，並沿用現有 V2 檔案檢查器檢查 frontend/public。標為 ready 的場景缺圖、大小寫不符、空檔或不安全路徑會使指令失敗；pending 場景缺圖仍為警告。檢查通過不代表所有內容已完成，也不證明圖檔可以解碼或其使用授權已確認。
