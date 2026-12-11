@@ -37,9 +37,23 @@ try {
     const options=name=>page.locator('.v21-options').getByRole('button',{name,exact:true});
     const isGame=r=>r.url().includes('/api/v21/games');
     const isCommand=r=>isGame(r)&&r.url().endsWith('/commands')&&r.request().method()==='POST';
+    async function readView(response) {
+      await response.finished();
+      try { return await response.json(); }
+      catch(error) {
+        // Chrome can discard a remote HTTP/2 response body after navigation/reload.
+        // Confirm the same server session using a fresh browser-side GET instead.
+        if (!/No data found|body is not available/i.test(String(error))) throw error;
+        return page.evaluate(async url=>{
+          const result=await fetch(url.replace(/\/commands$/,''),{cache:'no-store'});
+          if(!result.ok)throw Error('Session read failed: '+result.status);
+          return result.json();
+        },response.url());
+      }
+    }
     async function command(name,match){
       const [r]=await Promise.all([page.waitForResponse(isCommand),options(name).click()]);
-      assert.equal(r.status(),200,await r.text());const next=await r.json();assert.ok(match(next),JSON.stringify(next.state));
+      assert.equal(r.status(),200);const next=await readView(r);assert.ok(match(next),JSON.stringify(next.state));
       await page.getByTestId('v21-day').filter({hasText:String(next.state.day)}).waitFor();
       return next;
     }
@@ -47,7 +61,7 @@ try {
     async function reload(view){
       await page.reload();await title();
       const [r]=await Promise.all([page.waitForResponse(r=>isGame(r)&&r.request().method()==='GET'),button('繼續遊戲').click()]);
-      assert.equal(r.status(),200);const next=await r.json();assert.equal(next.id,view.id);assert.equal(next.revision,view.revision);assert.deepEqual(next.state,view.state);return next;
+      assert.equal(r.status(),200);const next=await readView(r);assert.equal(next.id,view.id);assert.equal(next.revision,view.revision);assert.deepEqual(next.state,view.state);return next;
     }
     async function action(patient,id){
       await page.getByRole('group',{name:'選擇病患'}).getByRole('button',{name:({A:'沈霧',B:'夏藤',C:'赤野'})[patient],exact:true}).click();
@@ -59,7 +73,7 @@ try {
     try {
       await page.goto(base);await title();await button('開始遊戲').click();await button('進入 2.1 七天版').click();
       const [created]=await Promise.all([page.waitForResponse(r=>isGame(r)&&r.url().endsWith('/games')&&r.request().method()==='POST'),button('開始七天療程').click()]);
-      assert.equal(created.status(),201);view=await created.json();assert.equal(view.schemaVersion,'2.1-candidate');
+      assert.equal(created.status(),201);view=await readView(created);assert.equal(view.schemaVersion,'2.1-candidate');
       for(let day=1;day<=7;day++){
         assert.equal(view.state.day,day);assert.equal(view.state.ap,day===6?0:5);
         view=await command('繼續今日主線',next=>next.state.phase===(day===6?'rescue':'care'));
