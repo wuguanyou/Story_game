@@ -44,7 +44,7 @@ export interface CandidateRouteOptions {
   readonly maxGames?: number;
 }
 
-/** 供獨立測試/後續整合，現行 server.js 不掛載此路由。 */
+/** 本機候選與公開服務共用；公開服務須明確提供 V21_BUNDLE_FILE。 */
 export function candidateRoutes(options: CandidateRouteOptions): Router {
   const engine = createCandidateEngine(options.rules);
   const personality = createPersonalityEngine(options.personality);

@@ -435,7 +435,7 @@ describe('V2StoryGame 溫室正式畫面整合（Issue #35）', () => {
     localStorage.setItem('greenhouse-v2-last-game-id', 'v2-g1');
     const fetchMock = vi.fn(async () => json(200, makeView(2, { state: { day: 3, ap: 2 } })));
     vi.stubGlobal('fetch', fetchMock);
-    render(<App />);
+    render(<App legacy />);
     const continueButton = screen.getByRole('button', { name: '繼續遊戲' });
     expect(continueButton.disabled).toBe(false);
     await act(async () => fireEvent.click(continueButton));
@@ -449,7 +449,7 @@ describe('V2StoryGame 溫室正式畫面整合（Issue #35）', () => {
   it('兩種存檔同時存在時保留本機預覽與 V2 續玩選擇', async () => {
     localStorage.setItem('greenhouse-v2-last-game-id', 'v2-g1');
     localStorage.setItem('greenhouse-ui-progress-v1', JSON.stringify({ node: 'start', history: [] }));
-    render(<App />);
+    render(<App legacy />);
     await act(async () => fireEvent.click(screen.getByRole('button', { name: '繼續遊戲' })));
     expect(screen.getByRole('button', { name: /繼續正式版/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: '繼續本機流程預覽' })).toBeTruthy();
@@ -460,7 +460,7 @@ describe('V2StoryGame 溫室正式畫面整合（Issue #35）', () => {
     const localSave = JSON.stringify({ node: 'start', history: [] });
     localStorage.setItem('greenhouse-ui-progress-v1', localSave);
     vi.stubGlobal('fetch', vi.fn(async () => json(404, { error: 'game_not_found' })));
-    render(<App />);
+    render(<App legacy />);
     await act(async () => fireEvent.click(screen.getByRole('button', { name: '繼續遊戲' })));
     await act(async () => fireEvent.click(screen.getByRole('button', { name: /繼續正式版/ })));
     expect((await screen.findByRole('alert')).textContent).toContain('找不到這局遊戲');
@@ -471,7 +471,7 @@ describe('V2StoryGame 溫室正式畫面整合（Issue #35）', () => {
   it('暫時連線失敗時保留 V2 ID，允許玩家重新讀取', async () => {
     localStorage.setItem('greenhouse-v2-last-game-id', 'v2-g1');
     vi.stubGlobal('fetch', vi.fn(async () => json(503, { error: 'v2_unconfigured' })));
-    render(<App />);
+    render(<App legacy />);
     await act(async () => fireEvent.click(screen.getByRole('button', { name: '繼續遊戲' })));
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect(localStorage.getItem('greenhouse-v2-last-game-id')).toBe('v2-g1');
@@ -479,7 +479,7 @@ describe('V2StoryGame 溫室正式畫面整合（Issue #35）', () => {
   });
 
   it('從 App 首頁可分別進入 V2 正式版與既有 V1 後端測試模式', async () => {
-    render(<App />);
+    render(<App legacy />);
     await act(async () => fireEvent.click(screen.getByRole('button', { name: '開始遊戲' })));
     await act(async () => fireEvent.click(screen.getByRole('button', { name: /進入正式版（V2 後端）/ })));
     expect(screen.getByRole('button', { name: '開始新的 21 天考核' })).toBeTruthy();

@@ -43,7 +43,7 @@ function Overlay({ title, eyebrow, onClose, children, wide = false }) {
   </div>;
 }
 
-export default function TitleScreen({ onStart, onStartV2, onContinue, hasSave, onContinueV2, hasV2Save, onBackend, settings, onSettings }) {
+export default function TitleScreen({ onStart, onStartV2, onContinue, hasSave, onContinueV2, hasV2Save, onBackend, settings, onSettings, gameVersion = '2.0' }) {
   const [lit, setLit] = useState(false);
   const [pull, setPull] = useState(0);
   const [panel, setPanel] = useState(null);
@@ -52,16 +52,16 @@ export default function TitleScreen({ onStart, onStartV2, onContinue, hasSave, o
   const [settingsNotice, setSettingsNotice] = useState('設定會自動儲存在這個瀏覽器。');
   const [skullDialogue, setSkullDialogue] = useState(null);
   const [dialogueVisible, setDialogueVisible] = useState(false);
-  
+
   const drag = useRef(null);
   const suppressClick = useRef(false);
   const closePanel = useRef(() => setPanel(null)).current;
   useEffect(() => {
     const syncFullscreen = () =>
       setFullscreen(Boolean(document.fullscreenElement));
-    
+
     document.addEventListener('fullscreenchange', syncFullscreen);
-  
+
     return () =>
       document.removeEventListener('fullscreenchange', syncFullscreen);
   }, []);
@@ -126,7 +126,7 @@ export default function TitleScreen({ onStart, onStartV2, onContinue, hasSave, o
       filter: "brightness(0.6) saturate(0.45)",
       zIndex: 2,
       pointerEvents: "none"
-      }}/>   
+      }}/>
       {skullDialogue && (
       <div
         className={`gh-skull-dialogue ${
@@ -208,12 +208,12 @@ export default function TitleScreen({ onStart, onStartV2, onContinue, hasSave, o
     </Overlay>}
     {panel === 'continue' && <Overlay title="繼續遊戲" onClose={closePanel}>
       <p className="gh-prose">選擇要接續的遊戲進度。</p>
-      <button className="gh-dialog-primary" onClick={onContinueV2}>繼續正式版（V2 後端） <ArrowRight size={17}/></button>
+      <button className="gh-dialog-primary" onClick={onContinueV2}>{gameVersion === '2.1' ? '繼續 2.1 七天版' : '繼續正式版（V2 後端）'} <ArrowRight size={17}/></button>
       <button className="gh-dev-entry" onClick={onContinue}>繼續本機流程預覽</button>
     </Overlay>}
     {panel === 'start' && <Overlay title="開始新遊戲" onClose={closePanel}>
-      <p className="gh-prose">可連線後端遊玩 21 天完整規則（V2），或進入本機流程預覽。</p>
-      <button className="gh-dialog-primary" onClick={onStartV2}>進入正式版（V2 後端） <ArrowRight size={17}/></button>
+      <p className="gh-prose">{gameVersion === '2.1' ? '七天的療程，從今天開始。' : '可連線後端遊玩 21 天完整規則（V2），或進入本機流程預覽。'}</p>
+      <button className="gh-dialog-primary" onClick={onStartV2}>{gameVersion === '2.1' ? '進入 2.1 七天版' : '進入正式版（V2 後端）'} <ArrowRight size={17}/></button>
       <button className="gh-dev-entry" onClick={onStart}>進入本機流程預覽</button>
     </Overlay>}
   </main>;

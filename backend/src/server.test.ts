@@ -41,6 +41,7 @@ function buildEnv(overrides: Record<string, string>): NodeJS.ProcessEnv {
     ENABLE_GAME_DEMO: "",
     V2_CANDIDATE_PROFILE: "",
     V2_STORY_FILE: "",
+    V21_BUNDLE_FILE: "",
     ...overrides
   };
 }
@@ -244,7 +245,7 @@ test("server.js：預設未設定劇情，提供 health、version、404、invali
 
     const version = await fetchWithTimeout(`${baseUrl}/api/version`);
     assert.equal(version.status, 200);
-    assert.deepEqual(await version.json(), { name: "Interactive Story Starter", version: "0.1.0" });
+    assert.deepEqual(await version.json(), { name: "植心溫室", version: "2.0", days: 21 });
 
     // 未設定劇情時 /api/games 回傳 503
     const unconfigured = await fetchWithTimeout(`${baseUrl}/api/games`, { method: "POST" });
@@ -406,6 +407,36 @@ test("server.js：V2 API 預設停用；選用 V2_CANDIDATE_PROFILE 後啟用，
     const v1 = await fetchWithTimeout(`${baseUrl}/api/games`, { method: "POST" });
     assert.equal(v1.status, 201);
   });
+});
+
+test("server.js：2.1 部署入口讀取七天資料且與舊版會話隔離", async () => {
+  const bundle = fileURLToPath(new URL("../stories/v21-demo.json", import.meta.url));
+  await withRunningServer({ V21_BUNDLE_FILE: bundle, ENABLE_GAME_DEMO: "1" }, async base => {
+    assert.deepEqual(await (await fetchWithTimeout(base + "/api/version")).json(), { name:"植心溫室",version:"2.1",days:7 });
+    const created = await fetchWithTimeout(base + "/api/v21/games", { method:"POST" });
+    assert.equal(created.status,201);
+    const game = await created.json();
+    assert.equal(game.schemaVersion,"2.1-candidate");
+    assert.equal(game.state.day,1);
+    assert.equal(game.state.ap,5);
+    assert.equal(game.story.source,"v21-demo-pending-content");
+    const command = game.story.events[0].options[0].command;
+    const next = await fetchWithTimeout(base + `/api/v21/games/${game.id}/commands`, {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({revision:0,commandId:"deploy-main",command})});
+    assert.equal(next.status,200);
+    assert.equal((await next.json()).state.phase,"care");
+    assert.equal((await fetchWithTimeout(base + `/api/games/${game.id}`)).status,404);
+    assert.equal((await fetchWithTimeout(base + `/api/v2/games/${game.id}`)).status,503);
+  });
+  await withRunningServer({}, async base => {
+    assert.equal((await fetchWithTimeout(base + "/api/v21/games",{method:"POST"})).status,503);
+  });
+});
+
+test("server.js：錯誤的 2.1 資料檔使啟動失敗，不回退至舊遊戲", () => {
+  const result=spawnSync(process.execPath,["--import","tsx",serverScript],{cwd:backendDir,env:buildEnv({V21_BUNDLE_FILE:"not-a-bundle.json",PORT:"0"}),encoding:"utf8",timeout:15_000});
+  assert.ifError(result.error);
+  assert.notEqual(result.status,0);
+  assert.match(result.stderr,/ENOENT/);
 });
 
 test("server.js：未知的 V2_CANDIDATE_PROFILE 於啟動階段失敗退出", () => {

@@ -1,4 +1,35 @@
-# 2.0 示範站部署與連線檢查
+# 2.1 七天試玩版部署
+
+2026-12-11 依專案負責人指示，公開入口更新為七天引擎。正式文本、評分與美術交付仍由原 Issues 追蹤。
+
+## 目前入口與設定
+
+- [公開試玩](https://story-game-demo.onrender.com/)：拉繩開燈 → 開始遊戲 → 進入 2.1 七天版 → 開始七天療程。
+- [Render 服務](https://dashboard.render.com/web/srv-dc5fbnmi0phs73digv00)：My Workspace / story-game-demo，沿用免費方案、新加坡區域與 `deploy/render-demo` 分支。
+- `main` 保存整合版本，部署分支快轉至已驗證版本後自動部署；不強制推送。
+- 建置 `npm ci && npm run build`，啟動 `npm start`。Express 同源提供首頁與 `/api/v21/games`，不需跨來源 API 設定。
+- 新增 `V21_BUNDLE_FILE=stories/v21-demo.json`；路徑相對於 npm workspace 的 `backend/` 啟動目錄。其餘設定與 `render.yaml` 一致。
+- `/api/version` 回傳 `version: "2.1"`、`days: 7`。七天資料未設定時回傳 503，無效資料使啟動失敗，不悄悄回退舊版。
+- 舊版可加 `?version=2.0` 參考。七天 API 與 `greenhouse-v21-*` 存檔獨立，不將 21 天進度當作七天存檔。
+
+## 資料與驗證
+
+- 版本化資料為 `backend/stories/v21-demo.json`，沿用既有七天合成 bundle 的規則，只整理中文選單與結局標題。
+- 29 個事件與 3 個結局仍為 pending 台詞；合成映射沒有計人格分數，ISFJ 為測試 fallback，不代表正式人格分析。核定資料到齊後，以 `v21:bundle check` 驗證，再更新資料檔設定。
+- 後端 326/326、前端 59/59、型別檢查與正式建置通過。
+- 本機 Chrome 從正式首頁走完 Good／Normal／Bad 七天路線，revision 39／36／48。包含桌面、390px 手機、Day 6 AP 0、依序救援、三種結局與唯讀報告。
+- 重整後從主選單續玩保留遊戲 ID、revision、AP 與演出進度，不重複建立局次。
+- `scripts/check-v21-release.mjs` 驗證正式 Express build；設定 `V21_RELEASE_URL` 可測試線上站。Playwright 放在外部工具目錄，CI 沿用既有 `V21_BROWSER_DEPS` 與 `V21_CHROME`。
+- GitHub CI 包含七天啟動與正式首頁瀏覽器驗收。部署後須確認 Render 為 live，再核對線上版本及流程。
+
+## 保留事項
+
+- 舊 PR #8 衝突不影響本次版本，沒有合併舊原型。
+- 遊戲進度在伺服器記憶體，部署／重啟會清除；免費服務可能冷啟動。
+- 後續介面構想：先選病患再選行動、換日操作獨立、病歷與對話紀錄分開、同步收進選單、2.5D 走廊選房。這次沿用已完成的七天畫面，不擴增上述設計。
+
+<details>
+<summary>先前 2.0 部署紀錄（歷史版本，非目前入口）</summary>
 
 更新：2026-12-11（台灣時間）。本次依專案負責人的指示更新最新 2.0，保留 2.1 候選獨立試玩。
 
@@ -29,3 +60,5 @@
 - 遊戲會話在伺服器記憶體中，部署／重啟會清除；同一服務運作期間的讀取不等於永久存檔。免費服務冷啟動時首次載入可能較慢。
 - README 原公開網址已改為此次確認的服務網址；其他歷史文件內的舊網址保留為歷史紀錄。
 - 2.1 正式規則、正式文本與美術核定及採用版本仍由原 Issues 追蹤，這次不關閉正式全程驗收 Issue。
+
+</details>

@@ -1,0 +1,104 @@
+// Run against the built Express app locally, or set V21_RELEASE_URL for the deployed app.
+// Browser tooling stays outside application dependencies, as in check-v21-browser.mjs.
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {spawn} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {mkdir} from 'node:fs/promises';
+import {join,resolve} from 'node:path';
+const require=createRequire(import.meta.url);
+const {chromium}=require(join(resolve(process.env.V21_BROWSER_DEPS??'output/browser-deps'),'node_modules','playwright-core'));
+const output=resolve(process.env.V21_RELEASE_OUTPUT??'output/v21-release');
+await mkdir(output,{recursive:true});
+const base=process.env.V21_RELEASE_URL??'http://127.0.0.1:38125';
+let server;
+if(!process.env.V21_RELEASE_URL){
+  server=spawn(process.execPath,['--import','tsx','src/server.js'],{cwd:fileURLToPath(new URL('../backend/',import.meta.url)),env:{...process.env,PORT:'38125',V21_BUNDLE_FILE:'stories/v21-demo.json',V2_CANDIDATE_PROFILE:'',V2_STORY_FILE:'',GAME_STORY_FILE:'',ENABLE_GAME_DEMO:''},stdio:['ignore','pipe','pipe'],windowsHide:true});
+  process.on('exit',()=>server.kill());
+  await new Promise((done,fail)=>{const timer=setTimeout(()=>fail(Error('Server startup timeout')),20000);server.stdout.on('data',data=>{if(String(data).includes('Server listening')){clearTimeout(timer);done();}});server.on('exit',code=>{clearTimeout(timer);fail(Error('Server exited: '+code));});server.stderr.on('data',data=>process.stderr.write(data));});
+}
+let browser;
+try {
+  console.log('V21_RELEASE_START',base);
+  const version=await(await fetch(base+'/api/version',{signal:AbortSignal.timeout(15000)})).json();
+  assert.equal(version.version,'2.1');assert.equal(version.days,7);
+  console.log('V21_RELEASE_VERSION',version);
+  browser=await chromium.launch({executablePath:process.env.V21_CHROME??'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
+  console.log('V21_RELEASE_BROWSER_READY');
+  for(const target of ['good','normal','bad']){
+    const mobile=target==='normal';
+    const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:900}});
+    await context.addInitScript(()=>localStorage.setItem('greenhouse-ui-settings-v1',JSON.stringify({textSize:'standard',reducedMotion:true})));
+    const page=await context.newPage();
+    page.setDefaultTimeout(20000);
+    const errors=[];page.on('pageerror',e=>errors.push(e.message));
+    page.on('dialog',dialog=>dialog.accept());
+    const button=name=>page.getByRole('button',{name,exact:true});
+    const options=name=>page.locator('.v21-options').getByRole('button',{name,exact:true});
+    const isGame=r=>r.url().includes('/api/v21/games');
+    const isCommand=r=>isGame(r)&&r.url().endsWith('/commands')&&r.request().method()==='POST';
+    async function command(name,match){
+      const [r]=await Promise.all([page.waitForResponse(isCommand),options(name).click()]);
+      assert.equal(r.status(),200,await r.text());const next=await r.json();assert.ok(match(next),JSON.stringify(next.state));
+      await page.getByTestId('v21-day').filter({hasText:String(next.state.day)}).waitFor();
+      return next;
+    }
+    async function title(){await button('拉動吊燈開關，點亮溫室').click();}
+    async function reload(view){
+      await page.reload();await title();
+      const [r]=await Promise.all([page.waitForResponse(r=>isGame(r)&&r.request().method()==='GET'),button('繼續遊戲').click()]);
+      assert.equal(r.status(),200);const next=await r.json();assert.equal(next.id,view.id);assert.equal(next.revision,view.revision);assert.deepEqual(next.state,view.state);return next;
+    }
+    async function action(patient,id){
+      await page.getByRole('group',{name:'選擇病患'}).getByRole('button',{name:({A:'沈霧',B:'夏藤',C:'赤野'})[patient],exact:true}).click();
+      const name=id==='coPlan'?'共同制定療程':'強制修剪';
+      await page.getByRole('group',{name:'選擇事件'}).getByRole('button',{name,exact:true}).click();
+      const ap=view.state.ap;view=await command(name,next=>next.state.ap===ap-1);
+    }
+    let view;
+    try {
+      await page.goto(base);await title();await button('開始遊戲').click();await button('進入 2.1 七天版').click();
+      const [created]=await Promise.all([page.waitForResponse(r=>isGame(r)&&r.url().endsWith('/games')&&r.request().method()==='POST'),button('開始七天療程').click()]);
+      assert.equal(created.status(),201);view=await created.json();assert.equal(view.schemaVersion,'2.1-candidate');
+      for(let day=1;day<=7;day++){
+        assert.equal(view.state.day,day);assert.equal(view.state.ap,day===6?0:5);
+        view=await command('繼續今日主線',next=>next.state.phase===(day===6?'rescue':'care'));
+        if(day===1){
+          await page.getByRole('region',{name:'待播放演出'}).waitFor();
+          assert.equal(await options('結束今日，進入下一天').count(),0);
+          if(target==='good')view=await reload(view);
+          await options('確認演出，繼續').click();
+        }
+        if(day===6){
+          for(const patient of ['A','B','C']) view=await command(target==='good'?'運用核心記憶救援':'進行一般救援',next=>next.state.rescues.includes(patient));
+          view=await command('關閉裝置',next=>next.state.phase==='crisisComplete');
+          assert.equal(view.state.ap,0);
+          await page.screenshot({path:join(output,target+'-day6.png')});
+        } else if(target==='bad'){
+          for(let i=0;i<5;i++)await action('A','forcedPruning');
+        } else {
+          for(const patient of ['A','B','C'])await action(patient,'coPlan');
+          const core=({2:'K1',3:'K2',4:'K3'})[day];
+          if(target==='good'&&core){
+            const name=({K1:'沈霧',K2:'夏藤',K3:'赤野'})[core];
+            await page.getByRole('group',{name:'選擇病患'}).getByRole('button',{name,exact:true}).click();
+            await page.getByRole('group',{name:'選擇事件'}).getByRole('button',{name:name+'・核心事件',exact:true}).click();
+            view=await command('完成核心事件',next=>next.state.cores[core]===true);
+          }
+        }
+        if(day===1){
+          await page.screenshot({path:join(output,target+'-day1.png')});
+          assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'horizontal overflow');
+          if(target==='good')view=await reload(view);
+        }
+        if(day<7)view=await command('結束今日，進入下一天',next=>next.state.day===day+1);
+      }
+      view=await command('提交七天最終評估',next=>next.state.phase==='finished'&&next.state.ending===target);
+      await page.getByRole('heading',{name:({good:'共生之花',normal:'無菌溫室',bad:'枯萎殆盡'})[target],exact:true}).waitFor();
+      assert.equal(view.availableCommands.length,0);assert.deepEqual(errors,[]);
+      await page.screenshot({path:join(output,target+'-ending.png')});
+      console.log('V21_RELEASE_PASS',JSON.stringify({base,target,day:view.state.day,revision:view.revision,mobile,personality:view.state.personality.result.type}));
+    } catch(e){await page.screenshot({path:join(output,target+'-failure.png')}).catch(()=>{});console.error(await page.locator('body').innerText());throw e;}
+    finally{await context.close();}
+  }
+} finally {await browser?.close();server?.kill();}

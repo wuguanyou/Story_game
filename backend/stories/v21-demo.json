@@ -1,0 +1,804 @@
+{
+  "schemaVersion": "2.1-candidate-bundle",
+  "rules": {
+    "initial": {
+      "A": {
+        "H": 40,
+        "T": 40,
+        "R": 40
+      },
+      "B": {
+        "H": 40,
+        "T": 40,
+        "R": 40
+      },
+      "C": {
+        "H": 40,
+        "T": 40,
+        "R": 40
+      }
+    },
+    "actionChoices": {
+      "A": {
+        "rationalAnalysis": {
+          "default": {
+            "H": 10,
+            "T": -2,
+            "R": -5
+          }
+        },
+        "gentleCompanion": {
+          "default": {
+            "H": 2,
+            "T": 10,
+            "R": -5
+          }
+        },
+        "forcedPruning": {
+          "default": {
+            "H": 18,
+            "T": -12,
+            "R": 8
+          }
+        },
+        "coPlan": {
+          "default": {
+            "H": 7,
+            "T": 7,
+            "R": -8
+          }
+        },
+        "listenMemory": {
+          "default": {
+            "H": 3,
+            "T": 12,
+            "R": -6
+          }
+        }
+      },
+      "B": {
+        "rationalAnalysis": {
+          "default": {
+            "H": 10,
+            "T": -2,
+            "R": -5
+          }
+        },
+        "gentleCompanion": {
+          "default": {
+            "H": 2,
+            "T": 10,
+            "R": -5
+          }
+        },
+        "forcedPruning": {
+          "default": {
+            "H": 18,
+            "T": -12,
+            "R": 8
+          }
+        },
+        "coPlan": {
+          "default": {
+            "H": 7,
+            "T": 7,
+            "R": -8
+          }
+        },
+        "listenMemory": {
+          "default": {
+            "H": 3,
+            "T": 12,
+            "R": -6
+          }
+        }
+      },
+      "C": {
+        "rationalAnalysis": {
+          "default": {
+            "H": 10,
+            "T": -2,
+            "R": -5
+          }
+        },
+        "gentleCompanion": {
+          "default": {
+            "H": 2,
+            "T": 10,
+            "R": -5
+          }
+        },
+        "forcedPruning": {
+          "default": {
+            "H": 18,
+            "T": -12,
+            "R": 8
+          }
+        },
+        "coPlan": {
+          "default": {
+            "H": 7,
+            "T": 7,
+            "R": -8
+          }
+        },
+        "listenMemory": {
+          "default": {
+            "H": 3,
+            "T": 12,
+            "R": -6
+          }
+        }
+      }
+    },
+    "mainSteps": {
+      "1": [
+        {
+          "id": "daily",
+          "choices": {
+            "next": {
+              "effects": {}
+            }
+          }
+        }
+      ],
+      "2": [
+        {
+          "id": "daily",
+          "choices": {
+            "next": {
+              "effects": {}
+            }
+          }
+        }
+      ],
+      "3": [
+        {
+          "id": "daily",
+          "choices": {
+            "next": {
+              "effects": {}
+            }
+          }
+        }
+      ],
+      "4": [
+        {
+          "id": "daily",
+          "choices": {
+            "next": {
+              "effects": {}
+            }
+          }
+        }
+      ],
+      "5": [
+        {
+          "id": "daily",
+          "choices": {
+            "next": {
+              "effects": {}
+            }
+          }
+        }
+      ],
+      "6": [
+        {
+          "id": "daily",
+          "choices": {
+            "next": {
+              "effects": {}
+            }
+          }
+        }
+      ],
+      "7": [
+        {
+          "id": "daily",
+          "choices": {
+            "next": {
+              "effects": {}
+            }
+          }
+        }
+      ]
+    },
+    "coreChoices": {
+      "K1": {
+        "success": {
+          "cost": 1,
+          "grantsCore": true,
+          "effects": {},
+          "countsAsVisit": true
+        },
+        "fail": {
+          "cost": 1,
+          "grantsCore": false,
+          "effects": {},
+          "countsAsVisit": false
+        }
+      },
+      "K2": {
+        "success": {
+          "cost": 1,
+          "grantsCore": true,
+          "effects": {},
+          "countsAsVisit": true
+        }
+      },
+      "K3": {
+        "success": {
+          "cost": 1,
+          "grantsCore": true,
+          "effects": {},
+          "countsAsVisit": true
+        }
+      }
+    },
+    "failedCoreCanRetry": false,
+    "neglect": {
+      "H": -4,
+      "T": -3,
+      "R": 8
+    },
+    "remainingAP": "allow",
+    "finalRemainingAP": "allow",
+    "crisisNight": "skip",
+    "finalNight": "apply",
+    "rescueCountsAsVisit": true,
+    "rescueChoices": {
+      "A": {
+        "ordinary": {
+          "requiresCore": false,
+          "delta": {}
+        },
+        "special": {
+          "requiresCore": true,
+          "delta": {
+            "R": -20
+          }
+        }
+      },
+      "B": {
+        "ordinary": {
+          "requiresCore": false,
+          "delta": {}
+        },
+        "special": {
+          "requiresCore": true,
+          "delta": {
+            "R": -20
+          }
+        }
+      },
+      "C": {
+        "ordinary": {
+          "requiresCore": false,
+          "delta": {}
+        },
+        "special": {
+          "requiresCore": true,
+          "delta": {
+            "R": -20
+          }
+        }
+      }
+    },
+    "motherEffects": {
+      "support": {},
+      "shutdown": {}
+    }
+  },
+  "story": {
+    "schemaVersion": "2.1-candidate",
+    "source": "v21-demo-pending-content",
+    "speakers": [
+      {
+        "id": "fixture",
+        "name": "旁白"
+      }
+    ],
+    "assets": [],
+    "scenes": [
+      {
+        "id": "fixtureAfterMain",
+        "name": "療養院",
+        "assetStatus": "pending",
+        "background": null,
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "fixture",
+            "text": "（本段正式台詞待交付）",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      }
+    ],
+    "events": [
+      {
+        "id": "main-1-daily",
+        "title": "第 1 天・主線",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "next": {
+            "label": "繼續今日主線",
+            "afterScenes": [
+              "fixtureAfterMain"
+            ]
+          }
+        }
+      },
+      {
+        "id": "main-2-daily",
+        "title": "第 2 天・主線",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "next": {
+            "label": "繼續今日主線",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "main-3-daily",
+        "title": "第 3 天・主線",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "next": {
+            "label": "繼續今日主線",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "main-4-daily",
+        "title": "第 4 天・主線",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "next": {
+            "label": "繼續今日主線",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "main-5-daily",
+        "title": "第 5 天・主線",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "next": {
+            "label": "繼續今日主線",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "main-6-daily",
+        "title": "第 6 天・主線",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "next": {
+            "label": "繼續今日主線",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "main-7-daily",
+        "title": "第 7 天・主線",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "next": {
+            "label": "繼續今日主線",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "action-A-rationalAnalysis",
+        "title": "沈霧・理性分析",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "default": {
+            "label": "理性分析",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "action-A-gentleCompanion",
+        "title": "沈霧・溫柔陪伴",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "default": {
+            "label": "溫柔陪伴",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "action-A-forcedPruning",
+        "title": "沈霧・強制修剪",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "default": {
+            "label": "強制修剪",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "action-A-coPlan",
+        "title": "沈霧・共同制定療程",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "default": {
+            "label": "共同制定療程",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "action-A-listenMemory",
+        "title": "沈霧・聆聽回憶",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "default": {
+            "label": "聆聽回憶",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "action-B-rationalAnalysis",
+        "title": "夏藤・理性分析",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "default": {
+            "label": "理性分析",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "action-B-gentleCompanion",
+        "title": "夏藤・溫柔陪伴",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "default": {
+            "label": "溫柔陪伴",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "action-B-forcedPruning",
+        "title": "夏藤・強制修剪",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "default": {
+            "label": "強制修剪",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "action-B-coPlan",
+        "title": "夏藤・共同制定療程",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "default": {
+            "label": "共同制定療程",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "action-B-listenMemory",
+        "title": "夏藤・聆聽回憶",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "default": {
+            "label": "聆聽回憶",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "action-C-rationalAnalysis",
+        "title": "赤野・理性分析",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "default": {
+            "label": "理性分析",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "action-C-gentleCompanion",
+        "title": "赤野・溫柔陪伴",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "default": {
+            "label": "溫柔陪伴",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "action-C-forcedPruning",
+        "title": "赤野・強制修剪",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "default": {
+            "label": "強制修剪",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "action-C-coPlan",
+        "title": "赤野・共同制定療程",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "default": {
+            "label": "共同制定療程",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "action-C-listenMemory",
+        "title": "赤野・聆聽回憶",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "default": {
+            "label": "聆聽回憶",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "core-K1",
+        "title": "沈霧・核心事件",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "success": {
+            "label": "完成核心事件",
+            "afterScenes": []
+          },
+          "fail": {
+            "label": "暫不完成核心",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "core-K2",
+        "title": "夏藤・核心事件",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "success": {
+            "label": "完成核心事件",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "core-K3",
+        "title": "赤野・核心事件",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "success": {
+            "label": "完成核心事件",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "rescue-A",
+        "title": "沈霧・救援",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "ordinary": {
+            "label": "進行一般救援",
+            "afterScenes": []
+          },
+          "special": {
+            "label": "運用核心記憶救援",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "rescue-B",
+        "title": "夏藤・救援",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "ordinary": {
+            "label": "進行一般救援",
+            "afterScenes": []
+          },
+          "special": {
+            "label": "運用核心記憶救援",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "rescue-C",
+        "title": "赤野・救援",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "ordinary": {
+            "label": "進行一般救援",
+            "afterScenes": []
+          },
+          "special": {
+            "label": "運用核心記憶救援",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "mother",
+        "title": "裝置的最後抉擇",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "support": {
+            "label": "支持實驗",
+            "afterScenes": []
+          },
+          "shutdown": {
+            "label": "關閉裝置",
+            "afterScenes": []
+          }
+        }
+      }
+    ],
+    "endings": {
+      "good": {
+        "title": "共生之花",
+        "dialogueStatus": "pending",
+        "scenes": []
+      },
+      "normal": {
+        "title": "無菌溫室",
+        "dialogueStatus": "pending",
+        "scenes": []
+      },
+      "bad": {
+        "title": "枯萎殆盡",
+        "dialogueStatus": "pending",
+        "scenes": []
+      }
+    }
+  },
+  "personality": {
+    "mapping": {
+      "[\"main\",1,\"daily\",\"next\"]": null,
+      "[\"main\",2,\"daily\",\"next\"]": null,
+      "[\"main\",3,\"daily\",\"next\"]": null,
+      "[\"main\",4,\"daily\",\"next\"]": null,
+      "[\"main\",5,\"daily\",\"next\"]": null,
+      "[\"main\",6,\"daily\",\"next\"]": null,
+      "[\"main\",7,\"daily\",\"next\"]": null,
+      "[\"action\",\"A\",\"rationalAnalysis\",\"default\"]": null,
+      "[\"action\",\"A\",\"gentleCompanion\",\"default\"]": null,
+      "[\"action\",\"A\",\"forcedPruning\",\"default\"]": null,
+      "[\"action\",\"A\",\"coPlan\",\"default\"]": null,
+      "[\"action\",\"A\",\"listenMemory\",\"default\"]": null,
+      "[\"action\",\"B\",\"rationalAnalysis\",\"default\"]": null,
+      "[\"action\",\"B\",\"gentleCompanion\",\"default\"]": null,
+      "[\"action\",\"B\",\"forcedPruning\",\"default\"]": null,
+      "[\"action\",\"B\",\"coPlan\",\"default\"]": null,
+      "[\"action\",\"B\",\"listenMemory\",\"default\"]": null,
+      "[\"action\",\"C\",\"rationalAnalysis\",\"default\"]": null,
+      "[\"action\",\"C\",\"gentleCompanion\",\"default\"]": null,
+      "[\"action\",\"C\",\"forcedPruning\",\"default\"]": null,
+      "[\"action\",\"C\",\"coPlan\",\"default\"]": null,
+      "[\"action\",\"C\",\"listenMemory\",\"default\"]": null,
+      "[\"core\",\"K1\",\"success\"]": null,
+      "[\"core\",\"K1\",\"fail\"]": null,
+      "[\"core\",\"K2\",\"success\"]": null,
+      "[\"core\",\"K3\",\"success\"]": null,
+      "[\"rescue\",\"A\",\"ordinary\"]": null,
+      "[\"rescue\",\"A\",\"special\"]": null,
+      "[\"rescue\",\"B\",\"ordinary\"]": null,
+      "[\"rescue\",\"B\",\"special\"]": null,
+      "[\"rescue\",\"C\",\"ordinary\"]": null,
+      "[\"rescue\",\"C\",\"special\"]": null,
+      "[\"mother\",\"support\"]": null,
+      "[\"mother\",\"shutdown\"]": null
+    },
+    "unmapped": "reject",
+    "tie": "fallback",
+    "fallback": [
+      "I",
+      "S",
+      "F",
+      "J"
+    ]
+  },
+  "endings": {
+    "good": {
+      "kind": "all",
+      "conditions": [
+        {
+          "kind": "core",
+          "core": "K1",
+          "value": true
+        },
+        {
+          "kind": "core",
+          "core": "K2",
+          "value": true
+        },
+        {
+          "kind": "core",
+          "core": "K3",
+          "value": true
+        }
+      ]
+    },
+    "bad": {
+      "kind": "any",
+      "conditions": [
+        {
+          "kind": "stat",
+          "patient": "A",
+          "stat": "R",
+          "op": "eq",
+          "value": 100
+        },
+        {
+          "kind": "stat",
+          "patient": "B",
+          "stat": "R",
+          "op": "eq",
+          "value": 100
+        },
+        {
+          "kind": "stat",
+          "patient": "C",
+          "stat": "R",
+          "op": "eq",
+          "value": 100
+        }
+      ]
+    },
+    "overlap": "bad"
+  }
+}

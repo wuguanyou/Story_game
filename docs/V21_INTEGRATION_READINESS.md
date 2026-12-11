@@ -3,11 +3,11 @@
 - 盤點：2026-12-09（台灣時間）；基準 main `bb135ad`。
 - 來源：[團隊 2.1 精簡版企劃](https://docs.google.com/document/d/1RkgPCrzp30jZFTjfqep-FQwj-KWUxV3ju1Rpe-djOmY/edit?tab=t.q88tbmalbzni)。
 - 本文件為技術交接與驗收計畫，不代替文本／評分組決策，也不宣告 2.1 已採用。來源為當次讀取的企劃，正式整合前須重新核對最新版本。
-- 期末展示：12/21。現有公開試玩仍使用 2.0 候選 `acceptance`；不得把舊版七條驗收路線當成新版三種結局已驗收。
+- 期末展示：12/21。公開試玩改接 2.1 七天引擎，正式資料仍待交付；不得把合成路線當成正式規則與結局驗收。
 
 ## 0. 目前候選實作進度（2026-12-09）
 
-2026-12-11 更新：PR #93 已合併至 main `0ae9901`。公開部署仍使用 2.0，2.1 API 與開發入口未啟用；本機試玩可直接使用最新 main。以下保留候選基準的驗收證據，合併不代表正式規則已核定。
+2026-12-11 更新：PR #93 已合併至 main `0ae9901`。公開部署現改由溫室首頁串接七天 API；獨立開發頁仍不包含於正式建置。本機試玩可直接使用最新 main。以下保留候選基準的驗收證據，合併不代表正式規則已核定。
 
 [#93](https://github.com/wuguanyou/Story_game/pull/93) 已完成獨立 7 天候選引擎、MBTI、HTTP、多段主線、劇情驗證、開發頁、JSON 資料包匯入與素材預檢。最新 `4921095` [CI](https://github.com/wuguanyou/Story_game/actions/runs/48112487427) 4/4，324 後端、55 前端、5 素材測試，Chrome 三條合成 Day 7 路線皆通過。操作見[候選本機試玩文件](https://github.com/wuguanyou/Story_game/blob/49210956efc719ddf88bd26c7ee63bcc64e66b83/docs/V21_LOCAL_PREVIEW.md)。正式資料與正式 UI 仍未整合，下方為原始遷移盤點及正式驗收標準，不代表所有正式改版均未開始。
 

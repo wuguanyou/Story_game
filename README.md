@@ -15,15 +15,15 @@
 
 ## 目前版本
 
-**期末報告：2026-12-21。** 2026-12-11 已更新部署最新 main，公開入口仍使用 2.0（21 天）。2.1 七天候選程式碼已隨 PR #93 合併，但未啟用於公開服務；候選規則及正式交付仍待團隊核定。
+**期末報告：2026-12-21。** 2026-12-11 起公開入口更新為 **2.1 七天試玩版**，已接入七天引擎與 `/api/v21/games`。正式台詞、評分映射與結局門檻仍使用待交付／合成試玩資料，未宣告正式內容驗收完成。
 
 | 版本 | 位置 | 狀態 |
 | --- | --- | --- |
-| 2.0（21 天候選） | `main`，程式基準 `0ae9901`；部署分支 `deploy/render-demo` | 已更新公開試玩，首頁、序章、扣點與讀取進度檢查通過；規則與文本仍有候選項目 |
-| 2.1（7 天候選） | [已合併 PR #93](https://github.com/wuguanyou/Story_game/pull/93)，候選基準 `4921095` | 獨立引擎、API、開發試玩頁與資料匯入已合成驗收；公開服務未啟用其 API 或開發入口 |
+| 2.0（21 天候選） | 歷史參考入口 `?version=2.0` | 舊引擎與存檔保留，首頁預設不再進入此版本 |
+| 2.1（7 天試玩） | `main`；部署分支 `deploy/render-demo` | 溫室首頁與七天 API 已整合；第六天危機、第七天三結局、重新整理續玩已通過本機瀏覽器驗收 |
 | 正式期末展示 | [#37](https://github.com/wuguanyou/Story_game/issues/37) | 待核定版本、文本、評分及美術；整合與正式試玩未完成 |
 
-[公開試玩（2.0）](https://story-game-demo.onrender.com/) · [部署與連線檢查](docs/DEPLOYMENT.md) · [2.1 精簡版草案](https://docs.google.com/document/d/1RkgPCrzp30jZFTjfqep-FQwj-KWUxV3ju1Rpe-djOmY/edit?tab=t.q88tbmalbzni) · [2.1 本機試玩說明](docs/V21_LOCAL_PREVIEW.md)
+[公開試玩（2.1 七天版）](https://story-game-demo.onrender.com/) · [部署與連線檢查](docs/DEPLOYMENT.md) · [2.1 精簡版草案](https://docs.google.com/document/d/1RkgPCrzp30jZFTjfqep-FQwj-KWUxV3ju1Rpe-djOmY/edit?tab=t.q88tbmalbzni) · [2.1 本機試玩說明](docs/V21_LOCAL_PREVIEW.md)
 
 > [!IMPORTANT]
 > 2.0 的 `acceptance`／`acceptanceMidCandidate` 與 2.1 的合成規則均不代表正式核定。現有會話保存在記憶體，服務重啟／部署會清除；免費主機可能冷啟動。公開服務的程式基準及檢查結果見[部署紀錄](docs/DEPLOYMENT.md)。正式版本切換前不得以合成測試結果代替正式驗收。
@@ -31,7 +31,7 @@
 ## 開發進度
 
 - **main／2.0**：[PR #86](https://github.com/wuguanyou/Story_game/pull/86) 調查與證據候選流程、[PR #87](https://github.com/wuguanyou/Story_game/pull/87) 九張立繪、[PR #88](https://github.com/wuguanyou/Story_game/pull/88) Render、[PR #89](https://github.com/wuguanyou/Story_game/pull/89) 主選單續玩、[PR #90](https://github.com/wuguanyou/Story_game/pull/90) 並行與素材、[PR #91](https://github.com/wuguanyou/Story_game/pull/91) 同步鎖定均已合併。
-- **候選 2.1**：Day 1–7、5 AP（Day 6 除外）、三病患五種通用行動、多段主線、核心、危機、三結局、MBTI、獨立 HTTP、資料包與素材預檢。候選頁可實際走完三條合成路線；正式遊戲介面與核定資料未接入。
+- **候選 2.1**：Day 1–7、5 AP（Day 6 除外）、三病患五種通用行動、多段主線、核心、危機、三結局、MBTI、獨立 HTTP、資料包與素材預檢。溫室主頁已接入七天 API，三條合成路線可走完；正式台詞與核定評分資料仍待交付。
 - **下一步**：不再增加非必要功能。先確認 [#37](https://github.com/wuguanyou/Story_game/issues/37) 分工與採用版本，完成 #24–#29、#31/#34 交付，再由 #33、#35、#36 整合驗收。
 
 ## 專案管理
@@ -63,6 +63,7 @@
 
 ```powershell
 npm ci
+$env:V21_BUNDLE_FILE = (Resolve-Path backend/stories/v21-demo.json).Path
 $env:V2_CANDIDATE_PROFILE = 'acceptance' # 或選用待核定候選 'acceptanceMidCandidate'
 $env:V2_STORY_FILE = (Resolve-Path backend/stories/v2-story.json).Path
 $env:GAME_STORY_FILE = (Resolve-Path backend/stories/day-1-21.fixture.json).Path
@@ -71,22 +72,22 @@ npm run dev
 
 | 入口 | 操作 |
 | --- | --- |
-| [溫室正式版 V2／本機示範](http://127.0.0.1:5173/) | 拉繩開燈，選「開始遊戲」可選擇「進入正式版（V2 後端）」遊玩完整 21 天規則與 `v2-story.json`，或「進入本機流程預覽」試走本機示範。 |
+| [溫室 2.1 七天版／本機示範](http://127.0.0.1:5173/) | 拉繩開燈 → 開始遊戲 → 進入 2.1 七天版 → 開始七天療程。亦保留本機流程預覽。舊 21 天入口請加上 `?version=2.0`。 |
 | [V1 後端測試](http://127.0.0.1:5173/) | 拉繩開燈，開啟「關於遊戲」中的「後端測試模式」，建立新局。一般日用完 AP 後換日，第 15 天選擇「標記第 15 天測試事件完成」。 |
 | [V2 開發測試台](http://127.0.0.1:5173/v2-dev.html) | 除錯檢視用：建立新局或送出原始 JSON 指令，試跑路線見[前端串接交接](docs/V2_FRONTEND_INTEGRATION.md)與[V2 劇情指南](docs/V2_STORY_GUIDE.md)。 |
 | [API 健康檢查](http://127.0.0.1:3001/api/health) | 確認後端已啟動。 |
 
-以上為本機網址。前端埠以 Vite 終端顯示為準，按 `Ctrl+C` 停止服務。V2 候選設定預設停用。可用 `Remove-Item Env:V2_CANDIDATE_PROFILE, Env:V2_STORY_FILE, Env:GAME_STORY_FILE` 清除以上設定。只需開前端看本機示範時，執行 `npm run dev --workspace frontend`。
+以上為本機網址。前端埠以 Vite 終端顯示為準，按 `Ctrl+C` 停止服務。V2 候選設定預設停用。可用 `Remove-Item Env:V21_BUNDLE_FILE, Env:V2_CANDIDATE_PROFILE, Env:V2_STORY_FILE, Env:GAME_STORY_FILE` 清除以上設定。只需開前端看本機示範時，執行 `npm run dev --workspace frontend`。
 
 [Render Blueprint](render.yaml) 由 Express 提供前端建置與 API；PR #88 已修正 V2 候選設定與劇情檔路徑。本機環境仍按上列方式設定。
 
-### 2.1 獨立候選試玩（已合併，公開服務未啟用）
+### 2.1 開發試玩與正式入口
 
-如需本機試玩，可在最新 main 依[獨立啟動與 JSON 資料匯入說明](docs/V21_LOCAL_PREVIEW.md)操作。候選伺服器與 2.0 使用相同的本機埠，啟動前先停止 2.0；不要以候選設定覆蓋 Render。
+公開首頁已使用七天引擎。`V21_BUNDLE_FILE` 指向版本化的 JSON 資料包，預設部署資料為 `backend/stories/v21-demo.json`，保留合成數值與 pending 台詞標記。正式交付時請匯入並驗證核定資料。純開發入口仍依[獨立啟動說明](docs/V21_LOCAL_PREVIEW.md)操作，不包含於正式建置。
 
 ## 架構
 
-以下為公開服務使用的 main／2.0 架構；2.1 候選已合併程式碼，但以獨立本機伺服器試玩。
+公開入口使用 `App.jsx` → `V21StoryGame.jsx` → `v21GameApi.js` → `/api/v21/games`，由 `V21_BUNDLE_FILE` 載入七天資料。下圖保留 2.0 的相容架構；各版會話與本機存檔分開。
 
 ```mermaid
 flowchart LR
@@ -121,7 +122,7 @@ flowchart LR
 | Chrome | 過往 21 天候選驗收，線上重整續玩已驗證 | 三種合成 Day 7 結局（revision 39、36、48），重整與演出驗收 |
 | 正式資料／美術／平衡 | 未完成 | 未完成 |
 
-2026-12-11 整合檢查：324 項後端、55 項前端、5 項素材檢查器測試、型別檢查與正式建置通過；素材路徑檢查 12 筆，0 錯誤、1 pending 缺檔警告。線上序章、AP 扣點與讀取進度通過。候選的合成測試不證明正式結局可達。完整命令見 [.github/workflows/ci.yml](.github/workflows/ci.yml)。
+2026-12-11 七天版整合檢查：326 項後端、59 項前端、5 項素材檢查器測試、型別檢查與正式建置通過；素材路徑檢查 12 筆，0 錯誤、1 pending 缺檔警告。本機 Chrome 已由正式首頁走完七天三種合成結局，含手機畫面、Day 6 AP 0、演出確認與重整續玩。線上驗證見部署紀錄。候選的合成測試不證明正式結局可達。完整命令見 [.github/workflows/ci.yml](.github/workflows/ci.yml)。
 
 ## 交接文件
 

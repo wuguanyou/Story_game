@@ -4,10 +4,10 @@
 
 ## 目前基準
 
-2026-12-11 更新：#93 已合併至 main `0ae9901`，下列 12/09 的候選驗收基準保留供追溯。公開服務仍使用 2.0，已同步部署分支並通過線上 API 與前端資源檢查，見[部署紀錄](DEPLOYMENT.md)。這不代表 2.1 正式採用、文本或評分已核定。
+2026-12-11 更新：#93 已合併至 main `0ae9901`，下列 12/09 的候選驗收基準保留供追溯。公開服務更新為 2.1 七天試玩版，溫室首頁、七天 API 與版本化資料包已接入，見[部署紀錄](DEPLOYMENT.md)。這不代表 2.1 正式採用、文本或評分已核定。
 
 - main `cb822cb`：2.0 已合併 #86–#92，含部署、續玩、多人隔離、素材檢查及同步鎖；[CI 4/4，304 後端、52 前端](https://github.com/wuguanyou/Story_game/actions/runs/48106600921)。
-- [已合併 #93](https://github.com/wuguanyou/Story_game/pull/93) `4921095`：2.1 候選獨立引擎、資料驗證與本機前後端已完成合成驗收；[CI 4/4，324 後端、55 前端、5 素材測試、3/3 Chrome 合成路線](https://github.com/wuguanyou/Story_game/actions/runs/48112487427)。公開服務未啟用候選入口。
+- [已合併 #93](https://github.com/wuguanyou/Story_game/pull/93) `4921095`：2.1 候選獨立引擎、資料驗證與本機前後端已完成合成驗收；[CI 4/4，324 後端、55 前端、5 素材測試、3/3 Chrome 合成路線](https://github.com/wuguanyou/Story_game/actions/runs/48112487427)。公開服務由獨立的七天 API 載入試玩資料；開發頁不包含於正式建置。
 - [本機試玩與交付包操作](https://github.com/wuguanyou/Story_game/blob/49210956efc719ddf88bd26c7ee63bcc64e66b83/docs/V21_LOCAL_PREVIEW.md)；[2.1 交付欄位與正式驗收](V21_INTEGRATION_READINESS.md)。
 
 ## 開放工作
@@ -40,7 +40,7 @@
 
 ## 版本與 PR
 
-- #93 程式碼已合併，候選仍由獨立本機入口驗收；正式採用及資料驗收完成前，不切換公開服務至 2.1。
+- #93 程式碼已合併，依專案負責人 12/11 指示切換公開試玩為 2.1 七天版；正式文本、評分與美術交付仍由原 Issues 追蹤。
 - #8 舊原型保留供前端參考，不優先解衝突；是否關閉由前端組與 #7 確認。
 - README 是入口；Issues 是待辦與驗收；DECISIONS 只記正式決議及明確待決；DEVLOG 記實際里程碑。不要把合成範例寫成核定規則。
 

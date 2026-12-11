@@ -3,6 +3,7 @@ import BackendGame from './components/BackendGame.jsx';
 import TitleScreen, { readSettings } from './components/greenhouse/TitleScreen.jsx';
 import StoryGame from './components/greenhouse/StoryGame.jsx';
 import V2StoryGame, { readLastGameId } from './components/greenhouse/V2StoryGame.jsx';
+import V21StoryGame, { readV21GameId } from './components/greenhouse/V21StoryGame.jsx';
 import { story, START_NODE } from './stories/index.js';
 
 const STORAGE_KEY = 'greenhouse-ui-progress-v1';
@@ -15,7 +16,7 @@ function loadProgress() {
   return freshProgress();
 }
 
-export default function App() {
+export default function App({ legacy = new URLSearchParams(window.location.search).get('version') === '2.0' }) {
   const [settings, setSettings] = useState(readSettings);
   const [screen, setScreen] = useState('home');
   const [v2ResumeId, setV2ResumeId] = useState('');
@@ -58,7 +59,7 @@ export default function App() {
   }
 
   function enterV2(continueSaved = false) {
-    setV2ResumeId(continueSaved ? readLastGameId() : '');
+    setV2ResumeId(continueSaved ? (legacy ? readLastGameId() : readV21GameId()) : '');
     setScreen('v2');
   }
 
@@ -99,11 +100,11 @@ export default function App() {
   if (screen === 'v2') {
     return (
       <div className={`greenhouse-app text-${settings.textSize}${settings.reducedMotion ? ' reduce-motion' : ''}`}>
-        <V2StoryGame
+        {legacy ? <V2StoryGame
           settings={settings}
           resumeId={v2ResumeId}
           onExit={() => setScreen('home')}
-        />
+        /> : <V21StoryGame settings={settings} resumeId={v2ResumeId} onExit={() => setScreen('home')} />}
       </div>
     );
   }
@@ -133,7 +134,8 @@ export default function App() {
         onContinue={resume}
         onContinueV2={() => enterV2(true)}
         hasSave={hasSave}
-        hasV2Save={Boolean(readLastGameId())}
+        hasV2Save={Boolean(legacy ? readLastGameId() : readV21GameId())}
+        gameVersion={legacy ? '2.0' : '2.1'}
         settings={settings}
         onSettings={updateSettings}
       />
