@@ -107,3 +107,28 @@ jobs:
           assert.ok(game.story?.events?.some(event => event.id === 'prologue'), 'V2 prologue must load');
           console.log('Render demo startup, health, built frontend and V2 prologue passed.');
           NODE
+
+      - name: Browser-test 2.1 synthetic preview
+        if: matrix.os == 'ubuntu-latest' && matrix.node == '24'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -f frontend/dist/v21-dev.html
+          export V21_BROWSER_DEPS="$RUNNER_TEMP/v21-browser-deps"
+          npm install --prefix "$V21_BROWSER_DEPS" --no-save --package-lock=false --ignore-scripts playwright-core@1.65.2
+          export V21_CHROME="$(command -v google-chrome || command -v chromium)"
+          test -n "$V21_CHROME"
+          "$V21_CHROME" --version
+          setsid npm run dev:v21 -w backend > "$RUNNER_TEMP/v21-api.log" 2>&1 &
+          api_pid=$!
+          setsid npm run dev -w frontend > "$RUNNER_TEMP/v21-web.log" 2>&1 &
+          web_pid=$!
+          trap 'kill -- "-$api_pid" "-$web_pid" 2>/dev/null || true; cat "$RUNNER_TEMP/v21-api.log" "$RUNNER_TEMP/v21-web.log"' EXIT
+          for attempt in $(seq 1 45); do
+            api_status="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3001/api/v21/games/not-a-game || true)"
+            if test "$api_status" = 404 && curl --fail --silent http://127.0.0.1:5173/v21-dev.html >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          node scripts/check-v21-browser.mjs
