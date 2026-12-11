@@ -15,18 +15,18 @@
 
 ## 目前版本
 
-**期末報告：2026-12-21。** 截至 2026-12-09，保留 2.0 可玩的 main，另準備七天精簡候選版；尚無團隊正式採用或正式交付確認。
+**期末報告：2026-12-21。** 2026-12-11 已更新部署最新 main，公開入口仍使用 2.0（21 天）。2.1 七天候選程式碼已隨 PR #93 合併，但未啟用於公開服務；候選規則及正式交付仍待團隊核定。
 
 | 版本 | 位置 | 狀態 |
 | --- | --- | --- |
-| 2.0（21 天候選） | `main`，基準 `cb822cb` | 已部署過的公開試玩版本；規則與文本仍有候選項目 |
-| 2.1（7 天候選） | [Draft PR #93](https://github.com/wuguanyou/Story_game/pull/93)，`4921095` | 獨立引擎、API、開發試玩頁與資料匯入已合成驗收；未合併、未部署 |
+| 2.0（21 天候選） | `main`，程式基準 `0ae9901`；部署分支 `deploy/render-demo` | 已更新公開試玩，首頁、序章、扣點與讀取進度檢查通過；規則與文本仍有候選項目 |
+| 2.1（7 天候選） | [已合併 PR #93](https://github.com/wuguanyou/Story_game/pull/93)，候選基準 `4921095` | 獨立引擎、API、開發試玩頁與資料匯入已合成驗收；公開服務未啟用其 API 或開發入口 |
 | 正式期末展示 | [#37](https://github.com/wuguanyou/Story_game/issues/37) | 待核定版本、文本、評分及美術；整合與正式試玩未完成 |
 
-[公開試玩（2.0）](https://story-game-fhjk.onrender.com/) · [2.1 精簡版草案](https://docs.google.com/document/d/1RkgPCrzp30jZFTjfqep-FQwj-KWUxV3ju1Rpe-djOmY/edit?tab=t.q88tbmalbzni) · [2.1 本機試玩說明（候選分支）](https://github.com/wuguanyou/Story_game/blob/49210956efc719ddf88bd26c7ee63bcc64e66b83/docs/V21_LOCAL_PREVIEW.md)
+[公開試玩（2.0）](https://story-game-demo.onrender.com/) · [部署與連線檢查](docs/DEPLOYMENT.md) · [2.1 精簡版草案](https://docs.google.com/document/d/1RkgPCrzp30jZFTjfqep-FQwj-KWUxV3ju1Rpe-djOmY/edit?tab=t.q88tbmalbzni) · [2.1 本機試玩說明](docs/V21_LOCAL_PREVIEW.md)
 
 > [!IMPORTANT]
-> 2.0 的 `acceptance`／`acceptanceMidCandidate` 與 2.1 的合成規則均不代表正式核定。現有會話保存在記憶體，服務重啟／部署會清除；免費主機可能冷啟動。最新公開部署 SHA 尚未重新確認。正式版本切換前不得以合成測試結果代替正式驗收。
+> 2.0 的 `acceptance`／`acceptanceMidCandidate` 與 2.1 的合成規則均不代表正式核定。現有會話保存在記憶體，服務重啟／部署會清除；免費主機可能冷啟動。公開服務的程式基準及檢查結果見[部署紀錄](docs/DEPLOYMENT.md)。正式版本切換前不得以合成測試結果代替正式驗收。
 
 ## 開發進度
 
@@ -80,13 +80,13 @@ npm run dev
 
 [Render Blueprint](render.yaml) 由 Express 提供前端建置與 API；PR #88 已修正 V2 候選設定與劇情檔路徑。本機環境仍按上列方式設定。
 
-### 2.1 獨立候選試玩（不在 main）
+### 2.1 獨立候選試玩（已合併，公開服務未啟用）
 
-如需本機試玩，請使用 [PR #93](https://github.com/wuguanyou/Story_game/pull/93) 的候選分支，依[獨立啟動與 JSON 資料匯入說明](https://github.com/wuguanyou/Story_game/blob/49210956efc719ddf88bd26c7ee63bcc64e66b83/docs/V21_LOCAL_PREVIEW.md)操作。不要在 main 執行候選專用指令，也不要以候選設定覆蓋 Render。
+如需本機試玩，可在最新 main 依[獨立啟動與 JSON 資料匯入說明](docs/V21_LOCAL_PREVIEW.md)操作。候選伺服器與 2.0 使用相同的本機埠，啟動前先停止 2.0；不要以候選設定覆蓋 Render。
 
 ## 架構
 
-以下為 main／2.0 架構；2.1 候選仍在 #93。
+以下為公開服務使用的 main／2.0 架構；2.1 候選已合併程式碼，但以獨立本機伺服器試玩。
 
 ```mermaid
 flowchart LR
@@ -112,7 +112,7 @@ flowchart LR
 
 ## 測試結果
 
-| 驗收基準 | main 2.0（cb822cb） | Draft 2.1（4921095） |
+| 歷史驗收基準 | main 2.0（cb822cb） | 2.1 候選（4921095，現已合併） |
 | --- | --- | --- |
 | CI | [4/4](https://github.com/wuguanyou/Story_game/actions/runs/48106600921) | [4/4](https://github.com/wuguanyou/Story_game/actions/runs/48112487427) |
 | 後端 | 304/304 | 324/324 |
@@ -121,7 +121,7 @@ flowchart LR
 | Chrome | 過往 21 天候選驗收，線上重整續玩已驗證 | 三種合成 Day 7 結局（revision 39、36、48），重整與演出驗收 |
 | 正式資料／美術／平衡 | 未完成 | 未完成 |
 
-main 的 Render 啟動測試通過；現有素材路徑檢查 12 筆，0 錯誤、1 pending 缺檔警告。候選的合成測試不證明正式結局可達。完整命令見 [.github/workflows/ci.yml](.github/workflows/ci.yml)。
+2026-12-11 整合檢查：324 項後端、55 項前端、5 項素材檢查器測試、型別檢查與正式建置通過；素材路徑檢查 12 筆，0 錯誤、1 pending 缺檔警告。線上序章、AP 扣點與讀取進度通過。候選的合成測試不證明正式結局可達。完整命令見 [.github/workflows/ci.yml](.github/workflows/ci.yml)。
 
 ## 交接文件
 
