@@ -10,6 +10,7 @@
 - 建置 `npm ci && npm run build`，啟動 `npm start`。Express 同源提供首頁與 `/api/v21/games`，不需跨來源 API 設定。
 - 新增 `V21_BUNDLE_FILE=stories/v21-demo.json`；路徑相對於 npm workspace 的 `backend/` 啟動目錄。其餘設定與 `render.yaml` 一致。
 - `/api/version` 回傳 `version: "2.1"`、`days: 7`。七天資料未設定時回傳 503，無效資料使啟動失敗，不悄悄回退舊版。
+- 已上線遊戲提交 `5c00b2ae441beb9f326dc49a92de7876529c520c`，Render 部署 `dep-dcdmq10ae00c73fe0dtg` 狀態 live；其後驗收腳本與文件提交略過重複部署。
 - 舊版可加 `?version=2.0` 參考。七天 API 與 `greenhouse-v21-*` 存檔獨立，不將 21 天進度當作七天存檔。
 
 ## 資料與驗證
@@ -19,6 +20,7 @@
 - 後端 326/326、前端 59/59、型別檢查與正式建置通過。
 - 本機 Chrome 從正式首頁走完 Good／Normal／Bad 七天路線，revision 39／36／48。包含桌面、390px 手機、Day 6 AP 0、依序救援、三種結局與唯讀報告。
 - 重整後從主選單續玩保留遊戲 ID、revision、AP 與演出進度，不重複建立局次。
+- 線上已核對版本 2.1／7 天，並由公開首頁完成 Good 與手機 Normal 路線及重新整理續玩。瀏覽器使用實際公開 API 送出指令，另讀取同一局狀態核對，避免遠端 Chrome 丟棄 HTTP/2 回應內容造成驗收工具失效。
 - `scripts/check-v21-release.mjs` 驗證正式 Express build；設定 `V21_RELEASE_URL` 可測試線上站。Playwright 放在外部工具目錄，CI 沿用既有 `V21_BROWSER_DEPS` 與 `V21_CHROME`。
 - GitHub CI 包含七天啟動與正式首頁瀏覽器驗收。部署後須確認 Render 為 live，再核對線上版本及流程。
 

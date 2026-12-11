@@ -38,18 +38,17 @@ try {
     const isGame=r=>r.url().includes('/api/v21/games');
     const isCommand=r=>isGame(r)&&r.url().endsWith('/commands')&&r.request().method()==='POST';
     async function readView(response) {
-      await response.finished();
-      try { return await response.json(); }
-      catch(error) {
-        // Chrome can discard a remote HTTP/2 response body after navigation/reload.
-        // Confirm the same server session using a fresh browser-side GET instead.
-        if (!/No data found|body is not available/i.test(String(error))) throw error;
-        return page.evaluate(async url=>{
-          const result=await fetch(url.replace(/\/commands$/,''),{cache:'no-store'});
-          if(!result.ok)throw Error('Session read failed: '+result.status);
-          return result.json();
-        },response.url());
+      if (!process.env.V21_RELEASE_URL) return response.json();
+      // Remote Chrome may discard HTTP/2 response bodies. Read the same isolated
+      // session through Node's HTTP client after verifying the browser POST status.
+      let url=response.url().replace(/\/commands$/,'');
+      if(url.endsWith('/games')){
+        await page.waitForFunction(()=>localStorage.getItem('greenhouse-v21-last-game-id'));
+        url+='/'+await page.evaluate(()=>localStorage.getItem('greenhouse-v21-last-game-id'));
       }
+      const result=await fetch(url,{signal:AbortSignal.timeout(15000)});
+      assert.equal(result.status,200);
+      return result.json();
     }
     async function command(name,match){
       const [r]=await Promise.all([page.waitForResponse(isCommand),options(name).click()]);
