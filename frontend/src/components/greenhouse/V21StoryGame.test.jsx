@@ -41,6 +41,8 @@ it('多段演出須逐段確認，重載恢復段落與七天進度',async()=>{
   expect(await screen.findByText('第二段')).toBeTruthy();
   await click('確認演出，繼續');
   expect(screen.queryByLabelText('待播放演出')).toBeNull();
+  expect(screen.getByLabelText('可探索走廊')).toBeTruthy();
+  await click('進入沈霧病房');
   expect(screen.getByRole('button',{name:'共同制定療程'})).toBeTruthy();
   expect(fetch.mock.calls[2][0]).toBe('/api/v21/games/seven-day');
 });
@@ -50,7 +52,7 @@ it('請求結果不明會鎖定行動，成功同步後才能繼續',async()=>{
   render(<V21StoryGame session={session}/>);
   await click('開始七天療程');await click('繼續今日主線');
   expect(screen.getByRole('button',{name:'繼續今日主線'}).disabled).toBe(true);
-  await click('同步');
+  await click('重試連線');
   expect(screen.getByRole('button',{name:'繼續今日主線'}).disabled).toBe(false);
 });
 it('七天報告顯示結局與人格，且不再顯示可提交指令',()=>{
@@ -60,4 +62,42 @@ it('七天報告顯示結局與人格，且不再顯示可提交指令',()=>{
   expect(screen.getByRole('heading',{name:'無菌溫室'})).toBeTruthy();
   expect(screen.getByText('人格：ISFJ')).toBeTruthy();
   expect(screen.queryByRole('button',{name:'提交七天最終評估'})).toBeNull();
+});
+
+it('房門、轉角與返回走廊不送出遊戲指令，重新載入保留房間',async()=>{
+  const care=view(1,{phase:'care'});
+  const fetch=vi.fn(async()=>json(care));
+  const session=createCandidateSession({client:createCandidateClient({fetch}),retries:0});
+  await session.load('seven-day');
+  const mounted=render(<V21StoryGame session={session}/>);
+  expect(screen.getByLabelText('可探索走廊')).toBeTruthy();
+  await click('進入沈霧病房');
+  expect(screen.getByRole('heading',{name:'沈霧病房'})).toBeTruthy();
+  expect(screen.getByRole('button',{name:'共同制定療程'})).toBeTruthy();
+  expect(screen.queryByRole('button',{name:'結束今日，進入下一天'})).toBeNull();
+  await click('返回走廊');await click('前往東側走廊');await click('進入赤野病房');
+  expect(screen.getByRole('heading',{name:'赤野病房'})).toBeTruthy();
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(session.game.state.ap).toBe(5);
+  mounted.unmount();
+  const reloaded=createCandidateSession({client:createCandidateClient({fetch}),retries:0});
+  render(<V21StoryGame session={reloaded} resumeId="seven-day"/>);
+  expect(await screen.findByRole('heading',{name:'赤野病房'})).toBeTruthy();
+  expect(fetch.mock.calls[1][0]).toBe('/api/v21/games/seven-day');
+});
+
+it('第六天只開放後端允許的救援病房，鍵盤不能進入未開放房門',async()=>{
+  const rescue={type:'rescue',patient:'A',choice:'ordinary'};
+  const game=view(1,{phase:'rescue',day:6});
+  game.availableCommands=[rescue];
+  game.story.events=[{id:'rescue-A',title:'沈霧救援',scenes:[],options:[{label:'進行一般救援',command:rescue}]}];
+  const session={game,busy:false,syncRequired:false,subscribe:()=>()=>{}};
+  render(<V21StoryGame session={session}/>);
+  const closed=screen.getByRole('button',{name:'進入夏藤病房'});
+  expect(closed.getAttribute('aria-disabled')).toBe('true');
+  await act(async()=>fireEvent.keyDown(closed,{key:'Enter'}));
+  expect(screen.queryByRole('heading',{name:'夏藤病房'})).toBeNull();
+  await act(async()=>fireEvent.keyDown(screen.getByRole('button',{name:'進入沈霧病房'}),{key:'Enter'}));
+  expect(screen.getByRole('button',{name:'進行一般救援'})).toBeTruthy();
+  expect(screen.queryByRole('button',{name:'共同制定療程'})).toBeNull();
 });

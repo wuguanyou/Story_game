@@ -1,3 +1,49 @@
 @import './v2-story-game.css';
+
+.ward-scene { width: 100%; height: 100%; display: block; }
+.v21-explore-scene { position: absolute; inset: 82px 0 80px; z-index: 0; }
+.ward-door, .ward-turn { cursor: pointer; outline: none; }
+.ward-door-halo { transition: fill-opacity .2s, stroke-opacity .2s; }
+.ward-door.is-available:hover .ward-door-halo,
+.ward-door.is-available:focus-visible .ward-door-halo { fill-opacity: .24; stroke-width: 5; }
+.ward-door.is-locked { opacity: .48; cursor: not-allowed; }
+.ward-door:focus-visible, .ward-turn:focus-visible { outline: 2px solid #dae7cc; outline-offset: 7px; }
+.ward-turn:hover rect, .ward-turn:focus-visible rect { fill: #26382a; stroke-opacity: .8; }
+.v21-game .vn-interface.is-exploring { pointer-events: none; }
+.v21-game .vn-interface.is-exploring .vn-topbar,
+.v21-schedule, .v21-room-shortcuts, .v21-mobile-turn,
+.v21-game .vn-interface.is-exploring .v21-error { pointer-events: auto; }
+.v21-map-caption { position: absolute; top: 106px; left: 7%; right: 7%; }
+.v21-map-caption h1 { font-family: "PMingLiU", "Songti TC", serif; font-size: clamp(22px,2.3vw,32px); font-weight: 400; letter-spacing: .12em; margin: 12px 0; }
+.v21-map-caption > p:last-child { font-size: 12px; color: #9dad9f; letter-spacing: .12em; }
+.v21-room-shortcuts, .v21-mobile-turn { display: none; }
+.v21-schedule { position: absolute; bottom: 27px; right: 6%; display: grid; gap: 10px; justify-items: end; }
+.v21-schedule small { color: #9aac97; font-size: 11px; letter-spacing: .12em; }
+.v21-return { position: absolute; top: 94px; left: 5%; z-index: 3; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 10px 0; color: #ccdac1; border: 0; background: transparent; cursor: pointer; letter-spacing: .1em; }
+.v21-room-heading { display: flex; align-items: baseline; gap: 15px; margin: 0 0 15px; padding: 0 16px; color: #c9d8be; }
+.v21-room-heading span { font-size: 12px; letter-spacing: .16em; opacity: .6; }
+.v21-room-heading h2 { font-family: "PMingLiU", "Songti TC", serif; font-size: 21px; font-weight: 400; letter-spacing: .15em; margin: 0; }
+.v21-options button > small { margin-left: auto; white-space: nowrap; font-size: 11px; color: #a4b698; letter-spacing: .1em; }
+.v21-game.is-room .vn-portrait { height: 65%; left: 41%; opacity: .7; }
+.v21-error { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.v21-error button { border: 1px solid #98ac7e66; padding: 8px 12px; color: #dbe9cc; background: #12261c; cursor: pointer; }
+@media (max-width:700px) {
+  .v21-explore-scene { inset: 180px 0 155px; }
+  .v21-map-caption { top: 100px; }
+  .v21-map-caption h1 { font-size: 21px; margin: 7px 0; }
+  .v21-map-caption .v21-edition { font-size: 10px; }
+  .v21-map-caption > p:last-child { font-size: 11px; line-height: 1.7; }
+  .v21-room-shortcuts { position: absolute; left: 5%; right: 5%; bottom: 170px; display: flex; gap: 10px; }
+  .v21-room-shortcuts button { flex: 1; min-height: 44px; color: #d2dec9; border: 0; border-bottom: 1px solid #9eb08c66; background: #142319b8; cursor: pointer; font-size: 13px; }
+  .v21-room-shortcuts button:disabled { opacity: .38; cursor: not-allowed; }
+  .v21-mobile-turn { position: absolute; bottom: 116px; left: 5%; display: block; border: 0; background: transparent; color: #d0dfc4; padding: 12px 0; min-height: 44px; font-size: 13px; }
+  .v21-schedule { right: 5%; left: 5%; bottom: 24px; }
+  .v21-schedule > button { width: 100%; font-size: 13px; }
+  .v21-return { top: 100px; font-size: 12px; }
+  .v21-game.is-room .vn-portrait { left: 45%; height: 58%; opacity: .35; }
+  .v21-room-heading { padding: 0 12px; margin-bottom: 9px; }
+  .v21-room-heading h2 { font-size: 18px; }
+  .v21-error { flex-wrap: wrap; padding: 10px; }
+}
 .v21-game{min-height:680px}.v21-edition{font-size:12px;letter-spacing:.15em;color:#b6c9a8}.v21-build-note{font-size:12px;line-height:1.7;color:#a8b5a1}.v21-actions{align-self:end;justify-self:end;width:min(540px,49%);max-height:50vh;overflow:auto;grid-row:2;padding:12px 30px 12px 12px;margin-right:5vw;scrollbar-width:thin;z-index:2}.v21-patients,.v21-events{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}.v21-patients button,.v21-events button{border:0;border-bottom:1px solid #91aa6e44;background:#07120ca8;color:#c7d5bd;padding:9px 13px;cursor:pointer;line-height:1.5}.v21-patients button[aria-pressed=true],.v21-events button[aria-pressed=true]{color:#edf1dc;border-bottom-color:#c2d6a9;background:#26372599}.v21-options{display:grid;gap:5px}.v21-options button{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:12px 16px;border:0;border-bottom:1px solid #849f6e44;background:linear-gradient(90deg,#07110cc9,#17261ca3);color:#e1e9d7;cursor:pointer;min-height:46px;text-align:left;letter-spacing:.08em;line-height:1.6}.v21-options button:disabled{opacity:.45;cursor:wait}.v21-options button:hover:not(:disabled){background:#29402cc9}.v21-dialogue-lines{max-height:17vh;overflow:auto;font-size:var(--story-font);line-height:1.85;scrollbar-width:thin}.v21-dialogue-lines p{margin:8px 0}.v21-game .vn-dialogue{grid-row:3}.v21-game .vn-interface{display:grid;grid-template-rows:auto minmax(0,1fr) auto}.v21-sync{position:absolute;top:75px;left:5%;right:5%;text-align:center;color:#edc99a}.v21-overlay{position:absolute;inset:0;z-index:30;display:grid;place-items:center;background:#020704c9;padding:20px}.v21-overlay .v2-card{position:relative;max-height:85svh;overflow:auto}.v21-overlay button{margin:8px 8px 0 0}.v21-close{position:absolute;right:12px;top:10px;background:transparent;border:0;color:#dae3cf;cursor:pointer}.v21-history{line-height:1.8}.v21-report-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:28px 0}.v21-report-stats h2{font-size:18px}.v21-game .v2-report-wrap{grid-row:2 / span 2;max-height:80svh;overflow:auto;align-self:center}.v21-game .vn-portrait{opacity:.82}.v21-game .v2-lobby{position:absolute;inset:0}
 @media(max-width:700px){.v21-game{min-height:100svh}.v21-actions{width:94%;margin:0 3%;padding:8px;max-height:43svh}.v21-game .vn-dialogue{width:94%;margin-bottom:20px;min-height:180px;padding-right:10px;grid-template-columns:80px minmax(0,1fr);gap:12px}.v21-game .vn-avatar{--avatar-box-width:90px;left:0}.v21-dialogue-lines{font-size:16px;max-height:18svh}.v21-report-stats{grid-template-columns:1fr;gap:8px}.v21-game .vn-toolbar{gap:5px}.v21-game .v2-hud{gap:8px;padding:4px;font-size:11px}.v21-game .vn-topbar{gap:8px;flex-wrap:wrap}.v21-game .v2-card{padding:24px}.v21-game .vn-portrait{opacity:.45}}

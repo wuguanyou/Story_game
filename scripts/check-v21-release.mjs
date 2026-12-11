@@ -34,7 +34,9 @@ try {
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     page.on('dialog',dialog=>dialog.accept());
     const button=name=>page.getByRole('button',{name,exact:true});
-    const options=name=>page.locator('.v21-options').getByRole('button',{name,exact:true});
+    const options=name=>page.locator('.v21-options, .v21-schedule').getByRole('button',{name,exact:true});
+    let sentCommands=0;
+    page.on('request',request=>{if(request.url().endsWith('/commands')&&request.method()==='POST')sentCommands++;});
     const isGame=r=>r.url().includes('/api/v21/games');
     const isCommand=r=>isGame(r)&&r.url().endsWith('/commands')&&r.request().method()==='POST';
     async function readView(response) {
@@ -54,6 +56,8 @@ try {
       const [r]=await Promise.all([page.waitForResponse(isCommand),options(name).click()]);
       assert.equal(r.status(),200);const next=await readView(r);assert.ok(match(next),JSON.stringify(next.state));
       await page.getByTestId('v21-day').filter({hasText:String(next.state.day)}).waitFor();
+      await page.getByTestId('v21-ap').filter({hasText:new RegExp('^AP\\s*'+next.state.ap+'$')}).waitFor();
+      await page.waitForFunction(()=>!document.querySelector('.v21-options button:disabled'));
       return next;
     }
     async function title(){await button('拉動吊燈開關，點亮溫室').click();}
@@ -62,10 +66,20 @@ try {
       const [r]=await Promise.all([page.waitForResponse(r=>isGame(r)&&r.request().method()==='GET'),button('繼續遊戲').click()]);
       assert.equal(r.status(),200);const next=await readView(r);assert.equal(next.id,view.id);assert.equal(next.revision,view.revision);assert.deepEqual(next.state,view.state);return next;
     }
+    async function enterRoom(patient){
+      const name=({A:'沈霧病房',B:'夏藤病房',C:'赤野病房',device:'設備室'})[patient];
+      if(await page.getByRole('heading',{name,exact:true}).count())return;
+      const before=sentCommands;
+      if(await button('返回走廊').count())await button('返回走廊').click();
+      if(!await button('進入'+name).count())await button(['C','device'].includes(patient)?'前往東側走廊':'返回西側走廊').click();
+      await button('進入'+name).click();
+      await page.getByRole('heading',{name,exact:true}).waitFor();
+      assert.equal(sentCommands,before,'Walking must never send a game command or spend AP');
+    }
+    async function returnToCorridor(){if(await button('返回走廊').count())await button('返回走廊').click();}
     async function action(patient,id){
-      await page.getByRole('group',{name:'選擇病患'}).getByRole('button',{name:({A:'沈霧',B:'夏藤',C:'赤野'})[patient],exact:true}).click();
+      await enterRoom(patient);
       const name=id==='coPlan'?'共同制定療程':'強制修剪';
-      await page.getByRole('group',{name:'選擇事件'}).getByRole('button',{name,exact:true}).click();
       const ap=view.state.ap;view=await command(name,next=>next.state.ap===ap-1);
     }
     let view;
@@ -81,9 +95,15 @@ try {
           assert.equal(await options('結束今日，進入下一天').count(),0);
           if(target==='good')view=await reload(view);
           await options('確認演出，繼續').click();
+          await page.getByRole('region',{name:'可探索走廊'}).waitFor();
+          await page.screenshot({path:join(output,target+'-corridor-west.png')});
+          await button('前往東側走廊').click();
+          await page.screenshot({path:join(output,target+'-corridor-east.png')});
         }
         if(day===6){
-          for(const patient of ['A','B','C']) view=await command(target==='good'?'運用核心記憶救援':'進行一般救援',next=>next.state.rescues.includes(patient));
+          for(const patient of ['A','B','C']) {await enterRoom(patient);view=await command(target==='good'?'運用核心記憶救援':'進行一般救援',next=>next.state.rescues.includes(patient));}
+          await enterRoom('device');
+          await page.screenshot({path:join(output,target+'-device.png')});
           view=await command('關閉裝置',next=>next.state.phase==='crisisComplete');
           assert.equal(view.state.ap,0);
           await page.screenshot({path:join(output,target+'-day6.png')});
@@ -93,9 +113,10 @@ try {
           for(const patient of ['A','B','C'])await action(patient,'coPlan');
           const core=({2:'K1',3:'K2',4:'K3'})[day];
           if(target==='good'&&core){
-            const name=({K1:'沈霧',K2:'夏藤',K3:'赤野'})[core];
-            await page.getByRole('group',{name:'選擇病患'}).getByRole('button',{name,exact:true}).click();
-            await page.getByRole('group',{name:'選擇事件'}).getByRole('button',{name:name+'・核心事件',exact:true}).click();
+            const patient=({K1:'A',K2:'B',K3:'C'})[core];
+            const name=({A:'沈霧',B:'夏藤',C:'赤野'})[patient];
+            await enterRoom(patient);
+            await options(name+'・核心事件').click();
             view=await command('完成核心事件',next=>next.state.cores[core]===true);
           }
         }
@@ -104,8 +125,9 @@ try {
           assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'horizontal overflow');
           if(target==='good')view=await reload(view);
         }
-        if(day<7)view=await command('結束今日，進入下一天',next=>next.state.day===day+1);
+        if(day<7){await returnToCorridor();view=await command('結束今日，進入下一天',next=>next.state.day===day+1);}
       }
+      await returnToCorridor();
       view=await command('提交七天最終評估',next=>next.state.phase==='finished'&&next.state.ending===target);
       await page.getByRole('heading',{name:({good:'共生之花',normal:'無菌溫室',bad:'枯萎殆盡'})[target],exact:true}).waitFor();
       assert.equal(view.availableCommands.length,0);assert.deepEqual(errors,[]);

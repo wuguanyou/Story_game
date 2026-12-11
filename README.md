@@ -20,10 +20,12 @@
 | 版本 | 位置 | 狀態 |
 | --- | --- | --- |
 | 2.0（21 天候選） | 歷史參考入口 `?version=2.0` | 舊引擎與存檔保留，首頁預設不再進入此版本 |
-| 2.1（7 天試玩） | `main`；部署分支 `deploy/render-demo` | 溫室首頁與七天 API 已整合；第六天危機、第七天三結局、重新整理續玩已通過本機瀏覽器驗收 |
+| 2.1（7 天試玩） | `main`；部署分支 `deploy/render-demo` | 已整合 SVG 2.5D 走廊、房門與病房操作；第六天危機、第七天三結局、重整續玩與位置恢復納入瀏覽器驗收 |
 | 正式期末展示 | [#37](https://github.com/wuguanyou/Story_game/issues/37) | 待核定版本、文本、評分及美術；整合與正式試玩未完成 |
 
 [公開試玩（2.1 七天版）](https://story-game-demo.onrender.com/) · [部署與連線檢查](docs/DEPLOYMENT.md) · [2.1 精簡版草案](https://docs.google.com/document/d/1RkgPCrzp30jZFTjfqep-FQwj-KWUxV3ju1Rpe-djOmY/edit?tab=t.q88tbmalbzni) · [2.1 本機試玩說明](docs/V21_LOCAL_PREVIEW.md)
+
+遊玩流程：每日主線 → 2.5D 走廊點選房門 → 房內照護／核心事件 → 返回走廊結束今日。西側有 101／102 病房，轉角後可到 103 病房與設備室。走動不扣 AP，救援順序依後端開放。[房間與功能配置](docs/WARD_EXPLORATION.md) · [六張可編輯 SVG 草圖](frontend/public/assets/ward-sketches/)
 
 > [!IMPORTANT]
 > 2.0 的 `acceptance`／`acceptanceMidCandidate` 與 2.1 的合成規則均不代表正式核定。現有會話保存在記憶體，服務重啟／部署會清除；免費主機可能冷啟動。公開服務的程式基準及檢查結果見[部署紀錄](docs/DEPLOYMENT.md)。正式版本切換前不得以合成測試結果代替正式驗收。
@@ -122,7 +124,7 @@ flowchart LR
 | Chrome | 過往 21 天候選驗收，線上重整續玩已驗證 | 三種合成 Day 7 結局（revision 39、36、48），重整與演出驗收 |
 | 正式資料／美術／平衡 | 未完成 | 未完成 |
 
-2026-12-11 七天版整合檢查：326 項後端、59 項前端、5 項素材檢查器測試、型別檢查與正式建置通過；素材路徑檢查 12 筆，0 錯誤、1 pending 缺檔警告。本機 Chrome 已由正式首頁走完七天三種合成結局，含手機畫面、Day 6 AP 0、演出確認與重整續玩。線上驗證見部署紀錄。候選的合成測試不證明正式結局可達。完整命令見 [.github/workflows/ci.yml](.github/workflows/ci.yml)。
+2026-12-11 七天版整合檢查：326 項後端、64 項前端、5 項素材檢查器測試、型別檢查與正式建置通過；素材路徑檢查 12 筆，0 錯誤、1 pending 缺檔警告。本機 Chrome 已由正式首頁走完七天三種合成結局，含手機畫面、Day 6 AP 0、演出確認與重整續玩。線上驗證見部署紀錄。候選的合成測試不證明正式結局可達。完整命令見 [.github/workflows/ci.yml](.github/workflows/ci.yml)。
 
 ## 交接文件
 

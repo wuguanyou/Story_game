@@ -10,7 +10,8 @@
     "art:sync": "node scripts/sync-v2-assets.cjs",
     "predev": "npm run art:sync",
     "dev": "concurrently -n WEB,API -c cyan,magenta \"npm run dev -w frontend\" \"npm run dev -w backend\"",
-    "build": "npm run build -w frontend",
+    "sketches:export": "node --import tsx scripts/export-ward-sketches.mjs",
+    "build": "npm run sketches:export && npm run build -w frontend",
     "start": "npm run start -w backend"
 },
   "devDependencies": {

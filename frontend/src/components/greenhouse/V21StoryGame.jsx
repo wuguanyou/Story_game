@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ChevronRight, History, Menu, RefreshCw, X } from 'lucide-react';
+import { Activity, ArrowLeft, ChevronRight, History, Menu, RefreshCw, X } from 'lucide-react';
 import { createCandidateSession, commandKey } from '../../api/v21GameApi.js';
 import { describeV2ApiError } from '../../api/v2GameApi.js';
 import GreenhouseScene from './GreenhouseScene.jsx';
+import { CorridorScene, RoomScene } from './WardScene.jsx';
+import { WARD_ROOMS, accessibleRooms, commandRoom, normalizeWardLocation } from './wardLayout.js';
 import './styles/v21-story-game.css';
 
 const SAVE = 'greenhouse-v21-last-game-id';
@@ -16,6 +18,7 @@ function read(key, fallback='') { try { return localStorage.getItem(key) ?? fall
 function write(key,value) { try { localStorage.setItem(key,String(value)); } catch { /* Memory state still works. */ } }
 const playedKey = id => 'greenhouse-v21-played-' + id;
 const stepKey = (id,rev) => `greenhouse-v21-step-${id}-${rev}`;
+const locationKey = id => 'greenhouse-v21-location-' + id;
 export const readV21GameId = () => read(SAVE);
 function steps(scenes=[]) { return scenes.flatMap(scene => scene.lines.length ? scene.lines.map(line=>({scene,line})) : [{scene,line:null}]); }
 export function v21CommandLabel(command, label) {
@@ -50,7 +53,8 @@ export default function V21StoryGame({settings={textSize:'standard'},resumeId=''
   const [error,setError]=useState('');
   const [loadId,setLoadId]=useState(resumeId || readV21GameId);
   const [selected,setSelected]=useState('');
-  const [patient,setPatient]=useState('A');
+  const [navigation,setNavigation]=useState({day:0,corridor:'west',room:null});
+  const navigationGame=useRef('');
   const [panel,setPanel]=useState(null);
   const [played,setPlayed]=useState(0);
   const [cursor,setCursor]=useState(0);
@@ -74,6 +78,17 @@ export default function V21StoryGame({settings={textSize:'standard'},resumeId=''
     setSelected('');
   },[game?.id]);
   const pending=game?.story?.presentations.find(p=>p.revision>played);
+  const allowedRooms=accessibleRooms(game);
+  const accessKey=allowedRooms.join(',');
+  useEffect(()=>{
+    if(!game || pending)return;
+    const changedGame=navigationGame.current!==game.id;
+    navigationGame.current=game.id;
+    let saved;
+    if(changedGame){try{saved=JSON.parse(read(locationKey(game.id),'null'));}catch{saved=null;}}
+    setNavigation(previous=>normalizeWardLocation(game,changedGame?saved:previous));
+    setSelected('');
+  },[game?.id,state?.day,state?.phase,accessKey,pending?.revision]);
   useEffect(()=>{setCursor(pending ? Number(read(stepKey(game.id,pending.revision),'0')) || 0 : 0);},[game?.id,pending?.revision]);
   useEffect(()=>{
     const sync=e=>{if(game?.id && e.key===playedKey(game.id))setPlayed(Number(e.newValue)||0);};
@@ -82,26 +97,38 @@ export default function V21StoryGame({settings={textSize:'standard'},resumeId=''
   },[game?.id]);
   useEffect(()=>{const key=e=>{if(e.key==='Escape')setPanel(p=>p?null:'menu');};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[]);
   const events=game?.story?.events ?? [];
-  const visibleEvents=state?.phase==='care' ? events.filter(event=>event.options.some(({command:c})=>c.patient===patient || CORE_PATIENT[c.core]===patient)) : events;
+  const exploring=!!state && !pending && ['care','rescue','mother','crisisComplete'].includes(state.phase);
+  const corridor=exploring && !navigation.room;
+  const room=exploring && navigation.room ? WARD_ROOMS[navigation.room] : null;
+  const sceneRoom=room??(pending&&navigation.day===state?.day?WARD_ROOMS[navigation.room]:null);
+  const visibleEvents=exploring ? events.filter(event=>event.options.some(({command})=>commandRoom(command)===navigation.room)) : events;
   const active=visibleEvents.find(event=>event.id===selected) ?? visibleEvents[0];
   const mapped=new Set(events.flatMap(event=>event.options.map(option=>commandKey(option.command))));
   const other=(game?.availableCommands??[]).filter(command=>!mapped.has(commandKey(command)));
+  const schedule=other.filter(command=>['advance','submit'].includes(command.type));
   const pendingSteps=steps(pending?.scenes);
   const current=pending ? pendingSteps[Math.min(cursor,pendingSteps.length-1)] : steps(active?.scenes)[0];
   const scene=current?.scene;
   const line=current?.line;
-  const selectedPatient=active?.options[0]?.command.patient ?? CORE_PATIENT[active?.options[0]?.command.core];
-  const portrait=line?.portrait ?? (selectedPatient ? {path:`/assets/characters/${selectedPatient}-i.PNG`} : null);
+  const selectedPatient=corridor?null:(NAMES[line?.speaker?.id]?line.speaker.id:null) ?? (sceneRoom?.patient?sceneRoom.id:null) ?? active?.options[0]?.command.patient ?? CORE_PATIENT[active?.options[0]?.command.core];
+  const portrait=line?.portrait ?? (NAMES[selectedPatient] ? {path:`/assets/characters/${selectedPatient}-i.PNG`} : null);
   const locked=busy || session.syncRequired || !!pending;
   function advancePresentation() {
     if (!pending) return;
     if (cursor+1<pendingSteps.length) {const next=cursor+1;write(stepKey(game.id,pending.revision),next);setCursor(next);}
     else {const next=Math.max(pending.revision,Number(read(playedKey(game.id),'0'))||0);write(playedKey(game.id),next);setPlayed(next);}
   }
-  const root=`vn-game v2-game v21-game text-${settings.textSize}${state?.day===6?' is-crisis':''}`;
+  const root=`vn-game v2-game v21-game text-${settings.textSize}${state?.day===6?' is-crisis':''}${corridor?' is-corridor':room?' is-room':''}`;
   const submit=command=>run(()=>session.send(command));
+  const choiceEvent=state?.phase==='care'?visibleEvents.find(event=>event.id===selected && (event.options.length>1 || event.options[0]?.command.type==='core')):null;
+  function navigate(next){if(locked)return;const value={day:state.day,...next};setNavigation(value);setSelected('');write(locationKey(game.id),JSON.stringify(value));}
+  function enterRoom(id){if(allowedRooms.includes(id))navigate({corridor:WARD_ROOMS[id].corridor,room:id});}
+  function submitSchedule(command){if(command.type==='advance'&&state.ap>0&&!window.confirm(`今天還有 ${state.ap} AP，仍要結束今日？`))return;submit(command);}
   return <main className={root}>
-    <div className="vn-stage" aria-hidden="true"><Asset key={scene?.background?.path??'default'} asset={scene?.background} className="vn-background" fallback={<GreenhouseScene/>}/><div className="vn-scene-light"/><Asset key={portrait?.path??'none'} asset={portrait} className="vn-portrait"/><div className="vn-vignette"/></div>
+    {!corridor&&<div className="vn-stage" aria-hidden="true"><Asset key={scene?.background?.path??sceneRoom?.id??'default'} asset={scene?.background} className="vn-background" fallback={sceneRoom?<RoomScene room={sceneRoom.id}/>:<GreenhouseScene/>}/><div className="vn-scene-light"/><Asset key={portrait?.path??'none'} asset={portrait} className="vn-portrait"/><div className="vn-vignette"/></div>}
+    {corridor&&<section className="v21-explore-scene" aria-label="可探索走廊" inert={panel!==null}>
+      <CorridorScene corridor={navigation.corridor} availableRooms={locked?[]:allowedRooms} disabled={locked} crisis={state.day===6} onEnter={enterRoom} onTurn={next=>navigate({corridor:next,room:null})}/>
+    </section>}
     {!state ? <section className="v2-lobby"><div className="v2-card">
       <p className="v21-edition">植心溫室 · 2.1</p><h1>七天的療程</h1><p className="v2-muted">每日主線、三位病患的照護、第六天危機與最終評估。</p>
       <p className="v21-build-note">試玩資料：正式台詞與評分仍待交付。</p>
@@ -109,23 +136,29 @@ export default function V21StoryGame({settings={textSize:'standard'},resumeId=''
       <div className="v2-lobby-actions"><button className="v2-btn-primary" disabled={busy} onClick={()=>run(()=>session.start())}>{busy?'正在連線…':'開始七天療程'}</button>
       {loadId&&<button className="v2-btn-secondary" disabled={busy} onClick={()=>run(()=>session.load(loadId))}>讀取七天進度</button>}
       <button className="v2-btn-secondary" onClick={onExit}><ArrowLeft size={16}/>返回主選單</button></div>
-    </div></section> : <div className="vn-interface" inert={panel!==null}>
+    </div></section> : <div className={`vn-interface${corridor?' is-exploring':''}`} inert={panel!==null}>
       <header className="vn-topbar"><div className="v2-hud" aria-label="遊戲進度"><span data-testid="v21-day">第 <strong>{state.day}</strong> 天 / 7</span><span data-testid="v21-ap">AP <strong>{state.ap}</strong></span><span>{PHASES[state.phase]}</span><span className="v21-edition">2.1 試玩版</span></div>
-        <nav className="vn-toolbar" aria-label="遊戲工具"><button onClick={()=>setPanel('history')}><History size={15}/>紀錄</button><button disabled={busy} onClick={()=>run(()=>session.refresh())}><RefreshCw size={15}/>同步</button><button onClick={()=>setPanel('menu')}><Menu size={16}/>選單</button></nav></header>
-      {error&&<p className="vn-toast" role="alert">{error}</p>}
-      {session.syncRequired&&<p className="v21-sync" role="status">操作結果待確認，請先按「同步」。</p>}
+        <nav className="vn-toolbar" aria-label="遊戲工具"><button onClick={()=>setPanel('status')}><Activity size={15}/>病歷</button><button onClick={()=>setPanel('history')}><History size={15}/>對話紀錄</button><button onClick={()=>setPanel('menu')}><Menu size={16}/>選單</button></nav></header>
+      {error&&<div className="vn-toast v21-error" role="alert"><span>{error}</span><button disabled={busy} onClick={()=>run(()=>session.refresh())}>重試連線</button></div>}
+      {session.syncRequired&&<p className="v21-sync" role="status">操作結果待確認，請先重試連線。</p>}
       {state.phase==='finished' && !pending ? <section className="v2-report-wrap" aria-label="七天最終報告">
         <p className="v21-edition">七天療程 · 最終評估</p><h1>{game.story?.ending?.title?.startsWith('ending-')?ENDINGS[state.ending]:game.story?.ending?.title??ENDINGS[state.ending]}</h1>
         <p>人格：{state.personality.result?.type ?? '未完整判定'}</p><p className="v21-build-note">目前使用試玩資料，結局條件與人格評分仍待核定。</p>
         <div className="v21-report-stats">{Object.entries(state.patients).map(([id,s])=><div key={id}><h2>{NAMES[id]}</h2><p>治癒 {s.H} · 信任 {s.T} · 風險 {s.R}</p></div>)}</div>
         <button className="v2-btn-secondary" onClick={onExit}>返回主選單</button>
-      </section> : <>
+      </section> : corridor ? <>
+        <div className="v21-map-caption"><p className="v21-edition">療養院 · {navigation.corridor==='west'?'西側走廊':'東側走廊'}</p><h1>{state.phase==='rescue'?'尋找需要救援的病房':state.phase==='mother'?'前往設備室':state.phase==='crisisComplete'?'危機暫歇':'選擇要前往的房間'}</h1><p>{state.phase==='crisisComplete'?'準備好後，結束今日。':'點選房門進入，沿箭頭走向另一側。'}</p></div>
+        <div className="v21-room-shortcuts" role="group" aria-label="目前走廊房間">{Object.values(WARD_ROOMS).filter(info=>info.corridor===navigation.corridor).map(info=><button key={info.id} disabled={locked||!allowedRooms.includes(info.id)} onClick={()=>enterRoom(info.id)}>{info.number} · {info.patient??info.name}</button>)}</div>
+        <button className="v21-mobile-turn" disabled={locked} onClick={()=>navigate({corridor:navigation.corridor==='west'?'east':'west',room:null})}>{navigation.corridor==='west'?'轉角 → 東側走廊':'← 返回西側走廊'}</button>
+        <div className="v21-schedule" aria-label="日程操作">{schedule.map(command=><button key={command.type} className="v2-btn-primary" disabled={locked} onClick={()=>submitSchedule(command)}>{v21CommandLabel(command)}<ChevronRight size={16}/></button>)}<small>走動與進出房間不消耗 AP</small></div>
+      </> : <>
+        {room&&<button className="v21-return" disabled={locked} onClick={()=>navigate({corridor:navigation.corridor,room:null})}><ArrowLeft size={16}/>返回走廊</button>}
         <section className="v21-actions" aria-label="七天遊戲操作">
-          {!pending && state.phase==='care' && <div className="v21-patients" role="group" aria-label="選擇病患">{Object.entries(NAMES).map(([id,name])=><button key={id} aria-pressed={patient===id} onClick={()=>{setPatient(id);setSelected('');}}>{name}</button>)}</div>}
-          {!pending && visibleEvents.length>1 && <div className="v21-events" role="group" aria-label="選擇事件">{visibleEvents.map(event=><button key={event.id} aria-pressed={active?.id===event.id} onClick={()=>setSelected(event.id)}>{eventTitle(event)}</button>)}</div>}
+          {room&&<div className="v21-room-heading"><span>{room.number}</span><h2>{room.name}</h2></div>}
           <div className="v21-options">{pending ? <button onClick={advancePresentation} disabled={busy}>{cursor+1<pendingSteps.length?'下一段':'確認演出，繼續'}<ChevronRight size={16}/></button> : <>
-            {active?.options.map(option=><button key={commandKey(option.command)} disabled={locked} onClick={()=>submit(option.command)}>{v21CommandLabel(option.command,option.label)}<ChevronRight size={16}/></button>)}
-            {other.map(command=><button key={commandKey(command)} disabled={locked} onClick={()=>{if(command.type==='advance' && state.ap>0 && !window.confirm(`今天還有 ${state.ap} AP，仍要結束今日？`))return;submit(command);}}>{v21CommandLabel(command)}<ChevronRight size={16}/></button>)}
+            {room&&state.phase==='care'&&!choiceEvent?visibleEvents.map(event=><button key={event.id} disabled={locked} aria-label={eventTitle(event)} onClick={()=>{setSelected(event.id);if(event.options.length===1&&event.options[0].command.type!=='core')submit(event.options[0].command);}}><span>{eventTitle(event)}</span><small>{event.options[0]?.command.type==='action'?'1 AP':'核心事件'}</small><ChevronRight size={16}/></button>):(choiceEvent??active)?.options.map(option=><button key={commandKey(option.command)} disabled={locked} onClick={()=>submit(option.command)}>{v21CommandLabel(option.command,option.label)}<ChevronRight size={16}/></button>)}
+            {choiceEvent&&<button disabled={locked} onClick={()=>setSelected('')}>返回照護行動<ArrowLeft size={16}/></button>}
+            {room&&visibleEvents.length===0&&<p className="v21-build-note">今天的行動點已用完。可以查看病歷，或返回走廊結束今日。</p>}
           </>}</div>
         </section>
         <section className="vn-dialogue" aria-label={pending?'待播放演出':'當日劇情'}>
@@ -137,10 +170,10 @@ export default function V21StoryGame({settings={textSize:'standard'},resumeId=''
         </section>
       </>}
     </div>}
-    {panel&&<div className="v21-overlay"><section className="v2-card" role="dialog" aria-modal="true" aria-label={panel==='history'?'照護紀錄':'遊戲選單'}>
-      <button className="v21-close" aria-label="關閉視窗" autoFocus onClick={()=>setPanel(null)}><X size={20}/></button><h2>{panel==='history'?'照護紀錄':'遊戲選單'}</h2>
-      {panel==='history'?<div className="v21-history"><p>第 {state?.day} 天 · {PHASES[state?.phase]}</p>{Object.entries(state?.patients??{}).map(([id,s])=><p key={id}>{NAMES[id]}：治癒 {s.H}／信任 {s.T}／風險 {s.R}</p>)}<p>核心：{Object.entries(state?.cores??{}).map(([core,done])=>`${NAMES[CORE_PATIENT[core]]}${done?' ✓':' —'}`).join('　')}</p>{game?.story?.presentations.flatMap(p=>p.scenes.flatMap(s=>s.lines.map((l,i)=><p key={p.revision+'-'+s.id+'-'+i}>{l.speaker.name}：{l.text}</p>)))}</div>:
-        <><p className="v2-muted">進度會在每次操作後同步。伺服器重啟後需要重新開始。</p><button className="v2-btn-primary" onClick={()=>setPanel(null)}>繼續療程</button><button className="v2-btn-secondary" onClick={onExit}>返回主選單</button></>}
+    {panel&&<div className="v21-overlay"><section className="v2-card" role="dialog" aria-modal="true" aria-label={panel==='status'?'病歷':panel==='history'?'對話紀錄':'遊戲選單'}>
+      <button className="v21-close" aria-label="關閉視窗" autoFocus onClick={()=>setPanel(null)}><X size={20}/></button><h2>{panel==='status'?'病歷':panel==='history'?'對話紀錄':'遊戲選單'}</h2>
+      {panel==='status'?<div className="v21-history"><p>第 {state?.day} 天 · {PHASES[state?.phase]}</p>{Object.entries(state?.patients??{}).map(([id,s])=><p key={id}>{NAMES[id]}：治癒 {s.H}／信任 {s.T}／風險 {s.R}</p>)}<p>核心：{Object.entries(state?.cores??{}).map(([core,done])=>`${NAMES[CORE_PATIENT[core]]}${done?' ✓':' —'}`).join('　')}</p></div>:panel==='history'?<div className="v21-history">{game?.story?.presentations.some(p=>p.scenes.some(s=>s.lines.length))?game.story.presentations.flatMap(p=>p.scenes.flatMap(s=>s.lines.map((l,i)=><p key={p.revision+'-'+s.id+'-'+i}>{l.speaker.name}：{l.text}</p>))):<p>目前沒有已發生的對話紀錄。</p>}</div>:
+        <><p className="v2-muted">進度會在每次操作後同步。伺服器重啟後需要重新開始。</p><button className="v2-btn-primary" onClick={()=>setPanel(null)}>繼續療程</button><button className="v2-btn-secondary" disabled={busy} onClick={()=>run(()=>session.refresh())}><RefreshCw size={15}/>重新同步</button><button className="v2-btn-secondary" onClick={onExit}>返回主選單</button></>}
     </section></div>}
   </main>;
 }
