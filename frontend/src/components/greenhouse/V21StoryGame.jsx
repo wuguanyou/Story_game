@@ -42,11 +42,19 @@ function eventTitle(event) {
   if (command.type==='rescue') return NAMES[command.patient]+'・救援';
   return event.title.startsWith('main-') ? '今日主線' : event.title;
 }
-function Asset({asset,className,alt='',fallback=null}) {
-  const [failed,setFailed]=useState(false);
-  return asset?.path && !failed ? <img className={className} src={asset.path} alt={alt} onError={()=>setFailed(true)}/> : fallback;
-}
+function Asset({asset, className, characterId, alt='', fallback=null}) {
+  const [failed, setFailed] = useState(false);
 
+  return asset?.path && !failed ? (
+    <img
+      className={className}
+      data-character={characterId}
+      src={asset.path}
+      alt={alt}
+      onError={() => setFailed(true)}
+    />
+  ) : fallback;
+}
 export default function V21StoryGame({settings={textSize:'standard'},resumeId='',onExit=()=>{},session:supplied}) {
   const [session]=useState(()=>supplied ?? createCandidateSession());
   const [snap,setSnap]=useState(()=>({game:session.game,busy:session.busy}));
@@ -109,9 +117,23 @@ export default function V21StoryGame({settings={textSize:'standard'},resumeId=''
   const pendingSteps=steps(pending?.scenes);
   const current=pending ? pendingSteps[Math.min(cursor,pendingSteps.length-1)] : steps(active?.scenes)[0];
   const scene=current?.scene;
+  const background =
+  state?.phase === 'finished' && !pending
+    ? {
+        path: `/assets/backgrounds/ending-${state.ending}.png`
+      }
+    : scene?.background ?? {
+        path: sceneRoom
+          ? `/assets/backgrounds/room-${sceneRoom.id.toLowerCase()}.png`
+          : '/assets/backgrounds/corridor-main.png'
+      };
   const line=current?.line;
   const selectedPatient=corridor?null:(NAMES[line?.speaker?.id]?line.speaker.id:null) ?? (sceneRoom?.patient?sceneRoom.id:null) ?? active?.options[0]?.command.patient ?? CORE_PATIENT[active?.options[0]?.command.core];
   const portrait=line?.portrait ?? (NAMES[selectedPatient] ? {path:`/assets/characters/${selectedPatient}-i.PNG`} : null);
+  const characterId = portrait?.path
+  ?.split('/')
+  .pop()
+  .split('-')[0];
   const locked=busy || session.syncRequired || !!pending;
   function advancePresentation() {
     if (!pending) return;
@@ -125,7 +147,12 @@ export default function V21StoryGame({settings={textSize:'standard'},resumeId=''
   function enterRoom(id){if(allowedRooms.includes(id))navigate({corridor:WARD_ROOMS[id].corridor,room:id});}
   function submitSchedule(command){if(command.type==='advance'&&state.ap>0&&!window.confirm(`今天還有 ${state.ap} AP，仍要結束今日？`))return;submit(command);}
   return <main className={root}>
-    {!corridor&&<div className="vn-stage" aria-hidden="true"><Asset key={scene?.background?.path??sceneRoom?.id??'default'} asset={scene?.background} className="vn-background" fallback={sceneRoom?<RoomScene room={sceneRoom.id}/>:<GreenhouseScene/>}/><div className="vn-scene-light"/><Asset key={portrait?.path??'none'} asset={portrait} className="vn-portrait"/><div className="vn-vignette"/></div>}
+    {!corridor&&<div className="vn-stage" aria-hidden="true"><Asset key={background?.path ?? 'default'} asset={background} className="vn-background" fallback={sceneRoom?<RoomScene room={sceneRoom.id}/>:<GreenhouseScene/>}/><div className="vn-scene-light"/><Asset
+  key={portrait?.path ?? 'none'}
+  asset={portrait}
+  className="vn-portrait"
+  characterId={characterId}
+/><div className="vn-vignette"/></div>}
     {corridor&&<section className="v21-explore-scene" aria-label="可探索走廊" inert={panel!==null}>
       <CorridorScene corridor={navigation.corridor} availableRooms={locked?[]:allowedRooms} disabled={locked} crisis={state.day===6} onEnter={enterRoom} onTurn={next=>navigate({corridor:next,room:null})}/>
     </section>}
@@ -162,7 +189,7 @@ export default function V21StoryGame({settings={textSize:'standard'},resumeId=''
           </>}</div>
         </section>
         <section className="vn-dialogue" aria-label={pending?'待播放演出':'當日劇情'}>
-          <div className="vn-avatar"><div className="vn-avatar-image"><Asset key={portrait?.path??'avatar'} asset={portrait} alt={line?.speaker?.name??NAMES[selectedPatient]??''}/></div></div>
+          <div className="vn-avatar" data-character={characterId}><div className="vn-avatar-image"><Asset key={portrait?.path??'avatar'} asset={portrait} alt={line?.speaker?.name??NAMES[selectedPatient]??''}/></div></div>
           <div className="vn-dialogue-content"><div className="vn-speaker"><span/>{line?.speaker?.name ?? (pending?'療養院':eventTitle(active)||PHASES[state.phase])}</div>
             <div className="v21-dialogue-lines">{pending ? <p>{line?.text??PENDING}</p> : (active?.scenes?.flatMap(s=>s.lines)??[]).length ? active.scenes.flatMap(s=>s.lines).map((l,i)=><p key={i}>{l.speaker.name}：{l.text}</p>) : <p>{state.phase==='crisisComplete'?'危機處置已完成。準備好後，進入最後一天。':PENDING}</p>}</div>
             <div className="vn-dialogue-foot"><span>{pending?`演出 ${Math.min(cursor+1,Math.max(1,pendingSteps.length))} / ${Math.max(1,pendingSteps.length)}`:`第 ${state.day} 天 · ${PHASES[state.phase]}`}</span><span className="vn-dialogue-diamond"/></div>
