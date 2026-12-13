@@ -113,7 +113,7 @@
       "id": "hospitalArrival",
       "name": "封閉西翼與入院考核",
       "assetStatus": "pending",
-      "background": "test-background",
+      "background": "corridor-main",
       "audio": [],
       "lines": [
         {
