@@ -1,4 +1,4 @@
-import React, { useId } from 'react';
+import React, { useId, useState } from 'react';
 import { WARD_ROOMS } from './wardLayout.js';
 
 function Definitions({ id, accent = '#b6c9bd' }) {
@@ -14,62 +14,59 @@ function Definitions({ id, accent = '#b6c9bd' }) {
 
 function Door({ room, side, available, onEnter, crisis }) {
   const left = side === 'left';
-  const outline = left ? '105,155 330,245 330,540 105,665' : '870,245 1095,155 1095,665 870,540';
-  const panel = left ? '119,180 315,255 315,531 119,640' : '885,255 1081,180 1081,640 885,531';
-  const glass = left ? '155,240 275,280 275,365 155,347' : '925,280 1045,240 1045,347 925,365';
-  const color = crisis && available ? '#dcb49b' : room.accent;
+  // Coordinates in the corridor viewBox (1200 × 797.5).
+  const vertices = left
+    ? [[140,112.5], [255,200], [255,755], [140,796.25]]
+    : [[868.75,230], [968.75,127.5], [968.75,796.25], [868.75,727.5]];
+  const outline = vertices.map(p => p.join(',')).join(' ');
+  // Draw only short corner marks, without moving the original hit area.
+  const toward = (a, b) => {
+    const length = Math.hypot(b[0]-a[0], b[1]-a[1]);
+    const t = Math.min(20 / length, .3);
+    return [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t].join(',');
+  };
+  const corners = vertices.map((p, i) =>
+    `M${toward(p, vertices[(i+3)%4])} L${p.join(',')} L${toward(p, vertices[(i+1)%4])}`
+  ).join(' ');
+  const x = left ? 197.5 : 918.75;
+  const color = crisis && available ? '#dcb49b' : '#b6c9a8';
   return <g className={`ward-door${available ? ' is-available' : ' is-locked'}`} role="button" tabIndex={0}
     aria-label={`進入${room.name}`} aria-disabled={!available}
     onClick={() => available && onEnter?.(room.id)}
     onKeyDown={event => { if (['Enter', ' '].includes(event.key)) { event.preventDefault(); if (available) onEnter?.(room.id); } }}>
     <title>{room.name+(available ? '，可進入' : '，目前未開放')}</title>
-    <polygon className="ward-door-halo" points={outline} fill={color} fillOpacity=".08" stroke={color} strokeWidth="3"/>
-    <polygon points={panel} fill="#16231f" stroke={color} strokeOpacity=".55" strokeWidth="1.4"/>
-    <polygon points={glass} fill={color} fillOpacity=".12" stroke={color} strokeOpacity=".4"/>
-    <path d={left ? 'M165 255L265 288M165 268L265 299M165 281L265 310M165 294L265 321' : 'M935 288L1035 255M935 299L1035 268M935 310L1035 281M935 321L1035 294'} stroke={color} strokeOpacity=".22"/>
-    <path d={left ? 'M280 428l20 -3v8l-20 3z' : 'M900 425l20 3v8l-20 -3z'} fill={color} fillOpacity=".65"/>
-    <text x={left ? 215 : 985} y="428" textAnchor="middle" fill={color} fontSize="32" letterSpacing="5">{room.number}</text>
-    <text x={left ? 215 : 985} y="478" textAnchor="middle" fill="#d0dbcc" fontSize="24" letterSpacing="4">{room.patient ?? '設備室'}</text>
-    <text x={left ? 215 : 985} y="514" textAnchor="middle" fill={color} fillOpacity=".8" fontSize="15">{available ? (crisis ? '救援入口' : '進入房間') : '暫未開放'}</text>
+    {/* Invisible clickable door area. */}
+    <polygon points={outline} fill="transparent" pointerEvents="all"/>
+    <path className="ward-door-corners" d={corners} fill="none" stroke={color} strokeWidth="1.8" pointerEvents="none"/>
+    {/* Floating nameplate, matching the existing dark green interface. */}
+    <g className="ward-door-sign" transform={`translate(${x} 375)`} textAnchor="middle">
+      <rect className="ward-door-sign-bg" x="-78" y="-43" width="156" height="86" rx="1" fill="#091614" fillOpacity=".58" stroke="none"/>
+      <path d="M-78 -43H78M-78 43H78" stroke={color} strokeOpacity=".65" strokeWidth="1" pointerEvents="none"/>
+      <text x="0" y="-23" fill={color} fontSize="12" letterSpacing="3" pointerEvents="none">{room.number}</text>
+      <text className="ward-door-sign-name" x="0" y="3" fill="#e1e9d7" fontSize="19" letterSpacing="2" pointerEvents="none">{room.name}</text>
+      <text x="0" y="27" fill={color} fontSize="11" letterSpacing="1.5" pointerEvents="none">{available ? (crisis ? '救援入口' : '進入房間 ›') : '暫未開放'}</text>
+    </g>
   </g>;
 }
 
 export function CorridorScene({ corridor = 'west', availableRooms = [], onEnter, onTurn, crisis = false, disabled = false }) {
-  const id = 'corridor' + useId().replace(/\W/g, '');
+  const [backgroundPath, setBackgroundPath] = useState('/assets/backgrounds/corridor-west.png');
   const rooms = corridor === 'west' ? ['A', 'B'] : ['C', 'device'];
   const next = corridor === 'west' ? 'east' : 'west';
   const turnLabel = corridor === 'west' ? '前往東側走廊' : '返回西側走廊';
-  return <svg className="ward-scene ward-corridor" viewBox="0 0 1200 760" xmlns="http://www.w3.org/2000/svg" aria-label={corridor === 'west' ? '西側走廊草圖：101 與 102 病房' : '東側走廊草圖：103 病房與設備室'}>
-    <Definitions id={id}/>
-    <rect width="1200" height="760" fill="#0b1415"/>
-    <path d="M0 0H1200L750 210H450Z" fill="#162322"/>
-    <path d="M0 0L450 210V460L0 760ZM1200 0L750 210V460L1200 760Z" fill={`url(#${id}-wall)`}/>
-    <path d="M0 760L450 460H750L1200 760Z" fill={`url(#${id}-floor)`}/>
-    <path d="M450 210H750V460H450Z" fill="#1a2928"/>
-    <g fill="none" stroke="#bacbb6" strokeOpacity=".13" strokeWidth="1">
-      <path d="M0 0L450 210H750L1200 0M0 760L450 460H750L1200 760M450 210V460M750 210V460M0 447L450 353M750 353L1200 447M0 464L450 364M750 364L1200 464"/>
-      {[0,150,300,450,600,750,900,1050,1200].map(x=><path key={x} d={`M600 360L${x} 760`}/>)}
-      {[484,526,585,667].map(y=><path key={y} d={`M0 ${y}H1200`} strokeOpacity=".07"/>)}
-      <path d="M70 0L470 210M1130 0L730 210M0 115L450 264M750 264L1200 115" strokeDasharray="4 8"/>
-    </g>
-    <rect width="1200" height="760" fill={`url(#${id}-hatch)`}/>
-    <ellipse cx="600" cy="310" rx="510" ry="360" fill={`url(#${id}-light)`}/>
-    <path d="M500 91H700L677 103H523Z" fill="#bfcebb" fillOpacity=".28" filter={`url(#${id}-glow)`}/>
-    <path d="M500 91H700L677 103H523Z" fill="#b9c9b8" fillOpacity=".7"/>
-    <path d="M555 170H645L635 176H565Z" fill="#c7d2c0" fillOpacity=".5"/>
-    <path d="M490 246H710V431H490Z" fill="#0a1417" stroke="#849b8b" strokeOpacity=".25"/>
-    <path d="M505 261H605V411H505Z" fill="#192d2e"/>
-    <path d="M620 261H695V411H620Z" fill="#112225"/>
-    <path d="M600 261V411M505 325H695" stroke="#a4bab0" strokeOpacity=".16"/>
-    <text x="600" y="231" textAnchor="middle" fill="#a9baab" fontSize="12" letterSpacing="5">{corridor === 'west' ? 'WEST WARD' : 'EAST WARD'}</text>
+  return <svg className="ward-scene ward-corridor" viewBox="0 0 1200 797.5" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" aria-label={corridor === 'west' ? '西側走廊：101 與 102 病房' : '東側走廊：103 病房與設備室'}>
+    <rect width="1200" height="797.5" fill="#0b1415"/>
+    {/* Both corridors share this background so the door coordinates remain aligned. */}
+    <image href={backgroundPath} x="0" y="0" width="1200" height="797.5"
+      preserveAspectRatio="xMidYMid meet" pointerEvents="none"
+      onError={() => { if (backgroundPath.endsWith('.png')) setBackgroundPath('/assets/backgrounds/corridor-west.webp'); }}/>
     <Door room={WARD_ROOMS[rooms[0]]} side="left" available={availableRooms.includes(rooms[0])} onEnter={onEnter} crisis={crisis}/>
     <Door room={WARD_ROOMS[rooms[1]]} side="right" available={availableRooms.includes(rooms[1])} onEnter={onEnter} crisis={crisis}/>
     <g className="ward-turn" role="button" tabIndex={0} aria-label={turnLabel} aria-disabled={disabled} onClick={()=>!disabled&&onTurn?.(next)} onKeyDown={event=>{if(['Enter',' '].includes(event.key)){event.preventDefault();if(!disabled)onTurn?.(next);}}}>
-      <rect x="493" y="505" width="214" height="89" rx="2" fill="#091614" fillOpacity=".8" stroke="#9aaf8e" strokeOpacity=".3"/>
-      <path d={next==='east'?'M560 540H638M623 528L638 540L623 552':'M638 540H560M575 528L560 540L575 552'} fill="none" stroke="#c7d7bb" strokeWidth="2"/>
-      <text x="600" y="575" fill="#c7d7bb" textAnchor="middle" fontSize="16" letterSpacing="2">{next==='east'?'轉角・東側走廊':'返回・西側走廊'}</text>
+      <rect x="493" y="605" width="214" height="72" rx="2" fill="#091614" fillOpacity=".8" stroke="#9aaf8e" strokeOpacity=".3"/>
+      <path d={next==='east'?'M560 630H638M623 618L638 630L623 642':'M638 630H560M575 618L560 630L575 642'} fill="none" stroke="#c7d7bb" strokeWidth="2"/>
+      <text x="600" y="661" fill="#c7d7bb" textAnchor="middle" fontSize="16" letterSpacing="2">{next==='east'?'轉角・東側走廊':'返回・西側走廊'}</text>
     </g>
-    <g fill="none" stroke="#92aa91" strokeOpacity=".22"><path d="M10 738H88M10 738V668M1112 738H1190V668"/><path d="M35 718L90 680M1110 680L1165 718" strokeDasharray="2 5"/></g>
   </svg>;
 }
 
