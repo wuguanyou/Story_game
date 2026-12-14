@@ -15,15 +15,15 @@
 
 ## 目前版本
 
-**期末報告：2026-12-21。** 2026-12-11 起公開入口更新為 **2.1 七天試玩版**，已接入七天引擎與 `/api/v21/games`。正式台詞、評分映射與結局門檻仍使用待交付／合成試玩資料，未宣告正式內容驗收完成。
+**期末報告：2026-12-21。** 公開入口目前為 **2.1 七天試玩版**，`main` 基準 `0114193`（2026-12-13，含 #95 美術更新）；Render 最新部署已啟用 `/api/v21/games`。正式台詞、評分映射與結局門檻仍待組員交付／核定，合成試玩不代表正式內容驗收。
 
 | 版本 | 位置 | 狀態 |
 | --- | --- | --- |
 | 2.0（21 天候選） | 歷史參考入口 `?version=2.0` | 舊引擎與存檔保留，首頁預設不再進入此版本 |
-| 2.1（7 天試玩） | `main`；部署分支 `deploy/render-demo` | 已整合 SVG 2.5D 走廊、房門與病房操作；第六天危機、第七天三結局、重整續玩與位置恢復納入瀏覽器驗收 |
+| 2.1（7 天試玩） | `main`；Render 服務 `Story_game` | #95 新增七張場景背景並調整走廊／病房 UI；本機及公開 Chrome 驗收覆蓋第六天危機、第七天三種合成結局與重整續玩 |
 | 正式期末展示 | [#37](https://github.com/wuguanyou/Story_game/issues/37) | 待核定版本、文本、評分及美術；整合與正式試玩未完成 |
 
-[公開試玩（2.1 七天版）](https://story-game-demo.onrender.com/) · [部署與連線檢查](docs/DEPLOYMENT.md) · [2.1 精簡版草案](https://docs.google.com/document/d/1RkgPCrzp30jZFTjfqep-FQwj-KWUxV3ju1Rpe-djOmY/edit?tab=t.q88tbmalbzni) · [2.1 本機試玩說明](docs/V21_LOCAL_PREVIEW.md)
+[公開試玩（2.1 七天版）](https://story-game-fhjk.onrender.com/) · [部署與連線檢查](docs/DEPLOYMENT.md) · [2.1 精簡版草案](https://docs.google.com/document/d/1RkgPCrzp30jZFTjfqep-FQwj-KWUxV3ju1Rpe-djOmY/edit?tab=t.q88tbmalbzni) · [2.1 本機試玩說明](docs/V21_LOCAL_PREVIEW.md)
 
 遊玩流程：每日主線 → 2.5D 走廊點選房門 → 房內照護／核心事件 → 返回走廊結束今日。西側有 101／102 病房，轉角後可到 103 病房與設備室。走動不扣 AP，救援順序依後端開放。[房間與功能配置](docs/WARD_EXPLORATION.md) · [六張可編輯 SVG 草圖](frontend/public/assets/ward-sketches/)
 
@@ -33,7 +33,7 @@
 ## 開發進度
 
 - **main／2.0**：[PR #86](https://github.com/wuguanyou/Story_game/pull/86) 調查與證據候選流程、[PR #87](https://github.com/wuguanyou/Story_game/pull/87) 九張立繪、[PR #88](https://github.com/wuguanyou/Story_game/pull/88) Render、[PR #89](https://github.com/wuguanyou/Story_game/pull/89) 主選單續玩、[PR #90](https://github.com/wuguanyou/Story_game/pull/90) 並行與素材、[PR #91](https://github.com/wuguanyou/Story_game/pull/91) 同步鎖定均已合併。
-- **候選 2.1**：Day 1–7、5 AP（Day 6 除外）、三病患五種通用行動、多段主線、核心、危機、三結局、MBTI、獨立 HTTP、資料包與素材預檢。溫室主頁已接入七天 API，三條合成路線可走完；正式台詞與核定評分資料仍待交付。
+- **2.1 試玩**：PR #93 已合併並部署；PR #95 已合併新增七張背景、主線走廊預設背景及房門／病房視覺調整。2.1 引擎與七天 bundle 未被 #95 修改。正式台詞、評分映射、AP／數值及結局規則仍待交付／核定。
 - **下一步**：不再增加非必要功能。先確認 [#37](https://github.com/wuguanyou/Story_game/issues/37) 分工與採用版本，完成 #24–#29、#31/#34 交付，再由 #33、#35、#36 整合驗收。
 
 ## 專案管理
@@ -125,6 +125,8 @@ flowchart LR
 | 正式資料／美術／平衡 | 未完成 | 未完成 |
 
 2026-12-11 七天版整合檢查：326 項後端、64 項前端、5 項素材檢查器測試、型別檢查與正式建置通過；素材路徑檢查 12 筆，0 錯誤、1 pending 缺檔警告。本機 Chrome 已由正式首頁走完七天三種合成結局，含手機畫面、Day 6 AP 0、演出確認與重整續玩。線上驗證見部署紀錄。候選的合成測試不證明正式結局可達。完整命令見 [.github/workflows/ci.yml](.github/workflows/ci.yml)。
+
+2026-12-14 展示前回歸（main `0114193`）：後端 326/326、前端 64/64、型別檢查、素材檢查器 5/5、素材路徑 18 筆 0 錯誤／警告、正式建置與正式 Chrome 三路線通過。公開部署曾因缺少 `V21_BUNDLE_FILE` 回報 2.0；已補上設定並重新部署，公開站驗收結果與部署 ID 記於 [DEPLOYMENT](docs/DEPLOYMENT.md)。候選資料預檢仍有 29 個待交付事件、3 個待交付結局及 1 個素材場景待確認；不代表正式內容通過。
 
 ## 交接文件
 

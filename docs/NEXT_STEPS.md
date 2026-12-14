@@ -1,14 +1,20 @@
 # 專案交接與剩餘工作
 
-2026-12-09 盤點。以 [GitHub Issues](https://github.com/wuguanyou/Story_game/issues?q=is%3Aissue+is%3Aopen) 為即時工作來源；[2.1 草案](https://docs.google.com/document/d/1RkgPCrzp30jZFTjfqep-FQwj-KWUxV3ju1Rpe-djOmY/edit?tab=t.q88tbmalbzni) 尚待團隊核定，[#37](https://github.com/wuguanyou/Story_game/issues/37) 確認採用範圍、負責人與期限。12/21 期末報告。
+更新：2026-12-14（期末報告 12/21）。以 [GitHub Issues](https://github.com/wuguanyou/Story_game/issues?q=is%3Aissue+is%3Aopen) 為即時工作來源；[2.1 草案](https://docs.google.com/document/d/1RkgPCrzp30jZFTjfqep-FQwj-KWUxV3ju1Rpe-djOmY/edit?tab=t.q88tbmalbzni) 的採用決議、正式內容與評分資料仍待組員確認。
 
 ## 目前基準
 
-2026-12-11 更新：#93 已合併至 main `0ae9901`，下列 12/09 的候選驗收基準保留供追溯。公開服務更新為 2.1 七天試玩版，溫室首頁、七天 API 與版本化資料包已接入，見[部署紀錄](DEPLOYMENT.md)。這不代表 2.1 正式採用、文本或評分已核定。
+2026-12-14 更新：#93 已合併，#95 美術更新亦已合併至 main `0114193`。Render 已部署此 SHA 並啟用 2.1 七天入口；公開瀏覽器驗收與既知內容缺口見[部署紀錄](DEPLOYMENT.md)。正式採用範圍、台詞、評分與結局數值仍未核定。
 
 - main `cb822cb`：2.0 已合併 #86–#92，含部署、續玩、多人隔離、素材檢查及同步鎖；[CI 4/4，304 後端、52 前端](https://github.com/wuguanyou/Story_game/actions/runs/48106600921)。
 - [已合併 #93](https://github.com/wuguanyou/Story_game/pull/93) `4921095`：2.1 候選獨立引擎、資料驗證與本機前後端已完成合成驗收；[CI 4/4，324 後端、55 前端、5 素材測試、3/3 Chrome 合成路線](https://github.com/wuguanyou/Story_game/actions/runs/48112487427)。公開服務由獨立的七天 API 載入試玩資料；開發頁不包含於正式建置。
 - [本機試玩與交付包操作](https://github.com/wuguanyou/Story_game/blob/49210956efc719ddf88bd26c7ee63bcc64e66b83/docs/V21_LOCAL_PREVIEW.md)；[2.1 交付欄位與正式驗收](V21_INTEGRATION_READINESS.md)。
+
+### 2026-12-14 展示前整合檢查
+
+- #95 已合併新增 7 張背景並更新病房探索畫面；`backend/src/v21` 與 `backend/stories/v21-demo.json` 未變更。Render 的 `main` 部署曾漏設 `V21_BUNDLE_FILE`，已按 Blueprint 補設並重新部署；實際公開 URL、版本與 Chrome 結果見 [DEPLOYMENT](DEPLOYMENT.md)。
+- `npm test --workspace backend` 326/326、`npm test --workspace frontend` 64/64、型別檢查、素材路徑檢查（18 筆，0 錯誤／警告）、正式建置與三條正式首頁合成瀏覽器路線通過。候選預檢顯示 29 個事件、3 個結局及 1 個場景仍待交付／確認。
+- 期末前優先：#24–#29 提供正式文本與核定規則；#31／#34 確認正式美術、音效及授權；#33 匯入正式 bundle；#35 對齊正式介面；#36 以正式資料驗收並彩排。沒有以合成路線關閉任何 Issue。
 
 ## 開放工作
 
