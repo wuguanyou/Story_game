@@ -1,15 +1,15 @@
 # 2.1 期末展示版｜後端整合準備（候選，非核定規格）
 
-- 盤點：2026-12-09（台灣時間）；基準 main `bb135ad`。
+- 原始遷移盤點：2026-12-09；本文件現況更新：2026-12-14，基準 main `0114193`。
 - 來源：[團隊 2.1 精簡版企劃](https://docs.google.com/document/d/1RkgPCrzp30jZFTjfqep-FQwj-KWUxV3ju1Rpe-djOmY/edit?tab=t.q88tbmalbzni)。
-- 本文件為技術交接與驗收計畫，不代替文本／評分組決策，也不宣告 2.1 已採用。來源為當次讀取的企劃，正式整合前須重新核對最新版本。
+- 本文件為技術交接與驗收計畫，不代替文本／評分組決策，也不宣告 2.1 已採用。2026-12-14 重查 12/13 更新的企劃後，內容仍是梗概與功能範圍，並要求評分組重平衡初始數值、行動分數及結局門檻，尚非可匯入的正式劇情／評分資料。
 - 期末展示：12/21。公開試玩改接 2.1 七天引擎，正式資料仍待交付；不得把合成路線當成正式規則與結局驗收。
 
-## 0. 目前候選實作進度（2026-12-09）
+## 0. 目前整合狀態（2026-12-14）
 
-2026-12-11 更新：PR #93 已合併至 main `0ae9901`。公開部署現改由溫室首頁串接七天 API；獨立開發頁仍不包含於正式建置。本機試玩可直接使用最新 main。以下保留候選基準的驗收證據，合併不代表正式規則已核定。
+PR #93 已合併，PR #95 美術更新已合併至 main `0114193`。溫室首頁已串接七天 API，Render 目前以 2.1 合成資料 live；詳細設定及部署驗收見 [DEPLOYMENT](DEPLOYMENT.md)。獨立開發頁仍不包含於正式建置。以下保留候選基準及原始遷移盤點，合併／部署不代表正式規則已核定。
 
-[#93](https://github.com/wuguanyou/Story_game/pull/93) 已完成獨立 7 天候選引擎、MBTI、HTTP、多段主線、劇情驗證、開發頁、JSON 資料包匯入與素材預檢。最新 `4921095` [CI](https://github.com/wuguanyou/Story_game/actions/runs/48112487427) 4/4，324 後端、55 前端、5 素材測試，Chrome 三條合成 Day 7 路線皆通過。操作見[候選本機試玩文件](https://github.com/wuguanyou/Story_game/blob/49210956efc719ddf88bd26c7ee63bcc64e66b83/docs/V21_LOCAL_PREVIEW.md)。正式資料與正式 UI 仍未整合，下方為原始遷移盤點及正式驗收標準，不代表所有正式改版均未開始。
+[#93](https://github.com/wuguanyou/Story_game/pull/93) 已完成獨立 7 天候選引擎、MBTI、HTTP、多段主線、劇情驗證、開發頁、JSON 資料包匯入與素材預檢。最新 `4921095` [CI](https://github.com/wuguanyou/Story_game/actions/runs/48112487427) 4/4，324 後端、55 前端、5 素材測試，Chrome 三條合成 Day 7 路線皆通過。PR #95 加入七張場景背景與 2.1 探索視覺更新；本次驗收另確認七天引擎及 `v21-demo.json` 未受影響。公開 UI 已整合，正式資料／計分仍待交付；下方保留原始遷移盤點與正式驗收標準。操作見[候選本機試玩文件](V21_LOCAL_PREVIEW.md)。
 
 ## 1. 已可沿用、無須重做
 
@@ -21,7 +21,7 @@
 | 瀏覽器遊戲 ID、續玩及演出追蹤 | PR #89；已在線上重整測得 Day 1 / AP 4 不變 |
 | 劇情演出、素材 ID 與安全路徑 | [V2Story.ts](../backend/src/v2/V2Story.ts)、[素材說明](README-ART.md)、PR #90 素材檢查 |
 | 角色基本數值及五種 1 AP 行動定義 | [V2Actions.ts](../backend/src/v2/V2Actions.ts)：五種 H/T/R 暫定差值與 2.1 草案相同；舊額外警戒等效果不應直接搬入新規則 |
-| Render 同源部署、health、建置及 CI | PR #88；[render.yaml](../render.yaml)；保留現有 demo，直到新版獨立驗收 |
+| Render 同源部署、health、建置及 CI | PR #88；[render.yaml](../render.yaml)；目前公開首頁由 2.1 七天 API 提供，狀態與備援方式見 [DEPLOYMENT](DEPLOYMENT.md) |
 
 **限制：** 遊戲保存在伺服器記憶體（上限 100 局）；重啟／重新部署會遺失。資料庫、帳號、長期存檔留 #30 另議，不列為期末展示必要項。A-i 檔案存在，但先前顯示異常的原因未確認；test-background 指向缺少的 test.PNG，仍是 pending 素材警告。
 
@@ -114,3 +114,4 @@ node scripts/check-v2-assets.cjs
 - 預備本機備援：依版本 README 設定環境變數、執行 npm ci / npm run build / npm start；本機與公開站分開建立測試局。
 - 如新版阻擋展示，優先修復可重現的必要流程；需回復時由團隊確認回復至先前已驗收的部署及對應劇情，不能聲稱 2.0 就是 2.1。
 - 建議交付節點（非團隊承諾）：先凍結規則，再整合，再進行三條全程驗收，最後保留展示彩排與修正時間。
+
