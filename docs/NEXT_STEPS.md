@@ -14,6 +14,7 @@
 
 - #95 已合併新增 7 張背景並更新病房探索畫面；`backend/src/v21` 與 `backend/stories/v21-demo.json` 未變更。Render 的 `main` 部署曾漏設 `V21_BUNDLE_FILE`，已按 Blueprint 補設並重新部署；實際公開 URL、版本與 Chrome 結果見 [DEPLOYMENT](DEPLOYMENT.md)。
 - `npm test --workspace backend` 326/326、`npm test --workspace frontend` 64/64、型別檢查、素材路徑檢查（18 筆，0 錯誤／警告）、正式建置與三條正式首頁合成瀏覽器路線通過。候選預檢顯示 29 個事件、3 個結局及 1 個場景仍待交付／確認。
+- 已查閱 2026-12-13 更新的[2.1 展示精簡版企劃](https://docs.google.com/document/d/1RkgPCrzp30jZFTjfqep-FQwj-KWUxV3ju1Rpe-djOmY/edit?tab=t.q88tbmalbzni)：目前仍是日程、主線梗概與功能範圍，並明載初始值、行動分數與結局門檻待評分組重新平衡；不是可匯入的正式逐段劇情或計分交付。Repository 目前唯一七天 bundle 為合成 `v21-demo.json`。
 - 期末前優先：#24–#29 提供正式文本與核定規則；#31／#34 確認正式美術、音效及授權；#33 匯入正式 bundle；#35 對齊正式介面；#36 以正式資料驗收並彩排。沒有以合成路線關閉任何 Issue。
 
 ## 開放工作
