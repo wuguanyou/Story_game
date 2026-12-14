@@ -30,6 +30,23 @@
 - 遊戲進度在伺服器記憶體，部署／重啟會清除；免費服務可能冷啟動。
 - 已實作 2.5D 走廊選房、房內行動、獨立換日操作、病歷／對話紀錄分開與選單同步。[空間與功能交接](WARD_EXPLORATION.md)列出房間、六張 SVG、位置存檔與開放規則。草圖尚非正式美術，七天台詞與評分仍沿用待交付資料。
 
+## 期末展示本機備援
+
+若公開服務無法使用，於已安裝 Node.js 20.19+ 的 Windows 電腦從 repository 根目錄開啟 PowerShell。使用正式 build 及單一 Express 服務，避免依賴外網 API：
+
+```powershell
+npm ci
+$env:PORT = '3001'
+$env:GAME_STORY_FILE = 'stories/day-1-21.fixture.json'
+$env:V2_CANDIDATE_PROFILE = 'acceptance'
+$env:V2_STORY_FILE = 'stories/v2-story.json'
+$env:V21_BUNDLE_FILE = 'stories/v21-demo.json'
+npm run build
+npm start
+```
+
+開啟 `http://127.0.0.1:3001/`，依序選「開始遊戲」→「進入 2.1 七天版」→「開始七天療程」。展示前先確認 `http://127.0.0.1:3001/api/health` 為 `ok`、`/api/version` 為 2.1／7 天。停止服務按 `Ctrl+C`。此備援同樣使用合成規則與測試人格 fallback；勿呈現為正式劇情或正式評分驗收。
+
 ## 2026-12-14 展示前部署驗收
 
 - Render 服務程式提交 `0114193`（PR #95）；初始環境缺少 `V21_BUNDLE_FILE`，公開 `/api/version` 曾回報 2.0。已新增 `V21_BUNDLE_FILE=stories/v21-demo.json`，保留 `GAME_STORY_FILE`、`V2_CANDIDATE_PROFILE`、`V2_STORY_FILE` 等其餘變數。部署 `dep-dcfmeoutlv9c73e321f0` 於 2026-12-14 03:50 UTC 達 `live`；公開版本、健康檢查、建局 API 及三條 Chrome 路線均已通過。
