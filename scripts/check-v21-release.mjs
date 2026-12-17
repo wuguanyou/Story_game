@@ -97,6 +97,9 @@ try {
         }else await options('確認演出，繼續').click();
       }
       assert.equal(await page.getByRole('region',{name:'待播放演出'}).count(),0);
+      // Rescue completion changes the accessible room. React normalizes the old
+      // room after acknowledging the presentation; wait before querying doors.
+      if(['rescue','mother','crisisComplete'].includes(view.state.phase))await page.getByRole('region',{name:'可探索走廊'}).waitFor();
     }
     async function eventCommand(predicate,match){
       await dialogue();
