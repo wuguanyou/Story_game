@@ -53,7 +53,8 @@ export function validateCandidateView(view, status, { id, initial = false, comma
       || !story.events.every(event => record(event) && nonempty(event.id) && nonempty(event.title) && scenesOK(event.scenes)
         && Array.isArray(event.options) && event.options.every(option => record(option) && nonempty(option.label) && commandOK(option.command) && keys.has(commandKey(option.command))))
       || !Array.isArray(story.presentations) || !story.presentations.every((p,i) => record(p) && int(p.revision,1,view.revision) && nonempty(p.commandId)
-        && scenesOK(p.scenes) && (i===0 || p.revision>story.presentations[i-1].revision))
+        && scenesOK(p.scenes) && (p.uiAction===undefined || (['status','endDay','submitReport'].includes(p.uiAction)&&int(p.day,1,7)))
+        && (i===0 || p.revision>story.presentations[i-1].revision))
       || (story.ending !== null && (!record(story.ending) || !nonempty(story.ending.title) || !scenesOK(story.ending.scenes))))
       throw new V2ApiError('invalid_response',status);
   }

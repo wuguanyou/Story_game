@@ -1,5 +1,7 @@
 # 專案交接與剩餘工作
 
+2026-12-17 更新：同學《2.1 七天主線劇情完成版》已匯入 21 場、核心事件、救援、裝置與三結局，並整合 #95 美術。詳細對應、重建與測試見 [劇本匯入紀錄](STORY_IMPORT_2026-12-17.md)。#24 的主線部分已交付，15 個常規照護／免費對話台詞及正式評分仍待補；本次沒有代團隊結案 Issues。以下 12/14 為匯入前盤點紀錄。
+
 更新：2026-12-14（期末報告 12/21）。以 [GitHub Issues](https://github.com/wuguanyou/Story_game/issues?q=is%3Aissue+is%3Aopen) 為即時工作來源；[2.1 草案](https://docs.google.com/document/d/1RkgPCrzp30jZFTjfqep-FQwj-KWUxV3ju1Rpe-djOmY/edit?tab=t.q88tbmalbzni) 的採用決議、正式內容與評分資料仍待組員確認。
 
 ## 目前基準

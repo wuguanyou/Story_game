@@ -18,4 +18,4 @@ services:
       - key: V2_STORY_FILE
         value: stories/v2-story.json
       - key: V21_BUNDLE_FILE
-        value: stories/v21-demo.json
+        value: stories/v21-main-20261217.json

@@ -38,7 +38,7 @@ function eventTitle(event) {
   const command=event?.options?.[0]?.command;
   if (!command) return '';
   if (command.type==='action') return ACTIONS[command.action];
-  if (command.type==='core') return NAMES[CORE_PATIENT[command.core]]+'・核心事件';
+  if (command.type==='core') return event.title.startsWith('core-')?NAMES[CORE_PATIENT[command.core]]+'・核心事件':event.title;
   if (command.type==='rescue') return NAMES[command.patient]+'・救援';
   return event.title.startsWith('main-') ? '今日主線' : event.title;
 }
@@ -65,7 +65,9 @@ export default function V21StoryGame({settings={textSize:'standard'},resumeId=''
   const navigationGame=useRef('');
   const [panel,setPanel]=useState(null);
   const [played,setPlayed]=useState(0);
-  const [cursor,setCursor]=useState(0);
+  const [presentationPosition,setPresentationPosition]=useState({key:'',index:0});
+  const [dialoguePosition,setDialoguePosition]=useState({key:'',index:0});
+  const [transcript,setTranscript]=useState([]);
   const booted=useRef(false);
   const {game,busy}=snap;
   const state=game?.state;
@@ -86,6 +88,8 @@ export default function V21StoryGame({settings={textSize:'standard'},resumeId=''
     setSelected('');
   },[game?.id]);
   const pending=game?.story?.presentations.find(p=>p.revision>played);
+  const pendingKey=pending?stepKey(game.id,pending.revision):'';
+  const cursor=presentationPosition.key===pendingKey?presentationPosition.index:Number(read(pendingKey,'0'))||0;
   const allowedRooms=accessibleRooms(game);
   const accessKey=allowedRooms.join(',');
   useEffect(()=>{
@@ -97,7 +101,6 @@ export default function V21StoryGame({settings={textSize:'standard'},resumeId=''
     setNavigation(previous=>normalizeWardLocation(game,changedGame?saved:previous));
     setSelected('');
   },[game?.id,state?.day,state?.phase,accessKey,pending?.revision]);
-  useEffect(()=>{setCursor(pending ? Number(read(stepKey(game.id,pending.revision),'0')) || 0 : 0);},[game?.id,pending?.revision]);
   useEffect(()=>{
     const sync=e=>{if(game?.id && e.key===playedKey(game.id))setPlayed(Number(e.newValue)||0);};
     window.addEventListener('storage',sync);
@@ -111,16 +114,20 @@ export default function V21StoryGame({settings={textSize:'standard'},resumeId=''
   const sceneRoom=room??(pending&&navigation.day===state?.day?WARD_ROOMS[navigation.room]:null);
   const visibleEvents=exploring ? events.filter(event=>event.options.some(({command})=>commandRoom(command)===navigation.room)) : events;
   const active=visibleEvents.find(event=>event.id===selected) ?? visibleEvents[0];
+  const beforeSteps=steps(active?.scenes);
+  const beforeKey=game&&active?`greenhouse-v21-before-${game.id}-${active.id}-${game.revision}`:'';
+  const dialogueCursor=dialoguePosition.key===beforeKey?dialoguePosition.index:Number(read(beforeKey,'0'))||0;
+  const moreDialogue=!pending&&active?.dialogueStatus==='ready'&&dialogueCursor+1<beforeSteps.length;
   const mapped=new Set(events.flatMap(event=>event.options.map(option=>commandKey(option.command))));
   const other=(game?.availableCommands??[]).filter(command=>!mapped.has(commandKey(command)));
   const schedule=other.filter(command=>['advance','submit'].includes(command.type));
   const pendingSteps=steps(pending?.scenes);
-  const current=pending ? pendingSteps[Math.min(cursor,pendingSteps.length-1)] : steps(active?.scenes)[0];
+  const current=pending ? pendingSteps[Math.min(cursor,pendingSteps.length-1)] : beforeSteps[Math.min(dialogueCursor,beforeSteps.length-1)];
   const scene=current?.scene;
   const background =
   state?.phase === 'finished' && !pending
     ? {
-        path: `/assets/backgrounds/ending-${state.ending}.png`
+        path: '/assets/backgrounds/corridor-main.png'
       }
     : scene?.background ?? {
         path: sceneRoom
@@ -128,6 +135,14 @@ export default function V21StoryGame({settings={textSize:'standard'},resumeId=''
           : '/assets/backgrounds/corridor-main.png'
       };
   const line=current?.line;
+  useEffect(()=>{
+    try{setTranscript(JSON.parse(read('greenhouse-v21-transcript-'+game?.id,'[]')));}catch{setTranscript([]);}
+  },[game?.id]);
+  useEffect(()=>{
+    if(!game||!line)return;
+    const id=`${pending?'after-'+pending.revision:active?.id+'-'+game.revision}-${scene.id}-${pending?cursor:dialogueCursor}`;
+    setTranscript(previous=>{const next=previous.some(item=>item.id===id)?previous:[...previous,{id,speaker:line.speaker.name,text:line.text}];write('greenhouse-v21-transcript-'+game.id,JSON.stringify(next));return next;});
+  },[game?.id,active?.id,game?.revision,scene?.id,line?.text,pending?.revision,cursor,dialogueCursor]);
   const selectedPatient=corridor?null:(NAMES[line?.speaker?.id]?line.speaker.id:null) ?? (sceneRoom?.patient?sceneRoom.id:null) ?? active?.options[0]?.command.patient ?? CORE_PATIENT[active?.options[0]?.command.core];
   const portrait=line?.portrait ?? (NAMES[selectedPatient] ? {path:`/assets/characters/${selectedPatient}-i.PNG`} : null);
   const characterId = portrait?.path
@@ -135,10 +150,21 @@ export default function V21StoryGame({settings={textSize:'standard'},resumeId=''
   .pop()
   .split('-')[0];
   const locked=busy || session.syncRequired || !!pending;
+  function acknowledgePresentation(){const next=Math.max(pending.revision,Number(read(playedKey(game.id),'0'))||0);write(playedKey(game.id),next);setPlayed(next);}
+  function advanceDialogue(){const next=Math.min(dialogueCursor+1,beforeSteps.length-1);write(beforeKey,next);setDialoguePosition({key:beforeKey,index:next});}
+  const appliedIntent=pending?.uiAction&&(state.day>pending.day||state.phase==='finished');
   function advancePresentation() {
     if (!pending) return;
-    if (cursor+1<pendingSteps.length) {const next=cursor+1;write(stepKey(game.id,pending.revision),next);setCursor(next);}
-    else {const next=Math.max(pending.revision,Number(read(playedKey(game.id),'0'))||0);write(playedKey(game.id),next);setPlayed(next);}
+    if (cursor+1<pendingSteps.length) {const next=cursor+1;write(pendingKey,next);setPresentationPosition({key:pendingKey,index:next});}
+    else if(pending.uiAction==='status'){acknowledgePresentation();setPanel('status');}
+    else if(pending.uiAction&&!appliedIntent){
+      const type=pending.uiAction==='endDay'?'advance':'submit';
+      const message=type==='advance'?`確認結束第 ${state.day} 天？剩餘 ${state.ap} AP；第五天結束後，未完成的核心事件不會補發。`:'確認結束第七天？結束後不能再行動，將計算結局與人格結果。';
+      if(!window.confirm(message)){acknowledgePresentation();return;}
+      const command=game.availableCommands.find(command=>command.type===type);
+      if(!command){setError('目前尚不能結算，請重新同步。');return;}
+      run(async()=>{await session.send(command);acknowledgePresentation();});
+    }else acknowledgePresentation();
   }
   const root=`vn-game v2-game v21-game text-${settings.textSize}${state?.day===6?' is-crisis':''}${corridor?' is-corridor':room?' is-room':''}`;
   const submit=command=>run(()=>session.send(command));
@@ -158,7 +184,7 @@ export default function V21StoryGame({settings={textSize:'standard'},resumeId=''
     </section>}
     {!state ? <section className="v2-lobby"><div className="v2-card">
       <p className="v21-edition">植心溫室 · 2.1</p><h1>七天的療程</h1><p className="v2-muted">每日主線、三位病患的照護、第六天危機與最終評估。</p>
-      <p className="v21-build-note">試玩資料：正式台詞與評分仍待交付。</p>
+      <p className="v21-build-note">七天主線劇本已更新；常規照護台詞與正式評分仍待補齊。</p>
       {error&&<p role="alert">{error}</p>}
       <div className="v2-lobby-actions"><button className="v2-btn-primary" disabled={busy} onClick={()=>run(()=>session.start())}>{busy?'正在連線…':'開始七天療程'}</button>
       {loadId&&<button className="v2-btn-secondary" disabled={busy} onClick={()=>run(()=>session.load(loadId))}>讀取七天進度</button>}
@@ -172,6 +198,7 @@ export default function V21StoryGame({settings={textSize:'standard'},resumeId=''
         <p className="v21-edition">七天療程 · 最終評估</p><h1>{game.story?.ending?.title?.startsWith('ending-')?ENDINGS[state.ending]:game.story?.ending?.title??ENDINGS[state.ending]}</h1>
         <p>人格：{state.personality.result?.type ?? '未完整判定'}</p><p className="v21-build-note">目前使用試玩資料，結局條件與人格評分仍待核定。</p>
         <div className="v21-report-stats">{Object.entries(state.patients).map(([id,s])=><div key={id}><h2>{NAMES[id]}</h2><p>治癒 {s.H} · 信任 {s.T} · 風險 {s.R}</p></div>)}</div>
+        <button className="v2-btn-secondary" onClick={()=>setPanel('analysis')}>重看分析</button>
         <button className="v2-btn-secondary" onClick={onExit}>返回主選單</button>
       </section> : corridor ? <>
         <div className="v21-map-caption"><p className="v21-edition">療養院 · {navigation.corridor==='west'?'西側走廊':'東側走廊'}</p><h1>{state.phase==='rescue'?'尋找需要救援的病房':state.phase==='mother'?'前往設備室':state.phase==='crisisComplete'?'危機暫歇':'選擇要前往的房間'}</h1><p>{state.phase==='crisisComplete'?'準備好後，結束今日。':'點選房門進入，沿箭頭走向另一側。'}</p></div>
@@ -182,7 +209,7 @@ export default function V21StoryGame({settings={textSize:'standard'},resumeId=''
         {room&&<button className="v21-return" disabled={locked} onClick={()=>navigate({corridor:navigation.corridor,room:null})}><ArrowLeft size={16}/>返回走廊</button>}
         <section className="v21-actions" aria-label="七天遊戲操作">
           {room&&<div className="v21-room-heading"><span>{room.number}</span><h2>{room.name}</h2></div>}
-          <div className="v21-options">{pending ? <button onClick={advancePresentation} disabled={busy}>{cursor+1<pendingSteps.length?'下一段':'確認演出，繼續'}<ChevronRight size={16}/></button> : <>
+          <div className="v21-options">{pending ? <button onClick={advancePresentation} disabled={busy||session.syncRequired}>{cursor+1<pendingSteps.length?'下一段':appliedIntent?'確認演出，繼續':pending.uiAction==='status'?'查看病歷':pending.uiAction==='endDay'?'結束今日':pending.uiAction==='submitReport'?'提交七天最終評估':'確認演出，繼續'}<ChevronRight size={16}/></button> : moreDialogue ? <button disabled={busy} onClick={advanceDialogue}>繼續對話<ChevronRight size={16}/></button> : <>
             {room&&state.phase==='care'&&!choiceEvent?visibleEvents.map(event=><button key={event.id} disabled={locked} aria-label={eventTitle(event)} onClick={()=>{setSelected(event.id);if(event.options.length===1&&event.options[0].command.type!=='core')submit(event.options[0].command);}}><span>{eventTitle(event)}</span><small>{event.options[0]?.command.type==='action'?'1 AP':'核心事件'}</small><ChevronRight size={16}/></button>):(choiceEvent??active)?.options.map(option=><button key={commandKey(option.command)} disabled={locked} onClick={()=>submit(option.command)}>{v21CommandLabel(option.command,option.label)}<ChevronRight size={16}/></button>)}
             {choiceEvent&&<button disabled={locked} onClick={()=>setSelected('')}>返回照護行動<ArrowLeft size={16}/></button>}
             {room&&visibleEvents.length===0&&<p className="v21-build-note">今天的行動點已用完。可以查看病歷，或返回走廊結束今日。</p>}
@@ -191,15 +218,15 @@ export default function V21StoryGame({settings={textSize:'standard'},resumeId=''
         <section className="vn-dialogue" aria-label={pending?'待播放演出':'當日劇情'}>
           <div className="vn-avatar" data-character={characterId}><div className="vn-avatar-image"><Asset key={portrait?.path??'avatar'} asset={portrait} alt={line?.speaker?.name??NAMES[selectedPatient]??''}/></div></div>
           <div className="vn-dialogue-content"><div className="vn-speaker"><span/>{line?.speaker?.name ?? (pending?'療養院':eventTitle(active)||PHASES[state.phase])}</div>
-            <div className="v21-dialogue-lines">{pending ? <p>{line?.text??PENDING}</p> : (active?.scenes?.flatMap(s=>s.lines)??[]).length ? active.scenes.flatMap(s=>s.lines).map((l,i)=><p key={i}>{l.speaker.name}：{l.text}</p>) : <p>{state.phase==='crisisComplete'?'危機處置已完成。準備好後，進入最後一天。':PENDING}</p>}</div>
+            <div className="v21-dialogue-lines"><p>{line?.text??(pending?.uiAction==='status'?'查看病患的治癒、信任與風險狀態。':pending?.uiAction==='submitReport'?'確認後將結算結局與人格結果，結束後無法再行動。':state.phase==='crisisComplete'?'危機處置已完成。準備好後，進入最後一天。':PENDING)}</p></div>
             <div className="vn-dialogue-foot"><span>{pending?`演出 ${Math.min(cursor+1,Math.max(1,pendingSteps.length))} / ${Math.max(1,pendingSteps.length)}`:`第 ${state.day} 天 · ${PHASES[state.phase]}`}</span><span className="vn-dialogue-diamond"/></div>
           </div>
         </section>
       </>}
     </div>}
-    {panel&&<div className="v21-overlay"><section className="v2-card" role="dialog" aria-modal="true" aria-label={panel==='status'?'病歷':panel==='history'?'對話紀錄':'遊戲選單'}>
-      <button className="v21-close" aria-label="關閉視窗" autoFocus onClick={()=>setPanel(null)}><X size={20}/></button><h2>{panel==='status'?'病歷':panel==='history'?'對話紀錄':'遊戲選單'}</h2>
-      {panel==='status'?<div className="v21-history"><p>第 {state?.day} 天 · {PHASES[state?.phase]}</p>{Object.entries(state?.patients??{}).map(([id,s])=><p key={id}>{NAMES[id]}：治癒 {s.H}／信任 {s.T}／風險 {s.R}</p>)}<p>核心：{Object.entries(state?.cores??{}).map(([core,done])=>`${NAMES[CORE_PATIENT[core]]}${done?' ✓':' —'}`).join('　')}</p></div>:panel==='history'?<div className="v21-history">{game?.story?.presentations.some(p=>p.scenes.some(s=>s.lines.length))?game.story.presentations.flatMap(p=>p.scenes.flatMap(s=>s.lines.map((l,i)=><p key={p.revision+'-'+s.id+'-'+i}>{l.speaker.name}：{l.text}</p>))):<p>目前沒有已發生的對話紀錄。</p>}</div>:
+    {panel&&<div className="v21-overlay"><section className="v2-card" role="dialog" aria-modal="true" aria-label={panel==='analysis'?'人格分析':panel==='status'?'病歷':panel==='history'?'對話紀錄':'遊戲選單'}>
+      <button className="v21-close" aria-label="關閉視窗" autoFocus onClick={()=>setPanel(null)}><X size={20}/></button><h2>{panel==='analysis'?'人格分析':panel==='status'?'病歷':panel==='history'?'對話紀錄':'遊戲選單'}</h2>
+      {panel==='analysis'?<div className="v21-history"><p>人格：{state?.personality.result?.type??'未完整判定'}</p><p>人格結果與劇情結局分開計算。目前選項評分尚未交付，顯示結果使用既有測試設定，不能作正式人格分析。</p></div>:panel==='status'?<div className="v21-history"><p>第 {state?.day} 天 · {PHASES[state?.phase]}</p>{Object.entries(state?.patients??{}).map(([id,s])=><p key={id}>{NAMES[id]}：治癒 {s.H}／信任 {s.T}／風險 {s.R}</p>)}<p>核心：{Object.entries(state?.cores??{}).map(([core,done])=>`${NAMES[CORE_PATIENT[core]]}${done?' ✓':' —'}`).join('　')}</p></div>:panel==='history'?<div className="v21-history">{transcript.length?transcript.map(item=><p key={item.id}>{item.speaker}：{item.text}</p>):<p>目前沒有已發生的對話紀錄。</p>}</div>:
         <><p className="v2-muted">進度會在每次操作後同步。伺服器重啟後需要重新開始。</p><button className="v2-btn-primary" onClick={()=>setPanel(null)}>繼續療程</button><button className="v2-btn-secondary" disabled={busy} onClick={()=>run(()=>session.refresh())}><RefreshCw size={15}/>重新同步</button><button className="v2-btn-secondary" onClick={onExit}>返回主選單</button></>}
     </section></div>}
   </main>;

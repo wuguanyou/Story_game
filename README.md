@@ -15,12 +15,12 @@
 
 ## 目前版本
 
-**期末報告：2026-12-21。** 公開入口目前為 **2.1 七天試玩版**，`main` 基準 `0114193`（2026-12-13，含 #95 美術更新）；Render 最新部署已啟用 `/api/v21/games`。正式台詞、評分映射與結局門檻仍待組員交付／核定，合成試玩不代表正式內容驗收。
+**期末報告：2026-12-21。** 目前為 **2.1 七天試玩版**。2026-12-17 已匯入同學完成版的 21 場主線、核心事件、滿月救援及三結局台詞，並保留 #95 美術更新。[本次劇本對應與待補項目](docs/STORY_IMPORT_2026-12-17.md)。15 個常規照護／對話事件台詞、正式評分映射與結局門檻仍待交付／核定。
 
 | 版本 | 位置 | 狀態 |
 | --- | --- | --- |
 | 2.0（21 天候選） | 歷史參考入口 `?version=2.0` | 舊引擎與存檔保留，首頁預設不再進入此版本 |
-| 2.1（7 天試玩） | `main`；Render 服務 `Story_game` | #95 新增七張場景背景並調整走廊／病房 UI；本機及公開 Chrome 驗收覆蓋第六天危機、第七天三種合成結局與重整續玩 |
+| 2.1（7 天試玩） | `main`；Render 服務 `Story_game` | 同學七天主線已接入逐句閱讀、選後演出與實際病歷／結算操作；保留七張背景與病房探索，數值仍為試玩規則 |
 | 正式期末展示 | [#37](https://github.com/wuguanyou/Story_game/issues/37) | 待核定版本、文本、評分及美術；整合與正式試玩未完成 |
 
 [公開試玩（2.1 七天版）](https://story-game-fhjk.onrender.com/) · [部署與連線檢查](docs/DEPLOYMENT.md) · [2.1 精簡版草案](https://docs.google.com/document/d/1RkgPCrzp30jZFTjfqep-FQwj-KWUxV3ju1Rpe-djOmY/edit?tab=t.q88tbmalbzni) · [2.1 本機試玩說明](docs/V21_LOCAL_PREVIEW.md)
@@ -33,7 +33,7 @@
 ## 開發進度
 
 - **main／2.0**：[PR #86](https://github.com/wuguanyou/Story_game/pull/86) 調查與證據候選流程、[PR #87](https://github.com/wuguanyou/Story_game/pull/87) 九張立繪、[PR #88](https://github.com/wuguanyou/Story_game/pull/88) Render、[PR #89](https://github.com/wuguanyou/Story_game/pull/89) 主選單續玩、[PR #90](https://github.com/wuguanyou/Story_game/pull/90) 並行與素材、[PR #91](https://github.com/wuguanyou/Story_game/pull/91) 同步鎖定均已合併。
-- **2.1 試玩**：PR #93 已合併並部署；PR #95 已合併新增七張背景、主線走廊預設背景及房門／病房視覺調整。2.1 引擎與七天 bundle 未被 #95 修改。正式台詞、評分映射、AP／數值及結局規則仍待交付／核定。
+- **2.1 試玩**：PR #93／#95 已合併。2026-12-17 匯入同學七天完成版劇本；22 個事件與三結局台詞已就緒，15 個常規行動仍待補。評分映射、AP／數值及結局規則仍待核定。
 - **下一步**：不再增加非必要功能。先確認 [#37](https://github.com/wuguanyou/Story_game/issues/37) 分工與採用版本，完成 #24–#29、#31/#34 交付，再由 #33、#35、#36 整合驗收。
 
 ## 專案管理

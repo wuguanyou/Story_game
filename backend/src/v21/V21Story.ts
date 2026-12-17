@@ -1,6 +1,7 @@
 import { ACTIONS, CORES, DAYS, PATIENTS, type CandidateRules, type CandidateState, type CandidateCommand, type Ending } from "./V21CandidateEngine.js";
 
 type Status = "pending" | "ready";
+export type StoryUIAction = "status" | "endDay" | "submitReport";
 type Asset = { id: string; kind: "background" | "portrait" | "audio"; path: string };
 type Speaker = { id: string; name: string };
 type Scene = {
@@ -9,7 +10,7 @@ type Scene = {
 };
 type Event = {
   id: string; title: string; dialogueStatus: Status; scenes: string[];
-  choices: Record<string, { label: string; afterScenes: string[] }>;
+  choices: Record<string, { label: string; afterScenes: string[]; uiAction?: StoryUIAction }>;
 };
 type EndingBlock = { title: string; dialogueStatus: Status; scenes: string[] };
 
@@ -174,10 +175,20 @@ export function compileStory(input: unknown, rules: CandidateRules) {
     exactKeys(choices, group.choices, id + ".choices");
     const resolved = new Map(group.choices.map(choice => {
       const option = object(choices[choice], id + "." + choice);
-      exactKeys(option, ["label", "afterScenes"], "choice");
+      exactKeys(option, Object.hasOwn(option, "uiAction") ? ["label", "afterScenes", "uiAction"] : ["label", "afterScenes"], "choice");
+      const uiAction = option.uiAction;
+      if (uiAction !== undefined && !["status", "endDay", "submitReport"].includes(uiAction as string)) fail(id + " 未知畫面操作");
+      if (uiAction !== undefined) {
+        const day = Number(/^main-([1-7])-/.exec(id)?.[1]);
+        if (!day) fail(id + " 畫面操作只可設定於每日主線");
+        if (uiAction !== "status") {
+          const last = rules.mainSteps[day as keyof typeof rules.mainSteps].at(-1)!;
+          if (id !== `main-${day}-${last.id}` || (uiAction === "submitReport" ? day !== 7 : day === 7)) fail(id + " 結算操作須位於對應日期最後主線");
+        }
+      }
       const afterScenes = refs(option.afterScenes, id + "." + choice + ".afterScenes");
       if (delivery === "ready" && afterScenes.some(scene => !scene.lines.length)) fail(id + "." + choice + " 標記 ready 但選後場景缺少台詞");
-      return [choice, { label: text(option.label, "choice.label"), afterScenes }];
+      return [choice, { label: text(option.label, "choice.label"), afterScenes, ...(uiAction ? { uiAction: uiAction as StoryUIAction } : {}) }];
     }));
     return { id, title: text(row.title, id + ".title"), dialogueStatus: delivery, scenes: before, choices: resolved };
   }), row => row.id, "events");
@@ -212,8 +223,12 @@ export function compileStory(input: unknown, rules: CandidateRules) {
     const key = keyFor(before, command);
     return key ? events.get(key.group)!.choices.get(key.choice)!.afterScenes : [];
   }
-  return { source, available, after, ending: (id: Ending) => endings.get(id)! };
+  function uiAction(before: CandidateState, command: CandidateCommand): StoryUIAction | undefined {
+    const key = keyFor(before, command);
+    return key ? events.get(key.group)!.choices.get(key.choice)!.uiAction : undefined;
+  }
+  return { source, available, after, uiAction, ending: (id: Ending) => endings.get(id)! };
 }
 
 export type CompiledStory = ReturnType<typeof compileStory>;
-export type StoryPresentation = { revision: number; commandId: string; scenes: ReturnType<CompiledStory["after"]> };
+export type StoryPresentation = { revision: number; commandId: string; scenes: ReturnType<CompiledStory["after"]>; uiAction?: StoryUIAction; day?: number };

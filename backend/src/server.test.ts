@@ -419,11 +419,11 @@ test("server.js：2.1 部署入口讀取七天資料且與舊版會話隔離", a
     assert.equal(game.schemaVersion,"2.1-candidate");
     assert.equal(game.state.day,1);
     assert.equal(game.state.ap,5);
-    assert.equal(game.story.source,"v21-demo-pending-content");
+    assert.equal(game.story.source,"classmate-seven-day-main-20261217");
     const command = game.story.events[0].options[0].command;
     const next = await fetchWithTimeout(base + `/api/v21/games/${game.id}/commands`, {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({revision:0,commandId:"deploy-main",command})});
     assert.equal(next.status,200);
-    assert.equal((await next.json()).state.phase,"care");
+    assert.equal((await next.json()).state.phase,"main");
     assert.equal((await fetchWithTimeout(base + `/api/games/${game.id}`)).status,404);
     assert.equal((await fetchWithTimeout(base + `/api/v2/games/${game.id}`)).status,503);
   });

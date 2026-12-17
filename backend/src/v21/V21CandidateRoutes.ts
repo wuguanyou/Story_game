@@ -113,7 +113,8 @@ export function candidateRoutes(options: CandidateRouteOptions): Router {
       const next = transition(record, command);
       const revision = record.revision + 1;
       const scenes = story?.after(record.state, command, next.state) ?? [];
-      const presentations = scenes.length ? [...record.presentations, { revision, commandId: body.commandId, scenes }] : record.presentations;
+      const uiAction = story?.uiAction(record.state, command);
+      const presentations = scenes.length || uiAction ? [...record.presentations, { revision, commandId: body.commandId, scenes, ...(uiAction ? {uiAction, day: record.state.day} : {}) }] : record.presentations;
       const updated: RecordState = { ...next, revision, commands: new Map([...record.commands, [body.commandId, key]]), presentations };
       const result = view(id, updated);
       games.set(id, updated);

@@ -1,0 +1,2428 @@
+{
+  "schemaVersion": "2.1-candidate-bundle",
+  "rules": {
+    "initial": {
+      "A": {
+        "H": 40,
+        "T": 40,
+        "R": 40
+      },
+      "B": {
+        "H": 40,
+        "T": 40,
+        "R": 40
+      },
+      "C": {
+        "H": 40,
+        "T": 40,
+        "R": 40
+      }
+    },
+    "actionChoices": {
+      "A": {
+        "rationalAnalysis": {
+          "default": {
+            "H": 10,
+            "T": -2,
+            "R": -5
+          }
+        },
+        "gentleCompanion": {
+          "default": {
+            "H": 2,
+            "T": 10,
+            "R": -5
+          }
+        },
+        "forcedPruning": {
+          "default": {
+            "H": 18,
+            "T": -12,
+            "R": 8
+          }
+        },
+        "coPlan": {
+          "default": {
+            "H": 7,
+            "T": 7,
+            "R": -8
+          }
+        },
+        "listenMemory": {
+          "default": {
+            "H": 3,
+            "T": 12,
+            "R": -6
+          }
+        }
+      },
+      "B": {
+        "rationalAnalysis": {
+          "default": {
+            "H": 10,
+            "T": -2,
+            "R": -5
+          }
+        },
+        "gentleCompanion": {
+          "default": {
+            "H": 2,
+            "T": 10,
+            "R": -5
+          }
+        },
+        "forcedPruning": {
+          "default": {
+            "H": 18,
+            "T": -12,
+            "R": 8
+          }
+        },
+        "coPlan": {
+          "default": {
+            "H": 7,
+            "T": 7,
+            "R": -8
+          }
+        },
+        "listenMemory": {
+          "default": {
+            "H": 3,
+            "T": 12,
+            "R": -6
+          }
+        }
+      },
+      "C": {
+        "rationalAnalysis": {
+          "default": {
+            "H": 10,
+            "T": -2,
+            "R": -5
+          }
+        },
+        "gentleCompanion": {
+          "default": {
+            "H": 2,
+            "T": 10,
+            "R": -5
+          }
+        },
+        "forcedPruning": {
+          "default": {
+            "H": 18,
+            "T": -12,
+            "R": 8
+          }
+        },
+        "coPlan": {
+          "default": {
+            "H": 7,
+            "T": 7,
+            "R": -8
+          }
+        },
+        "listenMemory": {
+          "default": {
+            "H": 3,
+            "T": 12,
+            "R": -6
+          }
+        }
+      }
+    },
+    "mainSteps": {
+      "1": [
+        {
+          "id": "arrival",
+          "choices": {
+            "next": {
+              "effects": {}
+            }
+          }
+        },
+        {
+          "id": "recording",
+          "choices": {
+            "people": {
+              "effects": {}
+            },
+            "timeline": {
+              "effects": {}
+            }
+          }
+        },
+        {
+          "id": "doors",
+          "choices": {
+            "events": {
+              "effects": {}
+            },
+            "status": {
+              "effects": {}
+            }
+          }
+        }
+      ],
+      "2": [
+        {
+          "id": "boundary",
+          "choices": {
+            "next": {
+              "effects": {}
+            }
+          }
+        },
+        {
+          "id": "knock",
+          "choices": {
+            "next": {
+              "effects": {}
+            }
+          }
+        }
+      ],
+      "3": [
+        {
+          "id": "labels",
+          "choices": {
+            "next": {
+              "effects": {}
+            }
+          }
+        },
+        {
+          "id": "vent",
+          "choices": {
+            "next": {
+              "effects": {}
+            }
+          }
+        }
+      ],
+      "4": [
+        {
+          "id": "photo",
+          "choices": {
+            "next": {
+              "effects": {}
+            }
+          }
+        },
+        {
+          "id": "echo",
+          "choices": {
+            "next": {
+              "effects": {}
+            }
+          }
+        }
+      ],
+      "5": [
+        {
+          "id": "record",
+          "choices": {
+            "reason": {
+              "effects": {}
+            },
+            "device": {
+              "effects": {}
+            }
+          }
+        },
+        {
+          "id": "p000",
+          "choices": {
+            "past": {
+              "effects": {}
+            },
+            "evacuation": {
+              "effects": {}
+            }
+          }
+        },
+        {
+          "id": "lastShift",
+          "choices": {
+            "events": {
+              "effects": {}
+            },
+            "endDay": {
+              "effects": {}
+            }
+          }
+        }
+      ],
+      "6": [
+        {
+          "id": "daily",
+          "choices": {
+            "next": {
+              "effects": {}
+            }
+          }
+        }
+      ],
+      "7": [
+        {
+          "id": "rounds",
+          "choices": {
+            "status": {
+              "effects": {}
+            },
+            "briefing": {
+              "effects": {}
+            }
+          }
+        },
+        {
+          "id": "lastCare",
+          "choices": {
+            "events": {
+              "effects": {}
+            },
+            "submit": {
+              "effects": {}
+            }
+          }
+        }
+      ]
+    },
+    "coreChoices": {
+      "K1": {
+        "first": {
+          "cost": 1,
+          "grantsCore": true,
+          "effects": {},
+          "countsAsVisit": true
+        },
+        "second": {
+          "cost": 1,
+          "grantsCore": true,
+          "effects": {},
+          "countsAsVisit": true
+        }
+      },
+      "K2": {
+        "first": {
+          "cost": 1,
+          "grantsCore": true,
+          "effects": {},
+          "countsAsVisit": true
+        },
+        "second": {
+          "cost": 1,
+          "grantsCore": true,
+          "effects": {},
+          "countsAsVisit": true
+        }
+      },
+      "K3": {
+        "first": {
+          "cost": 1,
+          "grantsCore": true,
+          "effects": {},
+          "countsAsVisit": true
+        },
+        "second": {
+          "cost": 1,
+          "grantsCore": true,
+          "effects": {},
+          "countsAsVisit": true
+        }
+      }
+    },
+    "failedCoreCanRetry": false,
+    "neglect": {
+      "H": -4,
+      "T": -3,
+      "R": 8
+    },
+    "remainingAP": "allow",
+    "finalRemainingAP": "allow",
+    "crisisNight": "skip",
+    "finalNight": "apply",
+    "rescueCountsAsVisit": true,
+    "rescueChoices": {
+      "A": {
+        "ordinary": {
+          "requiresCore": false,
+          "delta": {}
+        },
+        "special": {
+          "requiresCore": true,
+          "delta": {
+            "R": -20
+          }
+        }
+      },
+      "B": {
+        "ordinary": {
+          "requiresCore": false,
+          "delta": {}
+        },
+        "special": {
+          "requiresCore": true,
+          "delta": {
+            "R": -20
+          }
+        }
+      },
+      "C": {
+        "ordinary": {
+          "requiresCore": false,
+          "delta": {}
+        },
+        "special": {
+          "requiresCore": true,
+          "delta": {
+            "R": -20
+          }
+        }
+      }
+    },
+    "motherEffects": {
+      "support": {},
+      "shutdown": {}
+    }
+  },
+  "story": {
+    "schemaVersion": "2.1-candidate",
+    "source": "classmate-seven-day-main-20261217",
+    "speakers": [
+      {
+        "id": "narrator",
+        "name": "旁白"
+      },
+      {
+        "id": "linXu",
+        "name": "林序"
+      },
+      {
+        "id": "yeMian",
+        "name": "葉眠"
+      },
+      {
+        "id": "baiHeng",
+        "name": "白衡"
+      },
+      {
+        "id": "A",
+        "name": "沈霧"
+      },
+      {
+        "id": "B",
+        "name": "夏藤"
+      },
+      {
+        "id": "C",
+        "name": "赤野"
+      },
+      {
+        "id": "recording",
+        "name": "錄影聲"
+      },
+      {
+        "id": "youngLinXu",
+        "name": "舊錄音（童聲）"
+      },
+      {
+        "id": "ADoor",
+        "name": "沈霧（門後）"
+      },
+      {
+        "id": "AInside",
+        "name": "沈霧（門內）"
+      },
+      {
+        "id": "yeMianBroadcast",
+        "name": "葉眠（廣播）"
+      }
+    ],
+    "assets": [
+      {
+        "id": "APortrait",
+        "kind": "portrait",
+        "path": "/assets/characters/A-i.PNG"
+      },
+      {
+        "id": "BPortrait",
+        "kind": "portrait",
+        "path": "/assets/characters/B-i.PNG"
+      },
+      {
+        "id": "CPortrait",
+        "kind": "portrait",
+        "path": "/assets/characters/C-i.PNG"
+      },
+      {
+        "id": "corridor-main",
+        "kind": "background",
+        "path": "/assets/backgrounds/corridor-main.png"
+      },
+      {
+        "id": "room-a",
+        "kind": "background",
+        "path": "/assets/backgrounds/room-a.png"
+      },
+      {
+        "id": "room-b",
+        "kind": "background",
+        "path": "/assets/backgrounds/room-b.png"
+      },
+      {
+        "id": "room-c",
+        "kind": "background",
+        "path": "/assets/backgrounds/room-c.png"
+      },
+      {
+        "id": "room-device",
+        "kind": "background",
+        "path": "/assets/backgrounds/room-device.png"
+      }
+    ],
+    "scenes": [
+      {
+        "id": "d1s1",
+        "name": "雨中的交班／療養院走廊",
+        "assetStatus": "pending",
+        "background": "corridor-main",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "林序抵達白棘療養院，接下七天治療評估。警戒線後傳來刮玻璃聲。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "yeMian",
+            "text": "A101 沈霧、B102 夏藤、C103 赤野。進去以前先敲門，尤其是 A101。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "linXu",
+            "text": "玻璃後面是什麼聲音？",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "baiHeng",
+            "text": "舊通風管。你先把三個人的狀況摸清楚，七天後我要看評估。",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "d1s1After",
+        "name": "雨中的交班／療養院走廊",
+        "assetStatus": "pending",
+        "background": "corridor-main",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "葉眠在名單背面寫下「先問，再碰」。刮擦聲停了，玻璃上留下一道白痕。",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "d1s2",
+        "name": "監視器剩下十二秒／療養院走廊",
+        "assetStatus": "pending",
+        "background": "corridor-main",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "葉眠播放 P-017 遭枝葉吞沒的影像。林序聽見警報，無意間敲出三短一長。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "recording",
+            "text": "P-017，請退離玻璃。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "yeMian",
+            "text": "後面十二秒被刪了。以前大家都說，是病人先失控。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "linXu",
+            "text": "那聲警報……我好像聽過。",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "d1s2People",
+        "name": "監視器剩下十二秒／療養院走廊",
+        "assetStatus": "pending",
+        "background": "corridor-main",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "葉眠指出顧岑在場。",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "d1s2Timeline",
+        "name": "監視器剩下十二秒／療養院走廊",
+        "assetStatus": "pending",
+        "background": "corridor-main",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "林序發現警報早於斷訊。",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "d1s3A",
+        "name": "A101",
+        "assetStatus": "pending",
+        "background": "room-a",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "快速切換三間病房：沈霧把椅子移到門邊，夏藤拉住即將離開的手，赤野把桌上的照片翻面。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "A",
+            "text": "茶放門口。你可以在外面坐，不必進來。",
+            "portrait": "APortrait",
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "d1s3B",
+        "name": "B102",
+        "assetStatus": "pending",
+        "background": "room-b",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "B",
+            "text": "你明天也會來吧？幾點？",
+            "portrait": "BPortrait",
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "d1s3C",
+        "name": "C103",
+        "assetStatus": "pending",
+        "background": "room-c",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "C",
+            "text": "名單上有我的床號。叫我赤野就行。",
+            "portrait": "CPortrait",
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "d2s1",
+        "name": "門縫下的紙角／A101",
+        "assetStatus": "pending",
+        "background": "room-a",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "沈霧的日記被通風掀掉幾頁。他不是怕被問，而是怕別人沒問過就替他決定。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "A",
+            "text": "門可以開一點。桌上那本不行。",
+            "portrait": "APortrait",
+            "audio": null
+          },
+          {
+            "speaker": "linXu",
+            "text": "我不翻。地上這張，我能先幫你撿起來嗎？",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "A",
+            "text": "可以。字朝下放。",
+            "portrait": "APortrait",
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "d2s1After",
+        "name": "門縫下的紙角／A101",
+        "assetStatus": "pending",
+        "background": "room-a",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "沈霧親手把紙收回日記。",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "d2s2",
+        "name": "那頁由誰翻開／A101（可選特殊事件）",
+        "assetStatus": "pending",
+        "background": "room-a",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "沈霧願意談日記裡的事：以前每個進房的人都覺得，有他的資料就等於了解他。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "A",
+            "text": "他們每次說要問我，手已經伸到本子上了。",
+            "portrait": "APortrait",
+            "audio": null
+          },
+          {
+            "speaker": "linXu",
+            "text": "這次你說了算。想講多少，你自己選。",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "k1First",
+        "name": "那頁由誰翻開／A101（可選特殊事件）",
+        "assetStatus": "pending",
+        "background": "room-a",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "沈霧念完一句，自己把本子合上。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "A",
+            "text": "下次想知道，先問我。",
+            "portrait": "APortrait",
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "k1Second",
+        "name": "那頁由誰翻開／A101（可選特殊事件）",
+        "assetStatus": "pending",
+        "background": "room-a",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "他撕下一張空白便條。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "A",
+            "text": "寫『敲門後等我回答』。",
+            "portrait": "APortrait",
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "d2s3",
+        "name": "走廊上等一聲／療養院走廊",
+        "assetStatus": "pending",
+        "background": "corridor-main",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "葉眠照便條敲門，第一次沒有立刻把門推開。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "yeMian",
+            "text": "我敲了。他沒回。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "linXu",
+            "text": "等一下。有時候他只是需要多幾秒。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "AInside",
+            "text": "……可以進來了。",
+            "portrait": "APortrait",
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "d2s3After",
+        "name": "走廊上等一聲／療養院走廊",
+        "assetStatus": "pending",
+        "background": "corridor-main",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "鏡頭停在門把，沈霧自己從裡面開門。",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "d3s1",
+        "name": "兩張不一樣的標籤／中央溫室",
+        "assetStatus": "pending",
+        "background": null,
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "夏藤拿著兩塊花牌，請林序替她選，動作卻已經偏向其中一塊。林序離開幾步，她馬上跟上。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "B",
+            "text": "寫『向日葵』還是『可能是向日葵』？",
+            "portrait": "BPortrait",
+            "audio": null
+          },
+          {
+            "speaker": "linXu",
+            "text": "妳手上拿得比較緊的，是哪一塊？",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "B",
+            "text": "第二塊。可我怕你覺得我連這個都做不好。",
+            "portrait": "BPortrait",
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "d3s1After",
+        "name": "兩張不一樣的標籤／中央溫室",
+        "assetStatus": "pending",
+        "background": null,
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "鏡頭帶到她攥住的第二塊牌子。",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "d3s2",
+        "name": "你先決定／B102（可選特殊事件）",
+        "assetStatus": "pending",
+        "background": "room-b",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "夏藤和林序事先約好如何求助。林序留出一小段空間，讓她自己完成一件事。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "B",
+            "text": "你真的會回來嗎？",
+            "portrait": "BPortrait",
+            "audio": null
+          },
+          {
+            "speaker": "linXu",
+            "text": "會。妳想自己完成哪一件事？需要我，就叫我。",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "k2First",
+        "name": "你先決定／B102（可選特殊事件）",
+        "assetStatus": "pending",
+        "background": "room-b",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "林序回來時，小牌子上寫著『等我認出你』。",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "k2Second",
+        "name": "你先決定／B102（可選特殊事件）",
+        "assetStatus": "pending",
+        "background": "room-b",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "夏藤把盆移離直曬處。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "B",
+            "text": "我先試一天。要是不好，我明天再換。",
+            "portrait": "BPortrait",
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "d3s3",
+        "name": "沒有人下指令／中央溫室",
+        "assetStatus": "pending",
+        "background": null,
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "林序發現藤蔓朝通風口偏過去，室溫和光線卻沒有變。夏藤說自己最近常聽到另一頭有水聲。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "B",
+            "text": "你們的管子裡，有時候像有人走路。",
+            "portrait": "BPortrait",
+            "audio": null
+          },
+          {
+            "speaker": "yeMian",
+            "text": "那條管線照圖面早就不通了。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "linXu",
+            "text": "那明天去看它另一頭接哪裡。",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "d3s3After",
+        "name": "沒有人下指令／中央溫室",
+        "assetStatus": "pending",
+        "background": null,
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "放大通風口。三短一長的聲響再次出現。",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "d4s1",
+        "name": "照片背面的日期／C103",
+        "assetStatus": "pending",
+        "background": "room-c",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "赤野的妹妹在一場意外中去世。他一直把自己沒來得及接起的電話，當成那場意外可以避免的證據。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "C",
+            "text": "她那天打來。我想說等一下再回。",
+            "portrait": "CPortrait",
+            "audio": null
+          },
+          {
+            "speaker": "linXu",
+            "text": "你把那通沒接到的電話想了很久。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "C",
+            "text": "想久一點也沒用。可要是不想，我又覺得自己先把她丟下了。",
+            "portrait": "CPortrait",
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "d4s1After",
+        "name": "照片背面的日期／C103",
+        "assetStatus": "pending",
+        "background": "room-c",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "赤野把照片翻回正面，第一次讓林序看見合照。",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "d4s2",
+        "name": "不寄出的信／C103（可選特殊事件）",
+        "assetStatus": "pending",
+        "background": "room-c",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "赤野想給妹妹留一封信。林序不強求他原諒自己，而是幫他把懷念和對自己的責怪分開。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "C",
+            "text": "第一句除了對不起，我不知道還能寫什麼。",
+            "portrait": "CPortrait",
+            "audio": null
+          },
+          {
+            "speaker": "linXu",
+            "text": "你也可以先寫一件你想她知道的小事。",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "k3First",
+        "name": "不寄出的信／C103（可選特殊事件）",
+        "assetStatus": "pending",
+        "background": "room-c",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "C",
+            "text": "妳上次買的那種爛雨傘，我還在用。",
+            "portrait": "CPortrait",
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "k3Second",
+        "name": "不寄出的信／C103（可選特殊事件）",
+        "assetStatus": "pending",
+        "background": "room-c",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "C",
+            "text": "今天我有去聽雨。妳不用等我一起難過。",
+            "portrait": "CPortrait",
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "d4s3",
+        "name": "牆內的回聲／療養院走廊",
+        "assetStatus": "pending",
+        "background": "corridor-main",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "赤野帶林序到雨聲最清楚的窗邊。雨一停，聲音仍在牆內延續，葉眠在舊圖上比對出地下研究室入口。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "C",
+            "text": "你現在聽。雨停了，牆裡還有聲。",
+            "portrait": "CPortrait",
+            "audio": null
+          },
+          {
+            "speaker": "yeMian",
+            "text": "這裡不是排水管，是往地下的舊輸送線。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "linXu",
+            "text": "明天開門。我想知道它到底送了什麼上來。",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "d5s1",
+        "name": "留下的事故紀錄／療養院走廊",
+        "assetStatus": "pending",
+        "background": "corridor-main",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "葉眠把舊事故檔案交給林序。P-017 被吞噬後，顧岑拒絕在『病患自行失控』的結論上簽名，之後離職。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "yeMian",
+            "text": "顧岑的最後一份紀錄上寫，先失控的是裝置。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "linXu",
+            "text": "白衡說那是通風管的聲音。他知道我們會往哪裡找。",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "d5s1Reason",
+        "name": "留下的事故紀錄／療養院走廊",
+        "assetStatus": "pending",
+        "background": "corridor-main",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "yeMian",
+            "text": "我怕病房被封。但再不說，明天就有人要替我們承擔代價。",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "d5s1Device",
+        "name": "留下的事故紀錄／療養院走廊",
+        "assetStatus": "pending",
+        "background": "corridor-main",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "yeMian",
+            "text": "還在，今晚的讀數比事故當天更高。",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "d5s2",
+        "name": "P-000／地下研究室",
+        "assetStatus": "pending",
+        "background": "room-device",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "白衡承認院方把母株接到病房管線，希望壓低暴走指標。舊音檔證實林序曾是第一名受試者 P-000；那段敲擊節奏是他向觀察窗外求回應的方法。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "baiHeng",
+            "text": "我們能救人的數字，不是憑空來的。第一個穩定下來的人就是你。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "youngLinXu",
+            "text": "三下短的，一下長的。你在外面就回我。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "linXu",
+            "text": "所以你找我回來，不只是因為我會看病。",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "d5s2Past",
+        "name": "P-000／地下研究室",
+        "assetStatus": "pending",
+        "background": "room-device",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "白衡避開他視線。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "baiHeng",
+            "text": "我以為忘掉比較好。",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "d5s2Evacuation",
+        "name": "P-000／地下研究室",
+        "assetStatus": "pending",
+        "background": "room-device",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "白衡停頓後說。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "baiHeng",
+            "text": "三個病房都在同一條線上。",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "d5s3",
+        "name": "危機前的最後一班／療養院走廊",
+        "assetStatus": "pending",
+        "background": "corridor-main",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "葉眠與林序把病房和研究室的救援順序談清楚。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "yeMian",
+            "text": "明天不會有正常巡房。你進去救人，我把走廊清空。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "linXu",
+            "text": "還有人想跟我說話。今天時間還沒用完。",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "d5s3End",
+        "name": "危機前的最後一班／療養院走廊",
+        "assetStatus": "pending",
+        "background": "corridor-main",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "研究室警報亮紅。",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "d6Alarm",
+        "name": "滿月危機",
+        "assetStatus": "pending",
+        "background": "corridor-main",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "研究室警報亮紅。",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "d6RescueA",
+        "name": "第一間房／A101",
+        "assetStatus": "pending",
+        "background": "room-a",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "ADoor",
+            "text": "別拉我。我自己出來。",
+            "portrait": "APortrait",
+            "audio": null
+          },
+          {
+            "speaker": "linXu",
+            "text": "好，我在門外。你說可以，我才動。",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "rescueAOrdinary",
+        "name": "第一、第二間房／A101 → B102",
+        "assetStatus": "pending",
+        "background": "room-a",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "門外留出一條退路。",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "rescueASpecial",
+        "name": "第一、第二間房／A101 → B102",
+        "assetStatus": "pending",
+        "background": "room-a",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "他喊了一聲『現在』，自己跨出門。",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "d6RescueB",
+        "name": "第二間房／B102",
+        "assetStatus": "pending",
+        "background": "room-b",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "B",
+            "text": "它一直拉我，我分不清哪邊是我要走的。",
+            "portrait": "BPortrait",
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "rescueBOrdinary",
+        "name": "第二間房／B102",
+        "assetStatus": "pending",
+        "background": "room-b",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "她跟著林序離開溫室管線旁。",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "rescueBSpecial",
+        "name": "第二間房／B102",
+        "assetStatus": "pending",
+        "background": "room-b",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "她指向走廊。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "B",
+            "text": "這次我自己走。",
+            "portrait": "BPortrait",
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "d6RescueC",
+        "name": "第三間房／C103",
+        "assetStatus": "pending",
+        "background": "room-c",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "赤野想留下來拿回即將被藤蔓捲走的信。走廊的警報與屋內的雨聲互相蓋過。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "C",
+            "text": "信還在裡面。",
+            "portrait": "CPortrait",
+            "audio": null
+          },
+          {
+            "speaker": "linXu",
+            "text": "我聽到了。但這條路快沒了，你先看著我。",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "rescueCOrdinary",
+        "name": "第三間房／C103",
+        "assetStatus": "pending",
+        "background": "room-c",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "赤野在安全處攤開空著的手，林序陪他停一會。",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "rescueCSpecial",
+        "name": "第三間房／C103",
+        "assetStatus": "pending",
+        "background": "room-c",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "赤野望向信。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "C",
+            "text": "我記得我寫了什麼。",
+            "portrait": "CPortrait",
+            "audio": null
+          },
+          {
+            "speaker": "narrator",
+            "text": "他自己往外走。",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "d6Mother",
+        "name": "留到天亮，還是現在停／地下研究室",
+        "assetStatus": "pending",
+        "background": "room-device",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "白衡提出維持裝置運轉以爭取短期穩定；林序可以切斷實驗，但三人的後續照護得由院方接手。兩者均有代價。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "baiHeng",
+            "text": "再維持一輪，我們就能把讀數壓下來。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "yeMian",
+            "text": "但那套管線還接著病房。你能保證它只需要一輪嗎？",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "linXu",
+            "text": "不能再把『等一下』當成沒有代價的選擇。",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "motherSupport",
+        "name": "留到天亮，還是現在停／地下研究室",
+        "assetStatus": "pending",
+        "background": "room-device",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "裝置聲持續，監測值短暫平穩。",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "motherShutdown",
+        "name": "留到天亮，還是現在停／地下研究室",
+        "assetStatus": "pending",
+        "background": "room-device",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "燈熄滅一拍，葉眠帶人接手觀察。",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "d7s1",
+        "name": "雨停後的巡房／療養院走廊",
+        "assetStatus": "pending",
+        "background": "corridor-main",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "林序確認三人的最新狀態。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "yeMian",
+            "text": "先確認人，再填表。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "linXu",
+            "text": "我不只想知道讀數。我也想知道，他們今天想怎麼過。",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "d7s1Briefing",
+        "name": "雨停後的巡房／療養院走廊",
+        "assetStatus": "pending",
+        "background": "corridor-main",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "葉眠簡述昨夜後續。",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "d7s2",
+        "name": "最後一輪照護／療養院走廊",
+        "assetStatus": "pending",
+        "background": "corridor-main",
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "yeMian",
+            "text": "還有最後一輪巡房。你想先去哪裡？",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "linXu",
+            "text": "先做現在還能做的。昨晚的事，等最後一起結算。",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "endinggood",
+        "name": "三種告別／中央溫室",
+        "assetStatus": "pending",
+        "background": null,
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "A",
+            "text": "下次來，不用站在門口。",
+            "portrait": "APortrait",
+            "audio": null
+          },
+          {
+            "speaker": "B",
+            "text": "這盆我自己取名了。",
+            "portrait": "BPortrait",
+            "audio": null
+          },
+          {
+            "speaker": "C",
+            "text": "明天下雨的話，我還是會坐那裡。",
+            "portrait": "CPortrait",
+            "audio": null
+          },
+          {
+            "speaker": "narrator",
+            "text": "三張標籤留在溫室，門開著。",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "endingnormal",
+        "name": "三種告別／中央溫室",
+        "assetStatus": "pending",
+        "background": null,
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "yeMian",
+            "text": "考核通過。只是今天，沒有一個人留下來等你。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "linXu",
+            "text": "我會把這一點也寫進去。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "narrator",
+            "text": "簽好的考核表擺在空桌上。",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      },
+      {
+        "id": "endingbad",
+        "name": "三種告別／中央溫室",
+        "assetStatus": "pending",
+        "background": null,
+        "audio": [],
+        "lines": [
+          {
+            "speaker": "yeMianBroadcast",
+            "text": "離開走廊，先到外面集合。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "linXu",
+            "text": "把還能救的人帶出去。其他的，我之後再回來交代。",
+            "portrait": null,
+            "audio": null
+          },
+          {
+            "speaker": "narrator",
+            "text": "警報蓋過三短一長，畫面切黑。",
+            "portrait": null,
+            "audio": null
+          }
+        ]
+      }
+    ],
+    "events": [
+      {
+        "id": "main-1-arrival",
+        "title": "雨中的交班／療養院走廊",
+        "dialogueStatus": "ready",
+        "scenes": [
+          "d1s1"
+        ],
+        "choices": {
+          "next": {
+            "label": "繼續",
+            "afterScenes": [
+              "d1s1After"
+            ]
+          }
+        }
+      },
+      {
+        "id": "main-1-recording",
+        "title": "監視器剩下十二秒／療養院走廊",
+        "dialogueStatus": "ready",
+        "scenes": [
+          "d1s2"
+        ],
+        "choices": {
+          "people": {
+            "label": "請葉眠說說當時在場的人。",
+            "afterScenes": [
+              "d1s2People"
+            ]
+          },
+          "timeline": {
+            "label": "倒回去核對警報和畫面中斷的時間。",
+            "afterScenes": [
+              "d1s2Timeline"
+            ]
+          }
+        }
+      },
+      {
+        "id": "main-1-doors",
+        "title": "三扇門／A101、B102、C103",
+        "dialogueStatus": "ready",
+        "scenes": [
+          "d1s3A",
+          "d1s3B",
+          "d1s3C"
+        ],
+        "choices": {
+          "events": {
+            "label": "現在開啟事件選擇。",
+            "afterScenes": []
+          },
+          "status": {
+            "label": "先查看三人的狀態，再開啟事件選擇。",
+            "afterScenes": [],
+            "uiAction": "status"
+          }
+        }
+      },
+      {
+        "id": "main-2-boundary",
+        "title": "門縫下的紙角／A101",
+        "dialogueStatus": "ready",
+        "scenes": [
+          "d2s1"
+        ],
+        "choices": {
+          "next": {
+            "label": "繼續",
+            "afterScenes": [
+              "d2s1After"
+            ]
+          }
+        }
+      },
+      {
+        "id": "main-2-knock",
+        "title": "走廊上等一聲／療養院走廊",
+        "dialogueStatus": "ready",
+        "scenes": [
+          "d2s3"
+        ],
+        "choices": {
+          "next": {
+            "label": "回到事件選擇",
+            "afterScenes": [
+              "d2s3After"
+            ]
+          }
+        }
+      },
+      {
+        "id": "main-3-labels",
+        "title": "兩張不一樣的標籤／中央溫室",
+        "dialogueStatus": "ready",
+        "scenes": [
+          "d3s1"
+        ],
+        "choices": {
+          "next": {
+            "label": "繼續",
+            "afterScenes": [
+              "d3s1After"
+            ]
+          }
+        }
+      },
+      {
+        "id": "main-3-vent",
+        "title": "沒有人下指令／中央溫室",
+        "dialogueStatus": "ready",
+        "scenes": [
+          "d3s3"
+        ],
+        "choices": {
+          "next": {
+            "label": "回到事件選擇",
+            "afterScenes": [
+              "d3s3After"
+            ]
+          }
+        }
+      },
+      {
+        "id": "main-4-photo",
+        "title": "照片背面的日期／C103",
+        "dialogueStatus": "ready",
+        "scenes": [
+          "d4s1"
+        ],
+        "choices": {
+          "next": {
+            "label": "繼續",
+            "afterScenes": [
+              "d4s1After"
+            ]
+          }
+        }
+      },
+      {
+        "id": "main-4-echo",
+        "title": "牆內的回聲／療養院走廊",
+        "dialogueStatus": "ready",
+        "scenes": [
+          "d4s3"
+        ],
+        "choices": {
+          "next": {
+            "label": "回到事件選擇",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "main-5-record",
+        "title": "留下的事故紀錄／療養院走廊",
+        "dialogueStatus": "ready",
+        "scenes": [
+          "d5s1"
+        ],
+        "choices": {
+          "reason": {
+            "label": "問葉眠為什麼現在才拿出紀錄。",
+            "afterScenes": [
+              "d5s1Reason"
+            ]
+          },
+          "device": {
+            "label": "先問地下室的裝置現在是否仍在運轉。",
+            "afterScenes": [
+              "d5s1Device"
+            ]
+          }
+        }
+      },
+      {
+        "id": "main-5-p000",
+        "title": "P-000／地下研究室",
+        "dialogueStatus": "ready",
+        "scenes": [
+          "d5s2"
+        ],
+        "choices": {
+          "past": {
+            "label": "追問當年為什麼沒讓林序知道。",
+            "afterScenes": [
+              "d5s2Past"
+            ]
+          },
+          "evacuation": {
+            "label": "追問明天母株失控時誰先撤離。",
+            "afterScenes": [
+              "d5s2Evacuation"
+            ]
+          }
+        }
+      },
+      {
+        "id": "main-5-lastShift",
+        "title": "危機前的最後一班／療養院走廊",
+        "dialogueStatus": "ready",
+        "scenes": [
+          "d5s3"
+        ],
+        "choices": {
+          "events": {
+            "label": "回到事件池。",
+            "afterScenes": []
+          },
+          "endDay": {
+            "label": "確認結束 Day 5。",
+            "afterScenes": [
+              "d5s3End"
+            ],
+            "uiAction": "endDay"
+          }
+        }
+      },
+      {
+        "id": "main-6-daily",
+        "title": "第一、第二間房／A101 → B102",
+        "dialogueStatus": "ready",
+        "scenes": [
+          "d6Alarm"
+        ],
+        "choices": {
+          "next": {
+            "label": "開始救援",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "main-7-rounds",
+        "title": "雨停後的巡房／療養院走廊",
+        "dialogueStatus": "ready",
+        "scenes": [
+          "d7s1"
+        ],
+        "choices": {
+          "status": {
+            "label": "先看病患狀態。",
+            "afterScenes": [],
+            "uiAction": "status"
+          },
+          "briefing": {
+            "label": "先聽葉眠簡報再看狀態。",
+            "afterScenes": [
+              "d7s1Briefing"
+            ],
+            "uiAction": "status"
+          }
+        }
+      },
+      {
+        "id": "main-7-lastCare",
+        "title": "最後一輪照護／療養院走廊",
+        "dialogueStatus": "ready",
+        "scenes": [
+          "d7s2"
+        ],
+        "choices": {
+          "events": {
+            "label": "進入事件池，選擇照護。",
+            "afterScenes": []
+          },
+          "submit": {
+            "label": "確認結束 Day 7。",
+            "afterScenes": [],
+            "uiAction": "submitReport"
+          }
+        }
+      },
+      {
+        "id": "action-A-rationalAnalysis",
+        "title": "action-A-rationalAnalysis",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "default": {
+            "label": "default",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "action-A-gentleCompanion",
+        "title": "action-A-gentleCompanion",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "default": {
+            "label": "default",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "action-A-forcedPruning",
+        "title": "action-A-forcedPruning",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "default": {
+            "label": "default",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "action-A-coPlan",
+        "title": "action-A-coPlan",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "default": {
+            "label": "default",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "action-A-listenMemory",
+        "title": "action-A-listenMemory",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "default": {
+            "label": "default",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "action-B-rationalAnalysis",
+        "title": "action-B-rationalAnalysis",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "default": {
+            "label": "default",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "action-B-gentleCompanion",
+        "title": "action-B-gentleCompanion",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "default": {
+            "label": "default",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "action-B-forcedPruning",
+        "title": "action-B-forcedPruning",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "default": {
+            "label": "default",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "action-B-coPlan",
+        "title": "action-B-coPlan",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "default": {
+            "label": "default",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "action-B-listenMemory",
+        "title": "action-B-listenMemory",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "default": {
+            "label": "default",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "action-C-rationalAnalysis",
+        "title": "action-C-rationalAnalysis",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "default": {
+            "label": "default",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "action-C-gentleCompanion",
+        "title": "action-C-gentleCompanion",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "default": {
+            "label": "default",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "action-C-forcedPruning",
+        "title": "action-C-forcedPruning",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "default": {
+            "label": "default",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "action-C-coPlan",
+        "title": "action-C-coPlan",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "default": {
+            "label": "default",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "action-C-listenMemory",
+        "title": "action-C-listenMemory",
+        "dialogueStatus": "pending",
+        "scenes": [],
+        "choices": {
+          "default": {
+            "label": "default",
+            "afterScenes": []
+          }
+        }
+      },
+      {
+        "id": "core-K1",
+        "title": "沈霧的日記",
+        "dialogueStatus": "ready",
+        "scenes": [
+          "d2s2"
+        ],
+        "choices": {
+          "first": {
+            "label": "請沈霧自己翻一頁，只聽他想念的部分。",
+            "afterScenes": [
+              "k1First"
+            ]
+          },
+          "second": {
+            "label": "合上日記，請他自己說一條希望被尊重的規則。",
+            "afterScenes": [
+              "k1Second"
+            ]
+          }
+        }
+      },
+      {
+        "id": "core-K2",
+        "title": "夏藤的獨處練習",
+        "dialogueStatus": "ready",
+        "scenes": [
+          "d3s2"
+        ],
+        "choices": {
+          "first": {
+            "label": "林序到門外等；由夏藤自己替花盆寫標籤。",
+            "afterScenes": [
+              "k2First"
+            ]
+          },
+          "second": {
+            "label": "林序留在房內，不給答案；由夏藤自己決定花盆放哪裡。",
+            "afterScenes": [
+              "k2Second"
+            ]
+          }
+        }
+      },
+      {
+        "id": "core-K3",
+        "title": "赤野的道別信",
+        "dialogueStatus": "ready",
+        "scenes": [
+          "d4s2"
+        ],
+        "choices": {
+          "first": {
+            "label": "請他寫一次兩人一起笑的事。",
+            "afterScenes": [
+              "k3First"
+            ]
+          },
+          "second": {
+            "label": "請他寫今天想對妹妹說、卻沒說出口的一句話。",
+            "afterScenes": [
+              "k3Second"
+            ]
+          }
+        }
+      },
+      {
+        "id": "rescue-A",
+        "title": "第一間房／A101",
+        "dialogueStatus": "ready",
+        "scenes": [
+          "d6RescueA"
+        ],
+        "choices": {
+          "ordinary": {
+            "label": "由林序指示撤離路線。",
+            "afterScenes": [
+              "rescueAOrdinary"
+            ]
+          },
+          "special": {
+            "label": "讓沈霧自己喊開始、停止，林序配合。",
+            "afterScenes": [
+              "rescueASpecial"
+            ]
+          }
+        }
+      },
+      {
+        "id": "rescue-B",
+        "title": "第二間房／B102",
+        "dialogueStatus": "ready",
+        "scenes": [
+          "d6RescueB"
+        ],
+        "choices": {
+          "ordinary": {
+            "label": "由林序示範最近出口。",
+            "afterScenes": [
+              "rescueBOrdinary"
+            ]
+          },
+          "special": {
+            "label": "讓夏藤自己辨認並選定撤離方向。",
+            "afterScenes": [
+              "rescueBSpecial"
+            ]
+          }
+        }
+      },
+      {
+        "id": "rescue-C",
+        "title": "第三間房／C103",
+        "dialogueStatus": "ready",
+        "scenes": [
+          "d6RescueC"
+        ],
+        "choices": {
+          "ordinary": {
+            "label": "先帶赤野離開，在安全處等候。",
+            "afterScenes": [
+              "rescueCOrdinary"
+            ]
+          },
+          "special": {
+            "label": "讓赤野自己決定把信留下，或只帶走靠近手邊的一頁，再撤離。",
+            "afterScenes": [
+              "rescueCSpecial"
+            ]
+          }
+        }
+      },
+      {
+        "id": "mother",
+        "title": "留到天亮，還是現在停／地下研究室",
+        "dialogueStatus": "ready",
+        "scenes": [
+          "d6Mother"
+        ],
+        "choices": {
+          "support": {
+            "label": "支持白衡繼續實驗，要求疏散後再穩定讀數。",
+            "afterScenes": [
+              "motherSupport"
+            ]
+          },
+          "shutdown": {
+            "label": "關閉研究裝置，交由值班人員接手後續照護。",
+            "afterScenes": [
+              "motherShutdown"
+            ]
+          }
+        }
+      }
+    ],
+    "endings": {
+      "good": {
+        "title": "共生之花",
+        "dialogueStatus": "ready",
+        "scenes": [
+          "endinggood"
+        ]
+      },
+      "normal": {
+        "title": "無菌溫室",
+        "dialogueStatus": "ready",
+        "scenes": [
+          "endingnormal"
+        ]
+      },
+      "bad": {
+        "title": "枯萎殆盡",
+        "dialogueStatus": "ready",
+        "scenes": [
+          "endingbad"
+        ]
+      }
+    }
+  },
+  "personality": {
+    "mapping": {
+      "[\"main\",1,\"arrival\",\"next\"]": null,
+      "[\"main\",1,\"recording\",\"people\"]": null,
+      "[\"main\",1,\"recording\",\"timeline\"]": null,
+      "[\"main\",1,\"doors\",\"events\"]": null,
+      "[\"main\",1,\"doors\",\"status\"]": null,
+      "[\"main\",2,\"boundary\",\"next\"]": null,
+      "[\"main\",2,\"knock\",\"next\"]": null,
+      "[\"main\",3,\"labels\",\"next\"]": null,
+      "[\"main\",3,\"vent\",\"next\"]": null,
+      "[\"main\",4,\"photo\",\"next\"]": null,
+      "[\"main\",4,\"echo\",\"next\"]": null,
+      "[\"main\",5,\"record\",\"reason\"]": null,
+      "[\"main\",5,\"record\",\"device\"]": null,
+      "[\"main\",5,\"p000\",\"past\"]": null,
+      "[\"main\",5,\"p000\",\"evacuation\"]": null,
+      "[\"main\",5,\"lastShift\",\"events\"]": null,
+      "[\"main\",5,\"lastShift\",\"endDay\"]": null,
+      "[\"main\",6,\"daily\",\"next\"]": null,
+      "[\"main\",7,\"rounds\",\"status\"]": null,
+      "[\"main\",7,\"rounds\",\"briefing\"]": null,
+      "[\"main\",7,\"lastCare\",\"events\"]": null,
+      "[\"main\",7,\"lastCare\",\"submit\"]": null,
+      "[\"action\",\"A\",\"rationalAnalysis\",\"default\"]": null,
+      "[\"action\",\"A\",\"gentleCompanion\",\"default\"]": null,
+      "[\"action\",\"A\",\"forcedPruning\",\"default\"]": null,
+      "[\"action\",\"A\",\"coPlan\",\"default\"]": null,
+      "[\"action\",\"A\",\"listenMemory\",\"default\"]": null,
+      "[\"action\",\"B\",\"rationalAnalysis\",\"default\"]": null,
+      "[\"action\",\"B\",\"gentleCompanion\",\"default\"]": null,
+      "[\"action\",\"B\",\"forcedPruning\",\"default\"]": null,
+      "[\"action\",\"B\",\"coPlan\",\"default\"]": null,
+      "[\"action\",\"B\",\"listenMemory\",\"default\"]": null,
+      "[\"action\",\"C\",\"rationalAnalysis\",\"default\"]": null,
+      "[\"action\",\"C\",\"gentleCompanion\",\"default\"]": null,
+      "[\"action\",\"C\",\"forcedPruning\",\"default\"]": null,
+      "[\"action\",\"C\",\"coPlan\",\"default\"]": null,
+      "[\"action\",\"C\",\"listenMemory\",\"default\"]": null,
+      "[\"core\",\"K1\",\"first\"]": null,
+      "[\"core\",\"K1\",\"second\"]": null,
+      "[\"core\",\"K2\",\"first\"]": null,
+      "[\"core\",\"K2\",\"second\"]": null,
+      "[\"core\",\"K3\",\"first\"]": null,
+      "[\"core\",\"K3\",\"second\"]": null,
+      "[\"rescue\",\"A\",\"ordinary\"]": null,
+      "[\"rescue\",\"A\",\"special\"]": null,
+      "[\"rescue\",\"B\",\"ordinary\"]": null,
+      "[\"rescue\",\"B\",\"special\"]": null,
+      "[\"rescue\",\"C\",\"ordinary\"]": null,
+      "[\"rescue\",\"C\",\"special\"]": null,
+      "[\"mother\",\"support\"]": null,
+      "[\"mother\",\"shutdown\"]": null
+    },
+    "unmapped": "reject",
+    "tie": "fallback",
+    "fallback": [
+      "I",
+      "S",
+      "F",
+      "J"
+    ]
+  },
+  "endings": {
+    "good": {
+      "kind": "all",
+      "conditions": [
+        {
+          "kind": "core",
+          "core": "K1",
+          "value": true
+        },
+        {
+          "kind": "core",
+          "core": "K2",
+          "value": true
+        },
+        {
+          "kind": "core",
+          "core": "K3",
+          "value": true
+        }
+      ]
+    },
+    "bad": {
+      "kind": "any",
+      "conditions": [
+        {
+          "kind": "stat",
+          "patient": "A",
+          "stat": "R",
+          "op": "eq",
+          "value": 100
+        },
+        {
+          "kind": "stat",
+          "patient": "B",
+          "stat": "R",
+          "op": "eq",
+          "value": 100
+        },
+        {
+          "kind": "stat",
+          "patient": "C",
+          "stat": "R",
+          "op": "eq",
+          "value": 100
+        }
+      ]
+    },
+    "overlap": "bad"
+  }
+}

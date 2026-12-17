@@ -113,7 +113,7 @@ jobs:
           const sevenDayGame = await v21.json();
           assert.equal(sevenDayGame.schemaVersion, '2.1-candidate');
           assert.equal(sevenDayGame.state.day, 1);
-          assert.equal(sevenDayGame.story.source, 'v21-demo-pending-content');
+          assert.equal(sevenDayGame.story.source, 'classmate-seven-day-main-20261217');
           console.log('Render demo startup, health, built frontend and V2 prologue passed.');
           NODE
 

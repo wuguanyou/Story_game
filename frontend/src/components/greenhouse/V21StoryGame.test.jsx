@@ -15,7 +15,7 @@ function view(revision=0,{phase='main',day=1,presentations=[]}={}) {
 }
 const json=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json'}});
 async function click(name){await act(async()=>fireEvent.click(screen.getByRole('button',{name})));}
-afterEach(()=>{cleanup();localStorage.clear();vi.unstubAllGlobals();});
+afterEach(()=>{cleanup();localStorage.clear();vi.unstubAllGlobals();vi.restoreAllMocks();});
 it('首頁預設進入七天 API，舊 21 天存檔不當作七天續玩',async()=>{
   localStorage.setItem('greenhouse-v2-last-game-id','old-21');
   const fetch=vi.fn(async()=>json(view(),201));vi.stubGlobal('fetch',fetch);
@@ -100,4 +100,55 @@ it('第六天只開放後端允許的救援病房，鍵盤不能進入未開放�
   await act(async()=>fireEvent.keyDown(screen.getByRole('button',{name:'進入沈霧病房'}),{key:'Enter'}));
   expect(screen.getByRole('button',{name:'進行一般救援'})).toBeTruthy();
   expect(screen.queryByRole('button',{name:'共同制定療程'})).toBeNull();
+});
+
+it('已交付的多段主線逐句播放，重載保留讀到的位置且不提前送出選項',async()=>{
+  const initial=view();initial.story.events[0].dialogueStatus='ready';
+  initial.story.events[0].scenes=[scene('先敲門。'),{...scene('等我回答。'),id:'secondScene'}];
+  const fetch=vi.fn(async()=>json(initial));
+  const session=createCandidateSession({client:createCandidateClient({fetch}),retries:0});await session.load('seven-day');
+  const mounted=render(<V21StoryGame session={session}/>);
+  expect(screen.getByText('先敲門。')).toBeTruthy();
+  expect(screen.queryByRole('button',{name:'繼續今日主線'})).toBeNull();
+  await click('繼續對話');expect(screen.getByText('等我回答。')).toBeTruthy();
+  expect(fetch).toHaveBeenCalledTimes(1);mounted.unmount();
+  render(<V21StoryGame session={session}/>);
+  expect(screen.getByText('等我回答。')).toBeTruthy();
+  expect(screen.getByRole('button',{name:'繼續今日主線'})).toBeTruthy();
+});
+it('劇本的查看狀態選項確實打開病歷，不送額外指令或扣點',async()=>{
+  const game=view(1,{phase:'care',presentations:[{revision:1,commandId:'status-choice',scenes:[],uiAction:'status',day:1}]});
+  const send=vi.fn();const session={game,busy:false,syncRequired:false,send,subscribe:()=>()=>{}};
+  render(<V21StoryGame session={session}/>);await click('查看病歷');
+  expect(screen.getByRole('dialog',{name:'病歷'})).toBeTruthy();expect(send).not.toHaveBeenCalled();
+  await click('關閉視窗');expect(screen.getByLabelText('可探索走廊')).toBeTruthy();
+});
+it('重載已結算的換日演出只確認一次，不把下一天再結算',async()=>{
+  const game=view(2,{day:6,presentations:[{revision:1,commandId:'end-day-five',scenes:[],uiAction:'endDay',day:5}]});
+  const send=vi.fn();const session={game,busy:false,syncRequired:false,send,subscribe:()=>()=>{}};
+  render(<V21StoryGame session={session}/>);await click('確認演出，繼續');
+  expect(send).not.toHaveBeenCalled();expect(screen.getByTestId('v21-day').textContent).toContain('6');
+  expect(screen.getByRole('button',{name:'繼續今日主線'})).toBeTruthy();
+});
+it('取消劇本的結束今日確認後留在事件池，可繼續照護',async()=>{
+  const game=view(1,{phase:'care',day:5,presentations:[{revision:1,commandId:'end-five',scenes:[],uiAction:'endDay',day:5}]});
+  game.availableCommands.push({type:'advance'});vi.spyOn(window,'confirm').mockReturnValue(false);
+  const send=vi.fn();const session={game,busy:false,syncRequired:false,send,subscribe:()=>()=>{}};
+  render(<V21StoryGame session={session}/>);await click('結束今日');
+  expect(send).not.toHaveBeenCalled();expect(screen.getByLabelText('可探索走廊')).toBeTruthy();
+  await click('進入沈霧病房');expect(screen.getByRole('button',{name:'共同制定療程'})).toBeTruthy();
+});
+it.each([
+  ['endDay',5,'結束今日','advance'],
+  ['submitReport',7,'提交七天最終評估','submit'],
+])('確認劇本 %s 後才送出實際結算，且不重複送出',async(uiAction,day,label,type)=>{
+  const game=view(1,{phase:'care',day,presentations:[{revision:1,commandId:'settlement',scenes:[],uiAction,day}]});
+  const command={type};game.availableCommands.push(command);
+  vi.spyOn(window,'confirm').mockReturnValue(true);
+  const send=vi.fn().mockResolvedValue(undefined);
+  const session={game,busy:false,syncRequired:false,send,subscribe:()=>()=>{}};
+  render(<V21StoryGame session={session}/>);
+  expect(send).not.toHaveBeenCalled();await click(label);
+  expect(send).toHaveBeenCalledExactlyOnceWith(command);
+  expect(screen.queryByLabelText('待播放演出')).toBeNull();
 });
