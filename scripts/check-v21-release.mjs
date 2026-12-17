@@ -62,9 +62,18 @@ try {
     }
     async function title(){await button('拉動吊燈開關，點亮溫室').click();}
     async function reload(view){
+      const savedLocation=await page.evaluate(id=>JSON.parse(localStorage.getItem('greenhouse-v21-location-'+id)||'null'),view.id);
       await page.reload();await title();
       const [r]=await Promise.all([page.waitForResponse(r=>isGame(r)&&r.request().method()==='GET'),button('繼續遊戲').click()]);
-      assert.equal(r.status(),200);const next=await readView(r);assert.equal(next.id,view.id);assert.equal(next.revision,view.revision);assert.deepEqual(next.state,view.state);return next;
+      assert.equal(r.status(),200);const next=await readView(r);assert.equal(next.id,view.id);assert.equal(next.revision,view.revision);assert.deepEqual(next.state,view.state);
+      // The response can arrive before React restores the saved room. Wait for
+      // the restored view before deciding whether to click "return to corridor".
+      await page.getByTestId('v21-day').waitFor();
+      if(next.state.phase==='care'){
+        if(savedLocation?.room)await page.getByRole('heading',{name:({A:'沈霧病房',B:'夏藤病房',C:'赤野病房'})[savedLocation.room],exact:true}).waitFor();
+        else await page.getByRole('region',{name:'可探索走廊'}).waitFor();
+      }
+      return next;
     }
     async function enterRoom(patient){
       const name=({A:'沈霧病房',B:'夏藤病房',C:'赤野病房',device:'設備室'})[patient];

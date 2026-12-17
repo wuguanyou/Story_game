@@ -1,5 +1,9 @@
 # 2.1 七天試玩版部署
 
+2026-12-18 上線確認：`eeab2b0` 已正常快轉合併至 `main`。公開入口 `/api/version` 為 2.1／7 天，建立新局的 `story.source` 為 `classmate-seven-day-main-20261217`，首場為 `main-1-arrival`。公開 Chrome 完成桌面 Good／Bad 與 390px 手機 Normal，revision 47／44／56，三種結局、逐句演出與重整續玩通過。驗收截圖存於本機 `output/v21-release-live-20261218/`。當前 Render 連線無權讀取此公開服務的管理狀態（404），此處以上線內容及瀏覽器實測為準，不宣稱已讀取其部署狀態。
+
+首次 GitHub CI 有一項 Linux 瀏覽器腳本在重整後未等房間恢復就判斷走廊按鈕，導致換日等待逾時；已讓腳本等候恢復房間再繼續，保留測試斷言與七天流程。其餘三組平台／Node 測試通過。最新結果以 [CI](https://github.com/wuguanyou/Story_game/actions/workflows/ci.yml) 為準。
+
 2026-12-17：匯入同學七天主線完成版，保留 #95 美術。版本化資料為 `stories/v21-main-20261217.json`；既有 Render 的 `stories/v21-demo.json` 保留為相同內容的相容路徑。22 個事件與三結局已有台詞，15 個常規行動與正式評分仍待補。[劇本對應及重建方法](STORY_IMPORT_2026-12-17.md)。下方 12/14 驗收為更新前紀錄。
 
 本次本機驗證：後端 331/331、正式前端原 68/68 加新增結算確認 2/2（共 70 項）、型別檢查與正式建置通過。正式首頁 Chrome 走完 Good／Normal／Bad 七天路線，revision 47／44／56，Normal 使用 390px 手機；涵蓋逐句演出、實際病歷開啟、核心第二選項、Day 6 依序救援、重整續玩與三結局。工作區另有未追蹤舊原型，其過時首頁測試不納入正式前端結果。
