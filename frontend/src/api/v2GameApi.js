@@ -284,7 +284,7 @@ const MESSAGES = {
   busy: '上一個操作還在處理中，請稍候。',
   no_game: '尚未建立或讀取遊戲。',
   v2_unconfigured: '後端尚未啟用 V2。請設定 V2_CANDIDATE_PROFILE（例如 acceptance）後重新啟動後端。',
-  session_limit: '後端進行中的遊戲已達上限，請重新啟動後端後再試。',
+  session_limit: '目前試玩的人數較多，請稍候幾分鐘再試一次。',
   game_not_found: '找不到這局遊戲，後端可能已重新啟動。請建立新遊戲。',
   stale_revision: '進度已在其他地方更新。請確認最新狀態後再操作。',
   command_id_conflict: '指令識別碼衝突，剛才的操作沒有送出。',

@@ -94,7 +94,7 @@ try {
         if(await options('下一段').count())await options('下一段').click();
         else if(await options('查看病歷').count()){
           await options('查看病歷').click();await button('關閉視窗').click();
-        }else await options('確認演出，繼續').click();
+        }else await options('繼續').click();
       }
       assert.equal(await page.getByRole('region',{name:'待播放演出'}).count(),0);
       // Rescue completion changes the accessible room. React normalizes the old
@@ -115,7 +115,7 @@ try {
     }
     let view;
     try {
-      await page.goto(base);await title();await button('開始遊戲').click();await button('進入 2.1 七天版').click();
+      await page.goto(base);await title();await button('開始遊戲').click();
       const [created]=await Promise.all([page.waitForResponse(r=>isGame(r)&&r.url().endsWith('/games')&&r.request().method()==='POST'),button('開始七天療程').click()]);
       assert.equal(created.status(),201);view=await readView(created);assert.equal(view.schemaVersion,'2.1-candidate');
       assert.equal(view.story.source,'classmate-seven-day-main-20261217');

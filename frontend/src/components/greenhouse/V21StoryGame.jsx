@@ -14,6 +14,40 @@ const CORE_PATIENT = { K1:'A', K2:'B', K3:'C' };
 const ENDINGS = { good:'共生之花', normal:'無菌溫室', bad:'枯萎殆盡' };
 const PHASES = { main:'今日主線', care:'自由行動', rescue:'滿月救援', mother:'裝置抉擇', crisisComplete:'危機結束', finished:'最終報告' };
 const PENDING = '（本段正式台詞待交付）';
+// 進房尚未選擇行動時的場景描述（取自 Day 1 主線對三間病房的描寫）。
+const ROOM_INTRO = {
+  A: '沈霧把椅子移到門邊，等你先開口。',
+  B: '夏藤抬起頭看你，像是怕你下一秒就要離開。',
+  C: '赤野把桌上的照片翻了面，示意你坐下。',
+  device: '設備室裡，儀器低聲運轉，螢幕上的波形忽高忽低。',
+};
+// 常規照護正式台詞交付前的暫用旁白；交付後由劇本的 dialogue 取代。
+const ACTION_LINES = {
+  rationalAnalysis: name => `你和${name}一起把這幾天的變化攤開來，一條一條理清楚。`,
+  gentleCompanion: name => `你在${name}身旁坐下，沒有多問，只是安靜地陪著。`,
+  forcedPruning: name => `你剪下${name}身上失控的枝條。${name}咬著牙，沒有出聲。`,
+  coPlan: name => `你把療程表攤在桌上，讓${name}自己決定下一步。`,
+  listenMemory: name => `${name}說起了很久以前的事，你沒有打斷。`,
+};
+const STATS = [['H', '治癒'], ['T', '信任'], ['R', '風險']];
+const signed = value => (value > 0 ? '+' : value < 0 ? '−' : '±') + Math.abs(value);
+/** 比較兩次狀態，回傳每位病患的數值變化文字；沒有變化時回傳空陣列。 */
+export function describePatientChanges(before = {}, after = {}) {
+  return Object.keys(NAMES).flatMap(id => {
+    const changes = STATS.filter(([key]) => before[id] && after[id] && after[id][key] !== before[id][key])
+      .map(([key, label]) => `${label} ${signed(after[id][key] - before[id][key])}`);
+    return changes.length ? [{ patient: id, text: `${NAMES[id]}　${changes.join('　')}` }] : [];
+  });
+}
+const PORTRAITS = ['A', 'B', 'C'].map(id => `/assets/characters/${id}-i.PNG`);
+const BACKGROUNDS = ['corridor-main', 'room-a', 'room-b', 'room-c', 'room-device'].map(name => `/assets/backgrounds/${name}.png`);
+let preloaded = false;
+/** 開始遊戲時預先載入立繪與背景，避免換場時畫面短暫全黑。 */
+function preloadArt() {
+  if (preloaded || typeof Image === 'undefined') return;
+  preloaded = true;
+  for (const src of [...PORTRAITS, ...BACKGROUNDS]) { const image = new Image(); image.src = src; }
+}
 function read(key, fallback='') { try { return localStorage.getItem(key) ?? fallback; } catch { return fallback; } }
 function write(key,value) { try { localStorage.setItem(key,String(value)); } catch { /* Memory state still works. */ } }
 const playedKey = id => 'greenhouse-v21-played-' + id;
@@ -68,10 +102,19 @@ export default function V21StoryGame({settings={textSize:'standard'},resumeId=''
   const [presentationPosition,setPresentationPosition]=useState({key:'',index:0});
   const [dialoguePosition,setDialoguePosition]=useState({key:'',index:0});
   const [transcript,setTranscript]=useState([]);
+  // 照護後的回饋：顯示在對話框與提示列，離開房間或換日即清除。
+  const [feedback,setFeedback]=useState(null);
+  // 新選項出現後短暫不接受滑鼠點擊，避免連點「繼續」時誤選。
+  const [cooling,setCooling]=useState(false);
+  const coolTimer=useRef(0);
   const booted=useRef(false);
   const {game,busy}=snap;
   const state=game?.state;
   useEffect(()=>session.subscribe(setSnap),[session]);
+  useEffect(()=>{if(game?.id)preloadArt();},[game?.id]);
+  useEffect(()=>()=>clearTimeout(coolTimer.current),[]);
+  useEffect(()=>{setFeedback(null);},[game?.id,state?.day]);
+  function coolDown(){clearTimeout(coolTimer.current);setCooling(true);coolTimer.current=setTimeout(()=>setCooling(false),450);}
   async function run(fn) {
     setError('');
     try { await fn(); }
@@ -106,6 +149,16 @@ export default function V21StoryGame({settings={textSize:'standard'},resumeId=''
     window.addEventListener('storage',sync);
     return ()=>window.removeEventListener('storage',sync);
   },[game?.id]);
+  const advanceRef=useRef(()=>false);
+  useEffect(()=>{
+    const onKey=e=>{
+      if((e.key!==' '&&e.key!=='Enter')||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
+      if(e.target?.closest?.('button,input,textarea,select,a,[role="dialog"]'))return;
+      if(advanceRef.current())e.preventDefault();
+    };
+    window.addEventListener('keydown',onKey);
+    return()=>window.removeEventListener('keydown',onKey);
+  },[]);
   useEffect(()=>{const key=e=>{if(e.key==='Escape')setPanel(p=>p?null:'menu');};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[]);
   const events=game?.story?.events ?? [];
   const exploring=!!state && !pending && ['care','rescue','mother','crisisComplete'].includes(state.phase);
@@ -143,15 +196,16 @@ export default function V21StoryGame({settings={textSize:'standard'},resumeId=''
     const id=`${pending?'after-'+pending.revision:active?.id+'-'+game.revision}-${scene.id}-${pending?cursor:dialogueCursor}`;
     setTranscript(previous=>{const next=previous.some(item=>item.id===id)?previous:[...previous,{id,speaker:line.speaker.name,text:line.text}];write('greenhouse-v21-transcript-'+game.id,JSON.stringify(next));return next;});
   },[game?.id,active?.id,game?.revision,scene?.id,line?.text,pending?.revision,cursor,dialogueCursor]);
-  const selectedPatient=corridor?null:(NAMES[line?.speaker?.id]?line.speaker.id:null) ?? (sceneRoom?.patient?sceneRoom.id:null) ?? active?.options[0]?.command.patient ?? CORE_PATIENT[active?.options[0]?.command.core];
+  // 只顯示說話的病患或所在病房的病患；系統提示（如「療養院」）不配立繪。
+  const selectedPatient=corridor?null:(NAMES[line?.speaker?.id]?line.speaker.id:null) ?? (sceneRoom?.patient?sceneRoom.id:null);
   const portrait=line?.portrait ?? (NAMES[selectedPatient] ? {path:`/assets/characters/${selectedPatient}-i.PNG`} : null);
   const characterId = portrait?.path
   ?.split('/')
   .pop()
   .split('-')[0];
   const locked=busy || session.syncRequired || !!pending;
-  function acknowledgePresentation(){const next=Math.max(pending.revision,Number(read(playedKey(game.id),'0'))||0);write(playedKey(game.id),next);setPlayed(next);}
-  function advanceDialogue(){const next=Math.min(dialogueCursor+1,beforeSteps.length-1);write(beforeKey,next);setDialoguePosition({key:beforeKey,index:next});}
+  function acknowledgePresentation(){const next=Math.max(pending.revision,Number(read(playedKey(game.id),'0'))||0);write(playedKey(game.id),next);setPlayed(next);coolDown();}
+  function advanceDialogue(){const next=Math.min(dialogueCursor+1,beforeSteps.length-1);write(beforeKey,next);setDialoguePosition({key:beforeKey,index:next});if(next+1>=beforeSteps.length)coolDown();}
   const appliedIntent=pending?.uiAction&&(state.day>pending.day||state.phase==='finished');
   function advancePresentation() {
     if (!pending) return;
@@ -166,12 +220,35 @@ export default function V21StoryGame({settings={textSize:'standard'},resumeId=''
       run(async()=>{await session.send(command);acknowledgePresentation();});
     }else acknowledgePresentation();
   }
-  const root=`vn-game v2-game v21-game text-${settings.textSize}${state?.day===6?' is-crisis':''}${corridor?' is-corridor':room?' is-room':''}`;
-  const submit=command=>run(()=>session.send(command));
+  const root=`vn-game v2-game v21-game text-${settings.textSize}${state?.day===6?' is-crisis':''}${corridor?' is-corridor':room?' is-room':''}${portrait?.path&&!corridor?' has-portrait':''}`;
+  const submit=command=>run(async()=>{
+    const before=state?.patients;
+    const view=await session.send(command);
+    const after=(view??session.game)?.state?.patients;
+    const changes=describePatientChanges(before,after);
+    if(command.type==='action'||changes.length){
+      const patient=command.patient??CORE_PATIENT[command.core]??changes[0]?.patient;
+      const name=NAMES[patient];
+      const story=command.type==='action'&&name?ACTION_LINES[command.action]?.(name):null;
+      setFeedback({room:navigation.room,patient,speaker:name??'療養院',story,changes:changes.map(change=>change.text)});
+    }
+  });
+  // 點對話框、空白鍵或 Enter 推進演出／對話；與右側按鈕效果相同。
+  const canAdvance=!panel&&((!!pending&&!busy&&!session.syncRequired)||moreDialogue);
+  function advance(){if(!canAdvance)return false;if(pending)advancePresentation();else advanceDialogue();return true;}
+  advanceRef.current=advance;
   const choiceEvent=state?.phase==='care'?visibleEvents.find(event=>event.id===selected && (event.options.length>1 || event.options[0]?.command.type==='core')):null;
-  function navigate(next){if(locked)return;const value={day:state.day,...next};setNavigation(value);setSelected('');write(locationKey(game.id),JSON.stringify(value));}
+  function navigate(next){if(locked)return;const value={day:state.day,...next};setNavigation(value);setSelected('');setFeedback(null);write(locationKey(game.id),JSON.stringify(value));}
   function enterRoom(id){if(allowedRooms.includes(id))navigate({corridor:WARD_ROOMS[id].corridor,room:id});}
   function submitSchedule(command){if(command.type==='advance'&&state.ap>0&&!window.confirm(`今天還有 ${state.ap} AP，仍要結束今日？`))return;submit(command);}
+  const roomNote=room&&state.phase==='care'&&!pending&&!moreDialogue&&!line&&!choiceEvent
+    ? (feedback&&feedback.room===room.id&&(feedback.story||feedback.changes.length)
+      ? {speaker:feedback.speaker,text:feedback.story,changes:feedback.changes}
+      : {speaker:room.name,text:ROOM_INTRO[room.id]??PENDING,changes:[]})
+    : null;
+  const stepCount=Math.max(1,pendingSteps.length);
+  const footer=`第 ${state?.day} 天 · ${PHASES[state?.phase]}`+(pending&&stepCount>1?` · ${Math.min(cursor+1,stepCount)} / ${stepCount}`:'');
+  const PATIENT_CORE=Object.fromEntries(Object.entries(CORE_PATIENT).map(([core,patient])=>[patient,core]));
   return <main className={root}>
     {!corridor&&<div className="vn-stage" aria-hidden="true"><Asset key={background?.path ?? 'default'} asset={background} className="vn-background" fallback={sceneRoom?<RoomScene room={sceneRoom.id}/>:<GreenhouseScene/>}/><div className="vn-scene-light"/><Asset
   key={portrait?.path ?? 'none'}
@@ -204,29 +281,32 @@ export default function V21StoryGame({settings={textSize:'standard'},resumeId=''
         <div className="v21-map-caption"><p className="v21-edition">療養院 · {navigation.corridor==='west'?'西側走廊':'東側走廊'}</p><h1>{state.phase==='rescue'?'尋找需要救援的病房':state.phase==='mother'?'前往設備室':state.phase==='crisisComplete'?'危機暫歇':'選擇要前往的房間'}</h1><p>{state.phase==='crisisComplete'?'準備好後，結束今日。':'點選房門進入，沿箭頭走向另一側。'}</p></div>
         <div className="v21-room-shortcuts" role="group" aria-label="目前走廊房間">{Object.values(WARD_ROOMS).filter(info=>info.corridor===navigation.corridor).map(info=><button key={info.id} disabled={locked||!allowedRooms.includes(info.id)} onClick={()=>enterRoom(info.id)}>{info.number} · {info.patient??info.name}</button>)}</div>
         <button className="v21-mobile-turn" disabled={locked} onClick={()=>navigate({corridor:navigation.corridor==='west'?'east':'west',room:null})}>{navigation.corridor==='west'?'轉角 → 東側走廊':'← 返回西側走廊'}</button>
-        <div className="v21-schedule" aria-label="日程操作">{schedule.map(command=><button key={command.type} className="v2-btn-primary" disabled={locked} onClick={()=>submitSchedule(command)}>{v21CommandLabel(command)}<ChevronRight size={16}/></button>)}<small>走動與進出房間不消耗 AP</small></div>
+        <div className="v21-schedule" aria-label="日程操作">{schedule.map(command=><button key={command.type} className={command.type==='advance'&&state.ap>0?'v2-btn-secondary':'v2-btn-primary'} disabled={locked} onClick={()=>submitSchedule(command)}>{v21CommandLabel(command)}<ChevronRight size={16}/></button>)}<small>走動與進出房間不消耗 AP</small></div>
       </> : <>
         {room&&<button className="v21-return" disabled={locked} onClick={()=>navigate({corridor:navigation.corridor,room:null})}><ArrowLeft size={16}/>返回走廊</button>}
         <section className="v21-actions" aria-label="七天遊戲操作">
           {room&&<div className="v21-room-heading"><span>{room.number}</span><h2>{room.name}</h2></div>}
-          <div className="v21-options">{pending ? <button onClick={advancePresentation} disabled={busy||session.syncRequired}>{cursor+1<pendingSteps.length?'下一段':appliedIntent?'確認演出，繼續':pending.uiAction==='status'?'查看病歷':pending.uiAction==='endDay'?'結束今日':pending.uiAction==='submitReport'?'提交七天最終評估':'確認演出，繼續'}<ChevronRight size={16}/></button> : moreDialogue ? <button disabled={busy} onClick={advanceDialogue}>繼續對話<ChevronRight size={16}/></button> : <>
+          <div className={`v21-options${cooling?' is-cooling':''}`}>{pending ? <button onClick={advancePresentation} disabled={busy||session.syncRequired}>{cursor+1<pendingSteps.length?'下一段':appliedIntent?'繼續':pending.uiAction==='status'?'查看病歷':pending.uiAction==='endDay'?'結束今日':pending.uiAction==='submitReport'?'提交七天最終評估':'繼續'}<ChevronRight size={16}/></button> : moreDialogue ? <button disabled={busy} onClick={advanceDialogue}>繼續對話<ChevronRight size={16}/></button> : <>
             {room&&state.phase==='care'&&!choiceEvent?visibleEvents.map(event=><button key={event.id} disabled={locked} aria-label={eventTitle(event)} onClick={()=>{setSelected(event.id);if(event.options.length===1&&event.options[0].command.type!=='core')submit(event.options[0].command);}}><span>{eventTitle(event)}</span><small>{event.options[0]?.command.type==='action'?'1 AP':'核心事件'}</small><ChevronRight size={16}/></button>):(choiceEvent??active)?.options.map(option=><button key={commandKey(option.command)} disabled={locked} onClick={()=>submit(option.command)}>{v21CommandLabel(option.command,option.label)}<ChevronRight size={16}/></button>)}
             {choiceEvent&&<button disabled={locked} onClick={()=>setSelected('')}>返回照護行動<ArrowLeft size={16}/></button>}
             {room&&visibleEvents.length===0&&<p className="v21-build-note">今天的行動點已用完。可以查看病歷，或返回走廊結束今日。</p>}
           </>}</div>
         </section>
-        <section className="vn-dialogue" aria-label={pending?'待播放演出':'當日劇情'}>
+        <section className={`vn-dialogue${canAdvance?' is-advanceable':''}`} aria-label={pending?'待播放演出':'當日劇情'} onClick={advance} title={canAdvance?'點一下或按空白鍵繼續':undefined}>
           <div className="vn-avatar" data-character={characterId}><div className="vn-avatar-image"><Asset key={portrait?.path??'avatar'} asset={portrait} alt={line?.speaker?.name??NAMES[selectedPatient]??''}/></div></div>
-          <div className="vn-dialogue-content"><div className="vn-speaker"><span/>{line?.speaker?.name ?? (pending?'療養院':eventTitle(active)||PHASES[state.phase])}</div>
-            <div className="v21-dialogue-lines"><p>{line?.text??(pending?.uiAction==='status'?'查看病患的治癒、信任與風險狀態。':pending?.uiAction==='submitReport'?'確認後將結算結局與人格結果，結束後無法再行動。':state.phase==='crisisComplete'?'危機處置已完成。準備好後，進入最後一天。':PENDING)}</p></div>
-            <div className="vn-dialogue-foot"><span>{pending?`演出 ${Math.min(cursor+1,Math.max(1,pendingSteps.length))} / ${Math.max(1,pendingSteps.length)}`:`第 ${state.day} 天 · ${PHASES[state.phase]}`}</span><span className="vn-dialogue-diamond"/></div>
+          <div className="vn-dialogue-content"><div className="vn-speaker"><span/>{roomNote?.speaker ?? line?.speaker?.name ?? (pending?'療養院':eventTitle(active)||PHASES[state.phase])}</div>
+            <div className="v21-dialogue-lines">{roomNote?<>{roomNote.text&&<p>{roomNote.text}</p>}{roomNote.changes.map(text=><p key={text} className="v21-change">{text}</p>)}</>:<p>{line?.text??(pending?.uiAction==='status'?'查看病患的治癒、信任與風險狀態。':pending?.uiAction==='submitReport'?'確認後將結算結局與人格結果，結束後無法再行動。':state.phase==='crisisComplete'?'危機處置已完成。準備好後，進入最後一天。':PENDING)}</p>}</div>
+            <div className="vn-dialogue-foot"><span>{footer}</span><span className="vn-dialogue-diamond"/></div>
           </div>
         </section>
       </>}
     </div>}
     {panel&&<div className="v21-overlay"><section className="v2-card" role="dialog" aria-modal="true" aria-label={panel==='analysis'?'人格分析':panel==='status'?'病歷':panel==='history'?'對話紀錄':'遊戲選單'}>
       <button className="v21-close" aria-label="關閉視窗" autoFocus onClick={()=>setPanel(null)}><X size={20}/></button><h2>{panel==='analysis'?'人格分析':panel==='status'?'病歷':panel==='history'?'對話紀錄':'遊戲選單'}</h2>
-      {panel==='analysis'?<div className="v21-history"><p>人格：{state?.personality.result?.type??'未完整判定'}</p><p>人格結果與劇情結局分開計算。目前選項評分尚未交付，顯示結果使用既有測試設定，不能作正式人格分析。</p></div>:panel==='status'?<div className="v21-history"><p>第 {state?.day} 天 · {PHASES[state?.phase]}</p>{Object.entries(state?.patients??{}).map(([id,s])=><p key={id}>{NAMES[id]}：治癒 {s.H}／信任 {s.T}／風險 {s.R}</p>)}<p>核心：{Object.entries(state?.cores??{}).map(([core,done])=>`${NAMES[CORE_PATIENT[core]]}${done?' ✓':' —'}`).join('　')}</p></div>:panel==='history'?<div className="v21-history">{transcript.length?transcript.map(item=><p key={item.id}>{item.speaker}：{item.text}</p>):<p>目前沒有已發生的對話紀錄。</p>}</div>:
+      {panel==='analysis'?<div className="v21-history"><p>人格：{state?.personality.result?.type??'未完整判定'}</p><p>人格結果與劇情結局分開計算。目前選項評分尚未交付，顯示結果使用既有測試設定，不能作正式人格分析。</p></div>:panel==='status'?<div className="v21-history"><p>第 {state?.day} 天 · {PHASES[state?.phase]}</p><div className="v21-chart">{Object.entries(state?.patients??{}).map(([id,s])=><section key={id} className="v21-chart-patient" aria-label={NAMES[id]}>
+        <h3>{NAMES[id]}<small>{state?.cores?.[PATIENT_CORE[id]]?'核心事件 ✓ 已完成':'核心事件 未完成'}</small></h3>
+        {STATS.map(([key,label])=><div key={key} className={`v21-stat is-${key}`}><span>{label}</span><span className="v21-bar" aria-hidden="true"><span style={{width:`${Math.max(0,Math.min(100,s[key]))}%`}}/></span><b>{s[key]}</b></div>)}
+      </section>)}</div><p className="v21-build-note">試玩規則：任一人風險到達 100 會走向壞結局；三人的核心事件都完成，才會走向好結局。</p></div>:panel==='history'?<div className="v21-history">{transcript.length?transcript.map(item=><p key={item.id}>{item.speaker}：{item.text}</p>):<p>目前沒有已發生的對話紀錄。</p>}</div>:
         <><p className="v2-muted">進度會在每次操作後同步。伺服器重啟後需要重新開始。</p><button className="v2-btn-primary" onClick={()=>setPanel(null)}>繼續療程</button><button className="v2-btn-secondary" disabled={busy} onClick={()=>run(()=>session.refresh())}><RefreshCw size={15}/>重新同步</button><button className="v2-btn-secondary" onClick={onExit}>返回主選單</button></>}
     </section></div>}
   </main>;

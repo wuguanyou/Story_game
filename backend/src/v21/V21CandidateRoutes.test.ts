@@ -108,6 +108,21 @@ test("2.1 HTTP: rejected missing mapping leaves state untouched, strict session 
   }, { ...options, maxGames: 1, personality: { ...scoring, mapping: {}, unmapped: "reject" } });
 });
 
+test("2.1 HTTP: idle sessions are released when the cap is reached, active ones are kept", async () => {
+  let clock = 0;
+  await withApi(async base => {
+    const first = await call(base, {});
+    assert.equal(first.status, 201);
+    clock = 60_000;
+    assert.equal((await call(base, {})).body.error, "session_limit");
+    assert.equal((await call(base + "/" + first.body.id)).status, 200);
+    clock = 60_000 + 3_600_001;
+    const second = await call(base, {});
+    assert.equal(second.status, 201);
+    assert.equal((await call(base + "/" + first.body.id)).status, 404);
+  }, { ...options, maxGames: 1, idleMs: 3_600_000, now: () => clock });
+});
+
 test("2.1 HTTP: all three synthetic routes play through Day 7 and lock the report", async () => {
   await withApi(async base => {
     for (const target of ["good", "normal", "bad"] as const) {

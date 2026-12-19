@@ -78,7 +78,7 @@ afterEach(() => {
 
 describe('後端測試模式：失效請求不得覆蓋目前進度', () => {
   it('建立遊戲請求延遲時離開再進入並建立新局，舊回應不會覆蓋新局', async () => {
-    render(<App/>);
+    render(<App dev/>);
     await click('後端測試模式');
     const oldCreate = api.hold();
     await click('建立新遊戲');
@@ -105,7 +105,7 @@ describe('後端測試模式：失效請求不得覆蓋目前進度', () => {
   });
 
   it('建立遊戲請求失敗晚到時，不會在新畫面顯示舊錯誤', async () => {
-    render(<App/>);
+    render(<App dev/>);
     await click('後端測試模式');
     const oldCreate = api.hold();
     await click('建立新遊戲');
@@ -121,7 +121,7 @@ describe('後端測試模式：失效請求不得覆蓋目前進度', () => {
   });
 
   it('action 進行中離開再進入並建立新局，舊 action 回應不會覆蓋新局', async () => {
-    render(<App/>);
+    render(<App dev/>);
     await click('後端測試模式');
     api.reply(json(201, gameView('old', '舊局')));
     await click('建立新遊戲');
@@ -141,7 +141,7 @@ describe('後端測試模式：失效請求不得覆蓋目前進度', () => {
   });
 
   it('action 進行中離開再進入但不建立新局，舊 action 回應也不會套用', async () => {
-    render(<App/>);
+    render(<App dev/>);
     await click('後端測試模式');
     api.reply(json(201, gameView('old', '舊局')));
     await click('建立新遊戲');
@@ -159,7 +159,7 @@ describe('後端測試模式：失效請求不得覆蓋目前進度', () => {
   });
 
   it('409 stale_revision 的重新 GET 晚到時，同樣不會覆蓋新局且不重送動作', async () => {
-    render(<App/>);
+    render(<App dev/>);
     await click('後端測試模式');
     api.reply(json(201, gameView('old', '舊局')));
     await click('建立新遊戲');
@@ -182,7 +182,7 @@ describe('後端測試模式：失效請求不得覆蓋目前進度', () => {
   });
 
   it('409 stale_revision 在同一畫面時重新讀取並提示，不自動重送', async () => {
-    render(<App/>);
+    render(<App dev/>);
     await click('後端測試模式');
     api.reply(json(201, gameView('g', '目前')));
     await click('建立新遊戲');
@@ -195,7 +195,7 @@ describe('後端測試模式：失效請求不得覆蓋目前進度', () => {
   });
 
   it('同一畫面請求進行中連點，只送出一個請求', async () => {
-    render(<App/>);
+    render(<App dev/>);
     await click('後端測試模式');
     api.reply(json(201, gameView('g', '目前')));
     await click('建立新遊戲');

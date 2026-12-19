@@ -1730,11 +1730,11 @@
         ],
         "choices": {
           "events": {
-            "label": "現在開啟事件選擇。",
+            "label": "直接去病房看看。",
             "afterScenes": []
           },
           "status": {
-            "label": "先查看三人的狀態，再開啟事件選擇。",
+            "label": "先翻閱三人的病歷，再去病房。",
             "afterScenes": [],
             "uiAction": "status"
           }
@@ -1765,7 +1765,7 @@
         ],
         "choices": {
           "next": {
-            "label": "回到事件選擇",
+            "label": "回到走廊",
             "afterScenes": [
               "d2s3After"
             ]
@@ -1797,7 +1797,7 @@
         ],
         "choices": {
           "next": {
-            "label": "回到事件選擇",
+            "label": "回到走廊",
             "afterScenes": [
               "d3s3After"
             ]
@@ -1829,7 +1829,7 @@
         ],
         "choices": {
           "next": {
-            "label": "回到事件選擇",
+            "label": "回到走廊",
             "afterScenes": []
           }
         }
@@ -1887,11 +1887,11 @@
         ],
         "choices": {
           "events": {
-            "label": "回到事件池。",
+            "label": "先回走廊，照護還沒結束。",
             "afterScenes": []
           },
           "endDay": {
-            "label": "確認結束 Day 5。",
+            "label": "結束第五天。",
             "afterScenes": [
               "d5s3End"
             ],
@@ -1944,11 +1944,11 @@
         ],
         "choices": {
           "events": {
-            "label": "進入事件池，選擇照護。",
+            "label": "去病房做最後的照護。",
             "afterScenes": []
           },
           "submit": {
-            "label": "確認結束 Day 7。",
+            "label": "結束第七天，提交評估。",
             "afterScenes": [],
             "uiAction": "submitReport"
           }
