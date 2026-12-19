@@ -10,7 +10,7 @@
 
 ## 目前入口與設定
 
-- [公開試玩](https://story-game-fhjk.onrender.com/)：拉繩開燈 → 開始遊戲 → 進入 2.1 七天版 → 開始七天療程。
+- [公開試玩](https://story-game-fhjk.onrender.com/)：拉繩開燈 → 開始遊戲 → 開始七天療程。
 - [Render 服務](https://dashboard.render.com/web/srv-dcc2bqkipgvc738nlus0)：`Story_game`，免費方案、新加坡區域，服務目前直接綁定 GitHub `main` 並自動部署。
 - 已依展示前驗收結果將 `deploy/render-demo` 正常快轉至 `0114193`，與 `main` 同一 SHA；沒有強制推送。Render 服務仍直接綁定 `main`，此分支快轉不會觸發該服務部署。
 - 建置 `npm ci && npm run build`，啟動 `npm start`。Express 同源提供首頁與 `/api/v21/games`，不需跨來源 API 設定。
@@ -51,7 +51,7 @@ npm run build
 npm start
 ```
 
-開啟 `http://127.0.0.1:3001/`，依序選「開始遊戲」→「進入 2.1 七天版」→「開始七天療程」。展示前先確認 `http://127.0.0.1:3001/api/health` 為 `ok`、`/api/version` 為 2.1／7 天。停止服務按 `Ctrl+C`。此備援同樣使用合成規則與測試人格 fallback；勿呈現為正式劇情或正式評分驗收。
+開啟 `http://127.0.0.1:3001/`，依序選「開始遊戲」→「開始七天療程」。展示前先確認 `http://127.0.0.1:3001/api/health` 為 `ok`、`/api/version` 為 2.1／7 天。停止服務按 `Ctrl+C`。此備援同樣使用合成規則與測試人格 fallback；勿呈現為正式劇情或正式評分驗收。
 
 ## 2026-12-14 展示前部署驗收
 

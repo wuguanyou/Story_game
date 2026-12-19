@@ -1,7 +1,7 @@
 import {afterEach,expect,it,vi} from 'vitest';
 import {act,cleanup,fireEvent,render,screen} from '@testing-library/react';
 import App from '../../App.jsx';
-import V21StoryGame from './V21StoryGame.jsx';
+import V21StoryGame, {describePatientChanges} from './V21StoryGame.jsx';
 import {createCandidateClient,createCandidateSession} from '../../api/v21GameApi.js';
 const main={type:'main',step:'daily',choice:'next'};
 const action={type:'action',patient:'A',action:'coPlan',choice:'default'};
@@ -21,7 +21,7 @@ it('首頁預設進入七天 API，舊 21 天存檔不當作七天續玩',async(
   const fetch=vi.fn(async()=>json(view(),201));vi.stubGlobal('fetch',fetch);
   render(<App/>);
   expect(screen.getByRole('button',{name:'繼續遊戲'}).disabled).toBe(true);
-  await click('開始遊戲');await click(/進入 2.1 七天版/);await click('開始七天療程');
+  await click('開始遊戲');await click('開始七天療程');
   expect(fetch.mock.calls[0][0]).toBe('/api/v21/games');
   expect(screen.getByTestId('v21-day').textContent).toContain('/ 7');
   expect(localStorage.getItem('greenhouse-v21-last-game-id')).toBe('seven-day');
@@ -39,7 +39,7 @@ it('多段演出須逐段確認，重載恢復段落與七天進度',async()=>{
   const reload=createCandidateSession({client:createCandidateClient({fetch}),retries:0});
   render(<V21StoryGame session={reload} resumeId="seven-day"/>);
   expect(await screen.findByText('第二段')).toBeTruthy();
-  await click('確認演出，繼續');
+  await click('繼續');
   expect(screen.queryByLabelText('待播放演出')).toBeNull();
   expect(screen.getByLabelText('可探索走廊')).toBeTruthy();
   await click('進入沈霧病房');
@@ -126,7 +126,7 @@ it('劇本的查看狀態選項確實打開病歷，不送額外指令或扣點'
 it('重載已結算的換日演出只確認一次，不把下一天再結算',async()=>{
   const game=view(2,{day:6,presentations:[{revision:1,commandId:'end-day-five',scenes:[],uiAction:'endDay',day:5}]});
   const send=vi.fn();const session={game,busy:false,syncRequired:false,send,subscribe:()=>()=>{}};
-  render(<V21StoryGame session={session}/>);await click('確認演出，繼續');
+  render(<V21StoryGame session={session}/>);await click('繼續');
   expect(send).not.toHaveBeenCalled();expect(screen.getByTestId('v21-day').textContent).toContain('6');
   expect(screen.getByRole('button',{name:'繼續今日主線'})).toBeTruthy();
 });
@@ -151,4 +151,51 @@ it.each([
   expect(send).not.toHaveBeenCalled();await click(label);
   expect(send).toHaveBeenCalledExactlyOnceWith(command);
   expect(screen.queryByLabelText('待播放演出')).toBeNull();
+});
+
+it('數值變化文字只列出有變動的病患與數值',()=>{
+  const before={A:{H:40,T:40,R:40},B:{H:40,T:40,R:40},C:{H:40,T:40,R:40}};
+  const after={A:{H:42,T:50,R:35},B:{H:40,T:40,R:40},C:{H:40,T:40,R:40}};
+  expect(describePatientChanges(before,after)).toEqual([{patient:'A',text:'沈霧　治癒 +2　信任 +10　風險 −5'}]);
+  expect(describePatientChanges(before,before)).toEqual([]);
+});
+it('進房先顯示病房描述；照護後在對話框顯示旁白與數值變化，不顯示待交付字樣',async()=>{
+  const care=view(1,{phase:'care'});
+  const after=view(2,{phase:'care'});after.state.ap=4;after.state.patients.A={H:42,T:50,R:35};
+  const fetch=vi.fn().mockImplementationOnce(async()=>json(care)).mockImplementation(async()=>json(after));
+  const session=createCandidateSession({client:createCandidateClient({fetch}),retries:0});
+  await session.load('seven-day');
+  render(<V21StoryGame session={session}/>);
+  await click('進入沈霧病房');
+  expect(screen.getByText('沈霧把椅子移到門邊，等你先開口。')).toBeTruthy();
+  expect(screen.queryByText('（本段正式台詞待交付）')).toBeNull();
+  await click('共同制定療程');
+  expect(screen.getByText('你把療程表攤在桌上，讓沈霧自己決定下一步。')).toBeTruthy();
+  expect(screen.getByText(/^沈霧\s+治癒 \+2\s+信任 \+10\s+風險 −5$/)).toBeTruthy();
+  expect(screen.queryByText('（本段正式台詞待交付）')).toBeNull();
+  await click('返回走廊');await click('進入沈霧病房');
+  expect(screen.queryByText(/治癒 \+2/)).toBeNull();
+});
+it('空白鍵與點對話框都能推進對話，但不會替玩家選擇選項',async()=>{
+  const initial=view();initial.story.events[0].dialogueStatus='ready';
+  initial.story.events[0].scenes=[scene('第一句。'),{...scene('第二句。'),id:'s2'},{...scene('第三句。'),id:'s3'}];
+  const fetch=vi.fn(async()=>json(initial));
+  const session=createCandidateSession({client:createCandidateClient({fetch}),retries:0});await session.load('seven-day');
+  render(<V21StoryGame session={session}/>);
+  await act(async()=>fireEvent.keyDown(window,{key:' '}));
+  expect(screen.getByText('第二句。')).toBeTruthy();
+  await act(async()=>fireEvent.click(screen.getByLabelText('當日劇情')));
+  expect(screen.getByText('第三句。')).toBeTruthy();
+  await act(async()=>fireEvent.keyDown(window,{key:'Enter'}));
+  await act(async()=>fireEvent.keyDown(window,{key:' '}));
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole('button',{name:'繼續今日主線'})).toBeTruthy();
+});
+it('系統提示不配病患立繪',()=>{
+  const game=view(1,{phase:'care',presentations:[{revision:1,commandId:'status-choice',scenes:[],uiAction:'status',day:1}]});
+  game.story.events=[{id:'action-A-coPlan',title:'共同制定療程',scenes:[],options:[{label:'共同制定療程',command:action}]}];
+  const session={game,busy:false,syncRequired:false,send:vi.fn(),subscribe:()=>()=>{}};
+  const {container}=render(<V21StoryGame session={session}/>);
+  expect(screen.getByText('查看病患的治癒、信任與風險狀態。')).toBeTruthy();
+  expect(container.querySelector('img[src*="/assets/characters/"]')).toBeNull();
 });

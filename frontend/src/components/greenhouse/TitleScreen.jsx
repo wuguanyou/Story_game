@@ -43,7 +43,9 @@ function Overlay({ title, eyebrow, onClose, children, wide = false }) {
   </div>;
 }
 
-export default function TitleScreen({ onStart, onStartV2, onContinue, hasSave, onContinueV2, hasV2Save, onBackend, settings, onSettings, gameVersion = '2.0' }) {
+export default function TitleScreen({ onStart, onStartV2, onContinue, hasSave, onContinueV2, hasV2Save, onBackend, settings, onSettings, gameVersion = '2.0', devTools = true }) {
+  // 正式試玩（2.1）不顯示本機預覽與後端測試入口；網址加上 ?dev=1 才出現。
+  const playerMode = gameVersion === '2.1' && !devTools;
   const [lit, setLit] = useState(false);
   const [pull, setPull] = useState(0);
   const [panel, setPanel] = useState(null);
@@ -112,7 +114,7 @@ export default function TitleScreen({ onStart, onStartV2, onContinue, hasSave, o
       <GreenhouseScene/>
       <div className="gh-scene-shade"/>
       <div className="gh-hospital-light"/>
-      <button className="gh-skull" type="button" onClick={showRandomSkullDialogue} aria-label="Berbicara dengan tengkorak" style={{ zIndex: 3 }}>
+      <button className="gh-skull" type="button" onClick={showRandomSkullDialogue} aria-label="與骷髏說話" style={{ zIndex: 3 }}>
         <img src="/assets/backgrounds/test-skull.png" alt="" draggable="false" />
       </button>
       <img className="gh-flower" src="/assets/backgrounds/flower-ground.png" alt="" aria-hidden="true"  style={{
@@ -136,7 +138,7 @@ export default function TitleScreen({ onStart, onStartV2, onContinue, hasSave, o
         <button
           className="gh-skull-dialogue-close"
           onClick={() => setDialogueVisible(false)}
-          aria-label="Close dialogue"
+          aria-label="關閉骷髏的話"
         >
           ×
         </button>
@@ -155,8 +157,8 @@ export default function TitleScreen({ onStart, onStartV2, onContinue, hasSave, o
           const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : (index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
           items[next]?.focus();
         }}>
-          <button className="gh-menu-item gh-start" onClick={() => setPanel('start')}>開始遊戲</button>
-          <button className="gh-menu-item" disabled={!hasSave && !hasV2Save} title={hasV2Save ? '讀取後端遊戲進度' : !hasSave ? '尚無本機存檔' : '讀取本機存檔'} onClick={() => hasSave && hasV2Save ? setPanel('continue') : hasV2Save ? onContinueV2() : onContinue()}>繼續遊戲</button>
+          <button className="gh-menu-item gh-start" onClick={() => playerMode ? onStartV2() : setPanel('start')}>開始遊戲</button>
+          <button className="gh-menu-item" disabled={playerMode ? !hasV2Save : !hasSave && !hasV2Save} title={hasV2Save ? '讀取遊戲進度' : playerMode || !hasSave ? '尚無存檔' : '讀取本機存檔'} onClick={() => playerMode ? onContinueV2() : hasSave && hasV2Save ? setPanel('continue') : hasV2Save ? onContinueV2() : onContinue()}>繼續遊戲</button>
           <button className="gh-menu-item" onClick={() => setPanel('settings')}>遊戲設定</button>
           <button className="gh-menu-item" onClick={() => setPanel('about')}>關於遊戲</button>
         </nav>
@@ -204,7 +206,7 @@ export default function TitleScreen({ onStart, onStartV2, onContinue, hasSave, o
       </div>
     </Overlay>}
     {panel === 'about' && <Overlay title="關於遊戲" onClose={closePanel}>
-      <p className="gh-prose">《植心溫室》</p><p className="gh-prose">你將扮演新入職的「植心師」，走進一座隱蔽的療養院。這裡的人們，因心中的創傷而長出了奇異植物。</p><p className="gh-fine-print">開發中版本 · 正式劇情尚未開放</p><button className="gh-dev-entry" onClick={onBackend}>後端測試模式</button>
+      <p className="gh-prose">《植心溫室》</p><p className="gh-prose">你將扮演新入職的「植心師」，走進一座隱蔽的療養院。這裡的人們，因心中的創傷而長出了奇異植物。</p><p className="gh-fine-print">{playerMode ? '2.1 七天試玩版 · 部分台詞與評分仍在製作中' : '開發中版本 · 正式劇情尚未開放'}</p>{!playerMode && <button className="gh-dev-entry" onClick={onBackend}>後端測試模式</button>}
     </Overlay>}
     {panel === 'continue' && <Overlay title="繼續遊戲" onClose={closePanel}>
       <p className="gh-prose">選擇要接續的遊戲進度。</p>

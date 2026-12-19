@@ -16,7 +16,10 @@ function loadProgress() {
   return freshProgress();
 }
 
-export default function App({ legacy = new URLSearchParams(window.location.search).get('version') === '2.0' }) {
+export default function App({
+  legacy = new URLSearchParams(window.location.search).get('version') === '2.0',
+  dev = new URLSearchParams(window.location.search).get('dev') === '1',
+}) {
   const [settings, setSettings] = useState(readSettings);
   const [screen, setScreen] = useState('home');
   const [v2ResumeId, setV2ResumeId] = useState('');
@@ -136,6 +139,7 @@ export default function App({ legacy = new URLSearchParams(window.location.searc
         hasSave={hasSave}
         hasV2Save={Boolean(legacy ? readLastGameId() : readV21GameId())}
         gameVersion={legacy ? '2.0' : '2.1'}
+        devTools={legacy || dev}
         settings={settings}
         onSettings={updateSettings}
       />

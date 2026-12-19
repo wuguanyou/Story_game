@@ -45,26 +45,26 @@ event('main-1-recording',1,2,[before('d1s2',1,2,get(1,2)['劇情內容'])],{
 });
 const doorLines=dialogue(get(1,3)['角色台詞']);
 event('main-1-doors',1,3,doorLines.map((l,i)=>scene('d1s3'+['A','B','C'][i],['A101','B102','C103'][i],[...(i===0?[narration(get(1,3)['劇情內容'])]:[]),l],['room-a','room-b','room-c'][i])),{
-  events:{label:'現在開啟事件選擇。'},status:{label:'先查看三人的狀態，再開啟事件選擇。',uiAction:'status'},
+  events:{label:'直接去病房看看。'},status:{label:'先翻閱三人的病歷，再去病房。',uiAction:'status'},
 });
 event('main-2-boundary',2,1,[before('d2s1',2,1,'沈霧的日記被通風掀掉幾頁。他不是怕被問，而是怕別人沒問過就替他決定。')],{next:{label:'繼續',after:after('d2s1After',2,1,[narration('沈霧親手把紙收回日記。')])}});
 event('core-K1',2,2,[before('d2s2',2,2,'沈霧願意談日記裡的事：以前每個進房的人都覺得，有他的資料就等於了解他。')],{
   first:{label:'請沈霧自己翻一頁，只聽他想念的部分。',after:after('k1First',2,2,[narration('沈霧念完一句，自己把本子合上。'),line('沈霧','下次想知道，先問我。')])},
   second:{label:'合上日記，請他自己說一條希望被尊重的規則。',after:after('k1Second',2,2,[narration('他撕下一張空白便條。'),line('沈霧','寫『敲門後等我回答』。')])},
 },'沈霧的日記');
-event('main-2-knock',2,3,[before('d2s3',2,3,'葉眠照便條敲門，第一次沒有立刻把門推開。')],{next:{label:'回到事件選擇',after:after('d2s3After',2,3,[narration('鏡頭停在門把，沈霧自己從裡面開門。')])}});
+event('main-2-knock',2,3,[before('d2s3',2,3,'葉眠照便條敲門，第一次沒有立刻把門推開。')],{next:{label:'回到走廊',after:after('d2s3After',2,3,[narration('鏡頭停在門把，沈霧自己從裡面開門。')])}});
 event('main-3-labels',3,1,[before('d3s1',3,1,get(3,1)['劇情內容'])],{next:{label:'繼續',after:after('d3s1After',3,1,[narration('鏡頭帶到她攥住的第二塊牌子。')])}});
 event('core-K2',3,2,[before('d3s2',3,2,get(3,2)['劇情內容'])],{
   first:{label:'林序到門外等；由夏藤自己替花盆寫標籤。',after:after('k2First',3,2,[narration('林序回來時，小牌子上寫著『等我認出你』。')])},
   second:{label:'林序留在房內，不給答案；由夏藤自己決定花盆放哪裡。',after:after('k2Second',3,2,[narration('夏藤把盆移離直曬處。'),line('夏藤','我先試一天。要是不好，我明天再換。')])},
 },'夏藤的獨處練習');
-event('main-3-vent',3,3,[before('d3s3',3,3,get(3,3)['劇情內容'])],{next:{label:'回到事件選擇',after:after('d3s3After',3,3,[narration('放大通風口。三短一長的聲響再次出現。')])}});
+event('main-3-vent',3,3,[before('d3s3',3,3,get(3,3)['劇情內容'])],{next:{label:'回到走廊',after:after('d3s3After',3,3,[narration('放大通風口。三短一長的聲響再次出現。')])}});
 event('main-4-photo',4,1,[before('d4s1',4,1,get(4,1)['劇情內容'])],{next:{label:'繼續',after:after('d4s1After',4,1,[narration('赤野把照片翻回正面，第一次讓林序看見合照。')])}});
 event('core-K3',4,2,[before('d4s2',4,2,get(4,2)['劇情內容'])],{
   first:{label:'請他寫一次兩人一起笑的事。',after:after('k3First',4,2,[line('赤野','妳上次買的那種爛雨傘，我還在用。')])},
   second:{label:'請他寫今天想對妹妹說、卻沒說出口的一句話。',after:after('k3Second',4,2,[line('赤野','今天我有去聽雨。妳不用等我一起難過。')])},
 },'赤野的道別信');
-event('main-4-echo',4,3,[before('d4s3',4,3,get(4,3)['劇情內容'])],{next:{label:'回到事件選擇'}});
+event('main-4-echo',4,3,[before('d4s3',4,3,get(4,3)['劇情內容'])],{next:{label:'回到走廊'}});
 event('main-5-record',5,1,[before('d5s1',5,1,get(5,1)['劇情內容'])],{
   reason:{label:'問葉眠為什麼現在才拿出紀錄。',after:after('d5s1Reason',5,1,[line('葉眠','我怕病房被封。但再不說，明天就有人要替我們承擔代價。')])},
   device:{label:'先問地下室的裝置現在是否仍在運轉。',after:after('d5s1Device',5,1,[line('葉眠','還在，今晚的讀數比事故當天更高。')])},
@@ -74,7 +74,7 @@ event('main-5-p000',5,2,[before('d5s2',5,2,get(5,2)['劇情內容'])],{
   evacuation:{label:'追問明天母株失控時誰先撤離。',after:after('d5s2Evacuation',5,2,[narration('白衡停頓後說。'),line('白衡','三個病房都在同一條線上。')])},
 });
 event('main-5-lastShift',5,3,[before('d5s3',5,3,'葉眠與林序把病房和研究室的救援順序談清楚。')],{
-  events:{label:'回到事件池。'},endDay:{label:'確認結束 Day 5。',uiAction:'endDay',after:after('d5s3End',5,3,[narration('研究室警報亮紅。')])},
+  events:{label:'先回走廊，照護還沒結束。'},endDay:{label:'結束第五天。',uiAction:'endDay',after:after('d5s3End',5,3,[narration('研究室警報亮紅。')])},
 });
 event('main-6-daily',6,1,[scene('d6Alarm','滿月危機',[narration('研究室警報亮紅。')],'corridor-main')],{next:{label:'開始救援'}});
 const rescueAB=dialogue(get(6,1)['角色台詞']);
@@ -99,7 +99,7 @@ event('main-7-rounds',7,1,[before('d7s1',7,1,'林序確認三人的最新狀態�
   briefing:{label:'先聽葉眠簡報再看狀態。',uiAction:'status',after:after('d7s1Briefing',7,1,[narration('葉眠簡述昨夜後續。')])},
 });
 event('main-7-lastCare',7,2,[before('d7s2',7,2,null)],{
-  events:{label:'進入事件池，選擇照護。'},submit:{label:'確認結束 Day 7。',uiAction:'submitReport'},
+  events:{label:'去病房做最後的照護。'},submit:{label:'結束第七天，提交評估。',uiAction:'submitReport'},
 });
 const endingParts=get(7,3)['角色台詞'].split(/(共生之花|無菌溫室|枯萎殆盡)｜/).filter(Boolean);
 const endingDirections={good:'三張標籤留在溫室，門開著。',normal:'簽好的考核表擺在空桌上。',bad:'警報蓋過三短一長，畫面切黑。'};
