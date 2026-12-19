@@ -112,13 +112,15 @@ try {
       await enterRoom(patient);
       const name=id==='coPlan'?'共同制定療程':'強制修剪';
       const ap=view.state.ap;view=await command(name,next=>next.state.ap===ap-1);
+      // Care actions now play authored after-action dialogue.
+      await presentations();
     }
     let view;
     try {
       await page.goto(base);await title();await button('開始遊戲').click();
       const [created]=await Promise.all([page.waitForResponse(r=>isGame(r)&&r.url().endsWith('/games')&&r.request().method()==='POST'),button('開始七天療程').click()]);
       assert.equal(created.status(),201);view=await readView(created);assert.equal(view.schemaVersion,'2.1-candidate');
-      assert.equal(view.story.source,'classmate-seven-day-main-20261217');
+      assert.equal(view.story.source,'classmate-seven-day-main-20261217-expanded');
       await page.getByRole('region',{name:'當日劇情'}).waitFor();
       await page.screenshot({path:join(output,target+'-opening-dialogue.png')});
       for(let day=1;day<=7;day++){
