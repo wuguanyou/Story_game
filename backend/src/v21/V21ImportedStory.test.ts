@@ -7,7 +7,7 @@ import {compileBundle} from './V21Bundle.js';
 import {createCandidateEngine,type CandidateState,type CandidateCommand} from './V21CandidateEngine.js';
 import {compileStory} from './V21Story.js';
 import {candidateRoutes} from './V21CandidateRoutes.js';
-const bundle=JSON.parse(readFileSync(new URL('../../stories/v21-main-20261217.json',import.meta.url),'utf8'));
+const bundle=JSON.parse(readFileSync(new URL('../../stories/v21-import-20261217.json',import.meta.url),'utf8'));
 const options=compileBundle(bundle);
 const finishMain=(engine:ReturnType<typeof createCandidateEngine>,input:CandidateState)=>{
   let state=input;
