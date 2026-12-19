@@ -125,3 +125,14 @@
 .v21-stat.is-R .v21-bar > span { background: #d8876f; }
 
 .reduce-motion .v21-game *, .reduce-motion .v21-game *::before, .reduce-motion .v21-game *::after { animation: none !important; }
+
+/* 照護風格分析 */
+.v21-persona { margin: 26px 0 8px; padding-top: 20px; border-top: 1px solid #9fb08c33; text-align: left; }
+.v21-persona h2 { font-family: "PMingLiU", "Songti TC", serif; font-weight: 400; font-size: 22px; letter-spacing: .1em; margin: 8px 0; }
+.v21-persona > p { line-height: 1.8; }
+.v21-persona-axes { display: grid; gap: 14px; margin: 16px 0; }
+.v21-persona-labels { display: flex; justify-content: space-between; font-size: 13px; color: #9aab92; letter-spacing: .08em; }
+.v21-persona-labels .is-lean { color: #e6efd9; font-weight: 600; }
+.v21-persona-bar { height: 6px; margin: 6px 0; border-radius: 3px; background: #c9a77a66; overflow: hidden; }
+.v21-persona-bar > span { display: block; height: 100%; background: #9fc28a; }
+.v21-persona-axis > p { margin: 4px 0 0; font-size: 13px; color: #c5d2bc; line-height: 1.7; }

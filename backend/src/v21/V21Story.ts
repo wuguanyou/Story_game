@@ -170,7 +170,9 @@ export function compileStory(input: unknown, rules: CandidateRules) {
     if (!group) fail("未知事件：" + id);
     const delivery = status(row.dialogueStatus, id + ".dialogueStatus");
     const before = refs(row.scenes, id + ".scenes");
-    readiness(delivery, before, id);
+    // 照護行動可只提供選後台詞（進房時不強制先讀一段對話）；其餘事件須有選前場景。
+    const afterOnly = id.startsWith("action-") && before.length === 0;
+    if (!afterOnly) readiness(delivery, before, id);
     const choices = object(row.choices, id + ".choices");
     exactKeys(choices, group.choices, id + ".choices");
     const resolved = new Map(group.choices.map(choice => {
@@ -190,6 +192,8 @@ export function compileStory(input: unknown, rules: CandidateRules) {
       if (delivery === "ready" && afterScenes.some(scene => !scene.lines.length)) fail(id + "." + choice + " 標記 ready 但選後場景缺少台詞");
       return [choice, { label: text(option.label, "choice.label"), afterScenes, ...(uiAction ? { uiAction: uiAction as StoryUIAction } : {}) }];
     }));
+    if (afterOnly && delivery === "ready" && [...resolved.values()].some(option => !option.afterScenes.length))
+      fail(id + " 標記 ready 但缺少選後台詞場景");
     return { id, title: text(row.title, id + ".title"), dialogueStatus: delivery, scenes: before, choices: resolved };
   }), row => row.id, "events");
   for (const id of catalog.keys()) if (!events.has(id)) fail("缺少事件：" + id);

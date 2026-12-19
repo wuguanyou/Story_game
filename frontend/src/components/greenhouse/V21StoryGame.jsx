@@ -39,6 +39,45 @@ export function describePatientChanges(before = {}, after = {}) {
     return changes.length ? [{ patient: id, text: `${NAMES[id]}　${changes.join('　')}` }] : [];
   });
 }
+// 照護風格分析：依七天選擇整理，不是正式心理測驗。
+const PERSONA_AXES = [
+  ['E', 'I', '與人討論', '獨自沉澱', '你習慣把線索說出來，和身邊的人一起拼湊答案。', '你習慣先在心裡把事情想清楚，再決定要說什麼。'],
+  ['S', 'N', '注重細節', '追問意義', '你注意眼前看得見的東西：字跡、日期、讀數。', '你會追問細節背後的意義，以及事情可能的樣子。'],
+  ['T', 'F', '依據事實', '顧及感受', '做決定時，你先確認事實和後果是否站得住。', '做決定時，你先想到這件事對人的感受與關係。'],
+  ['J', 'P', '先做計畫', '保留彈性', '你喜歡先排好順序，再一步步執行。', '你傾向保留彈性，跟著當下的狀況調整。'],
+];
+const PERSONA_TITLES = {
+  NF: ['共感型植心師', '你在意病患說不出口的部分，願意等他們自己開口。'],
+  NT: ['洞察型植心師', '你在照護中不斷追問原因，想看清整座療養院的真相。'],
+  SJ: ['守護型植心師', '你用穩定的規律與約定，替病患撐出一個安全的空間。'],
+  SP: ['應變型植心師', '你相信當下的判斷，在變化中找到最直接的幫助方式。'],
+};
+export function personaTitle(type) {
+  if (!type) return null;
+  const key = type[1] === 'N' ? 'N' + type[2] : 'S' + type[3];
+  return PERSONA_TITLES[key] ?? null;
+}
+function PersonaReport({ personality }) {
+  const type = personality?.result?.type ?? null;
+  const scores = personality?.scores ?? {};
+  const [title, summary] = personaTitle(type) ?? ['照護風格尚未完整判定', '這一輪的選擇還不足以判斷每一種傾向。'];
+  return <section className="v21-persona" aria-label="照護風格分析">
+    <p className="v21-edition">照護風格分析</p>
+    <h2>{type ? `${type} · ${title}` : title}</h2>
+    <p>{summary}</p>
+    <div className="v21-persona-axes">{PERSONA_AXES.map(([left, right, leftLabel, rightLabel, leftText, rightText], index) => {
+      const a = scores[left] ?? 0, b = scores[right] ?? 0, total = a + b;
+      const lean = personality?.result?.axes?.[index] ?? (a >= b ? left : right);
+      const share = total ? Math.round(a / total * 100) : 50;
+      return <div key={left} className="v21-persona-axis">
+        <div className="v21-persona-labels"><span className={lean === left ? 'is-lean' : ''}>{left} {leftLabel}</span><span className={lean === right ? 'is-lean' : ''}>{rightLabel} {right}</span></div>
+        <div className="v21-persona-bar" role="img" aria-label={`${leftLabel} ${share}%，${rightLabel} ${100 - share}%`}><span style={{ width: `${share}%` }}/></div>
+        <p>{lean === left ? leftText : rightText}</p>
+      </div>;
+    })}</div>
+    <p className="v21-build-note">依你在七天中的選擇整理出的照護風格，不是正式的心理測驗。</p>
+  </section>;
+}
 const PORTRAITS = ['A', 'B', 'C'].map(id => `/assets/characters/${id}-i.PNG`);
 const BACKGROUNDS = ['corridor-main', 'room-a', 'room-b', 'room-c', 'room-device'].map(name => `/assets/backgrounds/${name}.png`);
 let preloaded = false;
@@ -229,8 +268,9 @@ export default function V21StoryGame({settings={textSize:'standard'},resumeId=''
     if(command.type==='action'||changes.length){
       const patient=command.patient??CORE_PATIENT[command.core]??changes[0]?.patient;
       const name=NAMES[patient];
-      const story=command.type==='action'&&name?ACTION_LINES[command.action]?.(name):null;
-      setFeedback({room:navigation.room,patient,speaker:name??'療養院',story,changes:changes.map(change=>change.text)});
+      const played=(view??session.game)?.story?.presentations?.some(item=>item.revision===(view??session.game)?.revision&&item.scenes?.length);
+      const story=command.type==='action'&&name&&!played?ACTION_LINES[command.action]?.(name):null;
+      setFeedback({room:navigation.room,patient,speaker:played?'照護結果':name??'療養院',story,changes:changes.map(change=>change.text)});
     }
   });
   // 點對話框、空白鍵或 Enter 推進演出／對話；與右側按鈕效果相同。
@@ -273,9 +313,10 @@ export default function V21StoryGame({settings={textSize:'standard'},resumeId=''
       {session.syncRequired&&<p className="v21-sync" role="status">操作結果待確認，請先重試連線。</p>}
       {state.phase==='finished' && !pending ? <section className="v2-report-wrap" aria-label="七天最終報告">
         <p className="v21-edition">七天療程 · 最終評估</p><h1>{game.story?.ending?.title?.startsWith('ending-')?ENDINGS[state.ending]:game.story?.ending?.title??ENDINGS[state.ending]}</h1>
-        <p>人格：{state.personality.result?.type ?? '未完整判定'}</p><p className="v21-build-note">目前使用試玩資料，結局條件與人格評分仍待核定。</p>
+        <p className="v21-build-note">結局條件與人格計分為試玩版本，仍待團隊核定。</p>
         <div className="v21-report-stats">{Object.entries(state.patients).map(([id,s])=><div key={id}><h2>{NAMES[id]}</h2><p>治癒 {s.H} · 信任 {s.T} · 風險 {s.R}</p></div>)}</div>
-        <button className="v2-btn-secondary" onClick={()=>setPanel('analysis')}>重看分析</button>
+        <PersonaReport personality={state.personality}/>
+        <button className="v2-btn-secondary" onClick={()=>setPanel('analysis')}>放大檢視分析</button>
         <button className="v2-btn-secondary" onClick={onExit}>返回主選單</button>
       </section> : corridor ? <>
         <div className="v21-map-caption"><p className="v21-edition">療養院 · {navigation.corridor==='west'?'西側走廊':'東側走廊'}</p><h1>{state.phase==='rescue'?'尋找需要救援的病房':state.phase==='mother'?'前往設備室':state.phase==='crisisComplete'?'危機暫歇':'選擇要前往的房間'}</h1><p>{state.phase==='crisisComplete'?'準備好後，結束今日。':'點選房門進入，沿箭頭走向另一側。'}</p></div>
@@ -303,7 +344,7 @@ export default function V21StoryGame({settings={textSize:'standard'},resumeId=''
     </div>}
     {panel&&<div className="v21-overlay"><section className="v2-card" role="dialog" aria-modal="true" aria-label={panel==='analysis'?'人格分析':panel==='status'?'病歷':panel==='history'?'對話紀錄':'遊戲選單'}>
       <button className="v21-close" aria-label="關閉視窗" autoFocus onClick={()=>setPanel(null)}><X size={20}/></button><h2>{panel==='analysis'?'人格分析':panel==='status'?'病歷':panel==='history'?'對話紀錄':'遊戲選單'}</h2>
-      {panel==='analysis'?<div className="v21-history"><p>人格：{state?.personality.result?.type??'未完整判定'}</p><p>人格結果與劇情結局分開計算。目前選項評分尚未交付，顯示結果使用既有測試設定，不能作正式人格分析。</p></div>:panel==='status'?<div className="v21-history"><p>第 {state?.day} 天 · {PHASES[state?.phase]}</p><div className="v21-chart">{Object.entries(state?.patients??{}).map(([id,s])=><section key={id} className="v21-chart-patient" aria-label={NAMES[id]}>
+      {panel==='analysis'?<div className="v21-history"><PersonaReport personality={state?.personality}/><p className="v21-build-note">照護風格與劇情結局分開計算，不會影響結局。</p></div>:panel==='status'?<div className="v21-history"><p>第 {state?.day} 天 · {PHASES[state?.phase]}</p><div className="v21-chart">{Object.entries(state?.patients??{}).map(([id,s])=><section key={id} className="v21-chart-patient" aria-label={NAMES[id]}>
         <h3>{NAMES[id]}<small>{state?.cores?.[PATIENT_CORE[id]]?'核心事件 ✓ 已完成':'核心事件 未完成'}</small></h3>
         {STATS.map(([key,label])=><div key={key} className={`v21-stat is-${key}`}><span>{label}</span><span className="v21-bar" aria-hidden="true"><span style={{width:`${Math.max(0,Math.min(100,s[key]))}%`}}/></span><b>{s[key]}</b></div>)}
       </section>)}</div><p className="v21-build-note">試玩規則：任一人風險到達 100 會走向壞結局；三人的核心事件都完成，才會走向好結局。</p></div>:panel==='history'?<div className="v21-history">{transcript.length?transcript.map(item=><p key={item.id}>{item.speaker}：{item.text}</p>):<p>目前沒有已發生的對話紀錄。</p>}</div>:

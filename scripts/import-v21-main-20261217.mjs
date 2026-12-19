@@ -7,7 +7,7 @@ const recorded=JSON.parse(await readFile(process.argv[2]??'backend/stories/sourc
 const source=recorded.scenes;
 if(source.length!==21||source.some(s=>fields.some(f=>!s[f]||s[f].includes('［請填寫］'))))throw Error('Incomplete source document');
 const get=(day,scene)=>source.find(s=>s.day===day&&s.scene===scene);
-const bundle=JSON.parse(await readFile('backend/stories/v21-demo.json','utf8'));
+const bundle=JSON.parse(await readFile('backend/stories/v21-import-20261217.json','utf8'));
 const choices=(...ids)=>Object.fromEntries(ids.map(id=>[id,{effects:{}}]));
 bundle.rules.mainSteps={
   1:[{id:'arrival',choices:choices('next')},{id:'recording',choices:choices('people','timeline')},{id:'doors',choices:choices('events','status')}],
@@ -108,7 +108,7 @@ for(const [i,id]of ['good','normal','bad'].entries()){
   story.endings[id]={title,dialogueStatus:'ready',scenes:[scene('ending'+id,'三種告別／中央溫室',[...dialogue(spoken),narration(endingDirections[id])])]};
 }
 compileBundle(bundle);
-await writeFile('backend/stories/v21-main-20261217.json',JSON.stringify(bundle,null,2)+'\n');
-// Keep the public demo path compatible with already-configured Render services.
-await writeFile('backend/stories/v21-demo.json',JSON.stringify(bundle,null,2)+'\n');
+// Pure classmate import. scripts/expand-v21-story.mjs builds the playable
+// v21-main-20261217.json / v21-demo.json from this file.
+await writeFile('backend/stories/v21-import-20261217.json',JSON.stringify(bundle,null,2)+'\n');
 console.log(JSON.stringify({sourceScenes:source.length,mainSteps:Object.values(bundle.rules.mainSteps).reduce((n,s)=>n+s.length,0),events:story.events.length,readyEvents:story.events.filter(e=>e.dialogueStatus==='ready').length,readyEndings:3,dialogueLines:story.scenes.reduce((n,s)=>n+s.lines.length,0)},null,2));

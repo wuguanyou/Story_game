@@ -1,7 +1,7 @@
 import {afterEach,expect,it,vi} from 'vitest';
 import {act,cleanup,fireEvent,render,screen} from '@testing-library/react';
 import App from '../../App.jsx';
-import V21StoryGame, {describePatientChanges} from './V21StoryGame.jsx';
+import V21StoryGame, {describePatientChanges,personaTitle} from './V21StoryGame.jsx';
 import {createCandidateClient,createCandidateSession} from '../../api/v21GameApi.js';
 const main={type:'main',step:'daily',choice:'next'};
 const action={type:'action',patient:'A',action:'coPlan',choice:'default'};
@@ -60,7 +60,7 @@ it('七天報告顯示結局與人格，且不再顯示可提交指令',()=>{
   const session={game,busy:false,syncRequired:false,subscribe:()=>()=>{}};
   render(<V21StoryGame session={session}/>);
   expect(screen.getByRole('heading',{name:'無菌溫室'})).toBeTruthy();
-  expect(screen.getByText('人格：ISFJ')).toBeTruthy();
+  expect(screen.getByRole('heading',{name:'ISFJ · 守護型植心師'})).toBeTruthy();
   expect(screen.queryByRole('button',{name:'提交七天最終評估'})).toBeNull();
 });
 
@@ -198,4 +198,12 @@ it('系統提示不配病患立繪',()=>{
   const {container}=render(<V21StoryGame session={session}/>);
   expect(screen.getByText('查看病患的治癒、信任與風險狀態。')).toBeTruthy();
   expect(container.querySelector('img[src*="/assets/characters/"]')).toBeNull();
+});
+
+it('照護風格稱號依四軸組合決定',()=>{
+  expect(personaTitle('INFP')[0]).toBe('共感型植心師');
+  expect(personaTitle('ENTJ')[0]).toBe('洞察型植心師');
+  expect(personaTitle('ESTJ')[0]).toBe('守護型植心師');
+  expect(personaTitle('ISFP')[0]).toBe('應變型植心師');
+  expect(personaTitle(null)).toBeNull();
 });
