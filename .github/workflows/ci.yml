@@ -144,3 +144,12 @@ jobs:
           export V21_RELEASE_OUTPUT="$RUNNER_TEMP/v21-release"
           node scripts/check-v21-release.mjs
           node scripts/check-v21-prune-browser.mjs
+
+      - name: Upload pruning art previews
+        if: always() && matrix.os == 'ubuntu-latest' && matrix.node == '24'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: pruning-art-preview
+          path: output/pruning-art/*.png
+          if-no-files-found: error
+          retention-days: 7
