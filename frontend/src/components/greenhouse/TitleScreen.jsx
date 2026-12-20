@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, Check, X } from 'lucide-react';
 import GreenhouseScene from './GreenhouseScene.jsx';
 import './styles/title-screen.css';
 
-const DEFAULT_SETTINGS = { textSize: 'standard', reducedMotion: false };
+const DEFAULT_SETTINGS = { textSize: 'standard', reducedMotion: false, skipMinigames: false };
 const SKULL_DIALOGUES = [
   "「向外看的人是在做夢；向內看的人才能覺醒。」Carl Jung",
   "「知人者智，自知者明。勝人者有力，自勝者強。」老子",
@@ -13,7 +13,7 @@ const SKULL_DIALOGUES = [
 export function readSettings() {
   try {
     const value = JSON.parse(localStorage.getItem('greenhouse-ui-settings-v1') || 'null');
-    return { textSize: value?.textSize === 'large' ? 'large' : 'standard', reducedMotion: value?.reducedMotion === true };
+    return { textSize: value?.textSize === 'large' ? 'large' : 'standard', reducedMotion: value?.reducedMotion === true, skipMinigames: value?.skipMinigames === true };
   } catch { return { ...DEFAULT_SETTINGS }; }
 }
 
@@ -193,6 +193,7 @@ export default function TitleScreen({ onStart, onStartV2, onContinue, hasSave, o
             {category === 'system' && <>
               <div className="gh-setting gh-toggle-row"><div><span>顯示模式</span><p>{document.fullscreenEnabled ? '切換視窗或全螢幕顯示。' : '目前瀏覽器使用視窗模式。'}</p></div><button className="gh-display-control" disabled={!document.fullscreenEnabled} onClick={toggleFullscreen}>{fullscreen ? '全螢幕' : '視窗'}</button></div>
               <div className="gh-setting gh-toggle-row"><div><label htmlFor="reduce-motion">減少動態效果</label><p>縮短開燈轉場，停止場景與拉繩動態。</p></div><button id="reduce-motion" role="switch" aria-checked={settings.reducedMotion} aria-label="減少動態效果" className="gh-toggle" onClick={() => changeSetting('reducedMotion',!settings.reducedMotion)}><span/></button></div>
+              <div className="gh-setting gh-toggle-row"><div><label htmlFor="skip-minigames">略過互動小遊戲</label><p>敲門暗號、剪枝與呼吸改為直接結算，劇情與數值不變。</p></div><button id="skip-minigames" role="switch" aria-checked={!!settings.skipMinigames} aria-label="略過互動小遊戲" className="gh-toggle" onClick={() => changeSetting('skipMinigames',!settings.skipMinigames)}><span/></button></div>
             </>}
             {category === 'text' && <>
               <fieldset className="gh-setting"><legend>文字大小</legend><p>套用至選單與劇情閱讀畫面。</p><div className="gh-segment">{[['standard','標準'],['large','較大']].map(([value,label])=><button key={value} aria-pressed={settings.textSize === value} onClick={() => changeSetting('textSize',value)}>{label}{settings.textSize === value && <Check size={14}/>}</button>)}</div></fieldset>

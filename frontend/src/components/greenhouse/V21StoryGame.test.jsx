@@ -207,3 +207,64 @@ it('照護風格稱號依四軸組合決定',()=>{
   expect(personaTitle('ISFP')[0]).toBe('應變型植心師');
   expect(personaTitle(null)).toBeNull();
 });
+
+function careView(actionName,revision=1){
+  const game=view(revision,{phase:'care'});
+  const command={type:'action',patient:'A',action:actionName,choice:'default'};
+  game.availableCommands=[command];
+  game.story.events=[{id:`action-A-${actionName}`,title:actionName==='forcedPruning'?'強制修剪':'溫柔陪伴',scenes:[],options:[{label:actionName,command}]}];
+  return game;
+}
+const wait=ms=>act(()=>new Promise(resolve=>setTimeout(resolve,ms)));
+it('強制修剪先玩剪枝，結果只換反應台詞；同一天第二次直接結算',async()=>{
+  const first=careView('forcedPruning');
+  const after=careView('forcedPruning',2);after.state.ap=4;after.state.patients.A={H:44,T:28,R:48};
+  const fetch=vi.fn().mockImplementationOnce(async()=>json(first)).mockImplementation(async()=>json(after));
+  const session=createCandidateSession({client:createCandidateClient({fetch}),retries:0});await session.load('seven-day');
+  render(<V21StoryGame session={session}/>);
+  await click('進入沈霧病房');await click('強制修剪');
+  expect(screen.getByRole('dialog',{name:'強制修剪 · 沈霧'})).toBeTruthy();
+  expect(fetch).toHaveBeenCalledTimes(1);
+  for(const name of ['失控枝條 1','失控枝條 2','失控枝條 3','失控枝條 4'])await click(name);
+  await wait(1300);
+  expect(screen.queryByRole('dialog',{name:'強制修剪 · 沈霧'})).toBeNull();
+  expect(JSON.parse(fetch.mock.calls[1][1].body).command.action).toBe('forcedPruning');
+  expect(screen.getByText('修剪乾淨俐落。沈霧看著剪下的枝條，緊繃的肩膀鬆了一點。')).toBeTruthy();
+  await click('強制修剪');
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(fetch).toHaveBeenCalledTimes(3);
+});
+it('誤剪花苞會換成不同的反應，略過設定則直接送出照護',async()=>{
+  const first=careView('forcedPruning');
+  const after=careView('forcedPruning',2);after.state.ap=4;
+  const fetch=vi.fn().mockImplementationOnce(async()=>json(first)).mockImplementation(async()=>json(after));
+  const session=createCandidateSession({client:createCandidateClient({fetch}),retries:0});await session.load('seven-day');
+  const mounted=render(<V21StoryGame session={session}/>);
+  await click('進入沈霧病房');await click('強制修剪');
+  await click('花苞 1');
+  for(const name of ['失控枝條 1','失控枝條 2','失控枝條 3','失控枝條 4'])await click(name);
+  await wait(1300);
+  expect(screen.getByText('你剪到了花苞。沈霧別過頭，很久都沒有說話。')).toBeTruthy();
+  mounted.unmount();localStorage.clear();
+  const again=createCandidateSession({client:createCandidateClient({fetch:vi.fn(async()=>json(careView('gentleCompanion')))}),retries:0});await again.load('seven-day');
+  render(<V21StoryGame session={again} settings={{textSize:'standard',skipMinigames:true}}/>);
+  await click('進入沈霧病房');await click('溫柔陪伴');
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+it('第 1 天錄影結束後出現三短一長教學，敲對才顯示回應，略過後不再出現',async()=>{
+  const game=view();game.story.events=[{id:'main-1-recording',title:'錄影',scenes:[],options:[{label:'請葉眠說說當時在場的人。',command:{type:'main',step:'recording',choice:'people'}}]}];
+  const session={game,busy:false,syncRequired:false,send:vi.fn(),subscribe:()=>()=>{}};
+  let clock=0;vi.spyOn(performance,'now').mockImplementation(()=>clock);
+  const mounted=render(<V21StoryGame session={session}/>);
+  const door=screen.getByRole('button',{name:'按住門板敲擊'});
+  for(const held of [100,100,100,700]){
+    await act(async()=>{fireEvent.pointerDown(door);clock+=held;fireEvent.pointerUp(door);clock+=200;});
+  }
+  expect(screen.getByText('牆的另一頭，也傳來了三短一長。有人在回應你。')).toBeTruthy();
+  await click('略過');
+  expect(screen.queryByRole('dialog',{name:'三短一長'})).toBeNull();
+  expect(screen.getByRole('button',{name:'請葉眠說說當時在場的人。'})).toBeTruthy();
+  mounted.unmount();
+  render(<V21StoryGame session={session}/>);
+  expect(screen.queryByRole('dialog',{name:'三短一長'})).toBeNull();
+});

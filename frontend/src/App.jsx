@@ -107,7 +107,7 @@ export default function App({
           settings={settings}
           resumeId={v2ResumeId}
           onExit={() => setScreen('home')}
-        /> : <V21StoryGame settings={settings} resumeId={v2ResumeId} onExit={() => setScreen('home')} />}
+        /> : <V21StoryGame settings={settings} onSettings={updateSettings} resumeId={v2ResumeId} onExit={() => setScreen('home')} />}
       </div>
     );
   }

@@ -28,7 +28,7 @@ try {
   for(const target of ['good','normal','bad']){
     const mobile=target==='normal';
     const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:900}});
-    await context.addInitScript(()=>localStorage.setItem('greenhouse-ui-settings-v1',JSON.stringify({textSize:'standard',reducedMotion:true})));
+    await context.addInitScript(()=>localStorage.setItem('greenhouse-ui-settings-v1',JSON.stringify({textSize:'standard',reducedMotion:true,skipMinigames:true})));
     const page=await context.newPage();
     page.setDefaultTimeout(20000);
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
