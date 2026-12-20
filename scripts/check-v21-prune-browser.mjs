@@ -20,7 +20,7 @@ const bundled=await build({stdin:{contents:`
  createRoot(document.getElementById('root')).render(React.createElement('div',{className:'greenhouse-app reduce-motion'},
  React.createElement(MinigameFrame,{title:'強制修剪 · 沈霧',intro:'按住並拖曳剪刀，劃過發黑的枯枝；小心別剪到粉色的花苞。',onSkip:()=>window.pruneResults.push('skip')},
  React.createElement(PruneGame,{name:'沈霧',onDone:r=>window.pruneResults.push(r)}))));`,
- resolveDir:resolve('frontend'),loader:'jsx',sourcefile:'prune-browser-check.jsx'},bundle:true,write:false,
+ resolveDir:resolve('frontend'),loader:'jsx',sourcefile:'prune-browser-check.jsx'},jsx:'automatic',bundle:true,write:false,
  outfile:join(output,'preview.js'),define:{'process.env.NODE_ENV':'"production"'},external:['/assets/*'],logLevel:'silent'});
 const files=new Map(bundled.outputFiles.map(file=>['/'+basename(file.path),file.contents]));
 const html='<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/preview.css"><div id="root"></div><script src="/preview.js"></script></html>';

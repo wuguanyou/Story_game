@@ -140,10 +140,10 @@ jobs:
             fi
             sleep 1
           done
+          node scripts/check-v21-prune-browser.mjs
           node scripts/check-v21-browser.mjs
           export V21_RELEASE_OUTPUT="$RUNNER_TEMP/v21-release"
           node scripts/check-v21-release.mjs
-          node scripts/check-v21-prune-browser.mjs
 
       - name: Upload pruning art previews
         if: always() && matrix.os == 'ubuntu-latest' && matrix.node == '24'
