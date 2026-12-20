@@ -64,50 +64,8 @@ export function KnockGame({ tutorial, onDone }) {
   </div>;
 }
 
-const VINES = [
-  { id: 'v1', kind: 'vine', d: 'M320 170 C260 150 210 160 150 120', tip: [150, 120] },
-  { id: 'v2', kind: 'vine', d: 'M320 140 C390 120 440 130 500 90', tip: [500, 90] },
-  { id: 'v3', kind: 'vine', d: 'M320 110 C270 90 240 60 200 40', tip: [200, 40] },
-  { id: 'v4', kind: 'vine', d: 'M320 190 C400 185 460 200 540 170', tip: [540, 170] },
-  { id: 'b1', kind: 'bud', d: 'M320 95 C345 80 365 70 380 50', tip: [382, 46] },
-  { id: 'b2', kind: 'bud', d: '', tip: [320, 62] },
-];
-
-/** 剪枝：剪掉發黑失控的枝條，避開花苞。 */
-export function PruneGame({ name, onDone }) {
-  const [cut, setCut] = useState([]);
-  const [message, setMessage] = useState(`${name}盯著你手上的剪刀。`);
-  const finish = useRef(null);
-  useEffect(() => () => clearTimeout(finish.current), []);
-  const left = VINES.filter(item => item.kind === 'vine' && !cut.includes(item.id)).length;
-  const misses = cut.filter(id => id.startsWith('b')).length;
-
-  function snip(item) {
-    if (cut.includes(item.id) || !left) return;
-    const next = [...cut, item.id];
-    setCut(next);
-    const remaining = VINES.filter(vine => vine.kind === 'vine' && !next.includes(vine.id)).length;
-    const missed = next.filter(id => id.startsWith('b')).length;
-    if (item.kind === 'bud') setMessage(`你剪到了花苞。${name}倒吸了一口氣。`);
-    else setMessage(remaining ? `枝條落下。還剩 ${remaining} 條。` : '最後一條枝條落下。');
-    if (!remaining) finish.current = setTimeout(() => onDone(missed ? 'rough' : 'clean'), 1200);
-  }
-  return <div className="v21-minigame-body">
-    <svg className="v21-prune" viewBox="0 0 640 220" role="group" aria-label={`纏繞${name}的植物，剩 ${left} 條失控枝條`}>
-      <path d="M320 210 C318 160 322 120 320 70" className="v21-prune-stem"/>
-      {VINES.map((item, index) => {
-        const gone = cut.includes(item.id);
-        return <g key={item.id} className={`v21-prune-${item.kind}${gone ? ' is-cut' : ''}`} tabIndex={gone ? -1 : 0} role="button"
-          aria-label={item.kind === 'vine' ? `失控枝條 ${index + 1}` : `花苞 ${index - 3}`} aria-disabled={gone}
-          onClick={() => snip(item)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); snip(item); } }}>
-          {item.d && <><path className="v21-prune-hit" d={item.d}/><path d={item.d}/></>}
-          <circle cx={item.tip[0]} cy={item.tip[1]} r={item.kind === 'vine' ? 16 : 14}/>
-        </g>;
-      })}
-    </svg>
-    <p className="v21-minigame-message" aria-live="polite" aria-atomic="true">{message}{misses ? `（誤剪 ${misses}）` : ''}</p>
-  </div>;
-}
+// 剪枝小遊戲在 V21PruneGame.jsx（拖曳剪刀剪枝）。
+export { PruneGame } from './V21PruneGame.jsx';
 
 const CYCLE_MS = 6000;
 const CYCLES = 3;
