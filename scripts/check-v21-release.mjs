@@ -120,6 +120,8 @@ try {
       await page.goto(base);await title();await button('開始遊戲').click();
       const [created]=await Promise.all([page.waitForResponse(r=>isGame(r)&&r.url().endsWith('/games')&&r.request().method()==='POST'),button('開始七天療程').click()]);
       assert.equal(created.status(),201);view=await readView(created);assert.equal(view.schemaVersion,'2.1-candidate');
+      // New games open with the prologue; check it once, then skip it.
+      await page.getByRole('dialog',{name:'序章：植心溫室的世界'}).waitFor();await button('略過開場').click();
       assert.equal(view.story.source,'classmate-seven-day-main-20261217-expanded');
       await page.getByRole('region',{name:'當日劇情'}).waitFor();
       await page.screenshot({path:join(output,target+'-opening-dialogue.png')});

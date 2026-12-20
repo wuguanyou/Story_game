@@ -252,7 +252,7 @@ it('誤剪花苞會換成不同的反應，略過設定則直接送出照護',as
   expect(screen.queryByRole('dialog')).toBeNull();
 });
 it('第 1 天錄影結束後出現三短一長教學，敲對才顯示回應，略過後不再出現',async()=>{
-  const game=view();game.story.events=[{id:'main-1-recording',title:'錄影',scenes:[],options:[{label:'請葉眠說說當時在場的人。',command:{type:'main',step:'recording',choice:'people'}}]}];
+  const game=view(1);game.story.events=[{id:'main-1-recording',title:'錄影',scenes:[],options:[{label:'請葉眠說說當時在場的人。',command:{type:'main',step:'recording',choice:'people'}}]}];
   const session={game,busy:false,syncRequired:false,send:vi.fn(),subscribe:()=>()=>{}};
   let clock=0;vi.spyOn(performance,'now').mockImplementation(()=>clock);
   const mounted=render(<V21StoryGame session={session}/>);
@@ -267,4 +267,28 @@ it('第 1 天錄影結束後出現三短一長教學，敲對才顯示回應，�
   mounted.unmount();
   render(<V21StoryGame session={session}/>);
   expect(screen.queryByRole('dialog',{name:'三短一長'})).toBeNull();
+});
+
+it('新遊戲先播放序章，看完或略過後不再出現，選單可以重看',async()=>{
+  const game=view(0);
+  const session={game,busy:false,syncRequired:false,send:vi.fn(),subscribe:()=>()=>{}};
+  const mounted=render(<V21StoryGame session={session}/>);
+  expect(screen.getByRole('dialog',{name:'序章：植心溫室的世界'})).toBeTruthy();
+  expect(screen.getByRole('heading',{name:'心裡的傷，會長成植物。'})).toBeTruthy();
+  for(let i=0;i<6;i++)await click('下一頁');
+  expect(screen.getByRole('heading',{name:'先問，再碰。'})).toBeTruthy();
+  await click('開始第一天');
+  expect(screen.queryByRole('dialog',{name:'序章：植心溫室的世界'})).toBeNull();
+  mounted.unmount();
+  render(<V21StoryGame session={session}/>);
+  expect(screen.queryByRole('dialog',{name:'序章：植心溫室的世界'})).toBeNull();
+  await click('選單');await click('重看世界觀與玩法');
+  expect(screen.getByRole('dialog',{name:'序章：植心溫室的世界'})).toBeTruthy();
+  await click('略過開場');
+  expect(screen.queryByRole('dialog',{name:'序章：植心溫室的世界'})).toBeNull();
+});
+it('已經開始的局不會播放序章',()=>{
+  const session={game:view(3),busy:false,syncRequired:false,send:vi.fn(),subscribe:()=>()=>{}};
+  render(<V21StoryGame session={session}/>);
+  expect(screen.queryByRole('dialog',{name:'序章：植心溫室的世界'})).toBeNull();
 });
