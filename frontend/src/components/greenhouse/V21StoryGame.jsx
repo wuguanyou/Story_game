@@ -368,7 +368,7 @@ export default function V21StoryGame({settings={textSize:'standard'},onSettings=
     {knockEvent&&!panel&&<MinigameFrame key={knockEvent.id} title="三短一長" intro={KNOCK_EVENTS[knockEvent.id]?'林序的指節自己動了起來。照著記憶裡的節奏，敲出三短一長。':'通風口裡的敲擊聲停了，像在等你回應。'} onSkip={()=>markMinigame(`knock:${knockEvent.id}`)}>
       <KnockGame tutorial={KNOCK_EVENTS[knockEvent.id]} onDone={()=>markMinigame(`knock:${knockEvent.id}`)}/>
     </MinigameFrame>}
-    {minigame&&<MinigameFrame title={minigame.kind==='prune'?`強制修剪 · ${NAMES[minigame.patient]}`:`溫柔陪伴 · ${NAMES[minigame.patient]}`} intro={minigame.kind==='prune'?'剪掉發黑失控的枝條，避開綠色的花苞。':'跟著圓圈的節奏，陪病患把呼吸放慢。'} onSkip={()=>finishCare(null)}>
+    {minigame&&<MinigameFrame title={minigame.kind==='prune'?`強制修剪 · ${NAMES[minigame.patient]}`:`溫柔陪伴 · ${NAMES[minigame.patient]}`} intro={minigame.kind==='prune'?'按住並拖曳剪刀，劃過發黑的枯枝；小心別剪到粉色的花苞。':'跟著圓圈的節奏，陪病患把呼吸放慢。'} onSkip={()=>finishCare(null)}>
       {minigame.kind==='prune'?<PruneGame name={NAMES[minigame.patient]} onDone={finishCare}/>:<BreatheGame name={NAMES[minigame.patient]} reducedMotion={settings?.reducedMotion} onDone={finishCare}/>}
     </MinigameFrame>}
     {panel&&<div className="v21-overlay"><section className="v2-card" role="dialog" aria-modal="true" aria-label={panel==='analysis'?'人格分析':panel==='status'?'病歷':panel==='history'?'對話紀錄':'遊戲選單'}>

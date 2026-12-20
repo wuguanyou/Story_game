@@ -225,7 +225,7 @@ it('強制修剪先玩剪枝，結果只換反應台詞；同一天第二次直�
   await click('進入沈霧病房');await click('強制修剪');
   expect(screen.getByRole('dialog',{name:'強制修剪 · 沈霧'})).toBeTruthy();
   expect(fetch).toHaveBeenCalledTimes(1);
-  for(const name of ['失控枝條 1','失控枝條 2','失控枝條 3','失控枝條 4'])await click(name);
+  for(const name of ['失控枝條 1','失控枝條 2','失控枝條 3','失控枝條 4'])await act(async()=>fireEvent.keyDown(screen.getByRole('button',{name}),{key:'Enter'}));
   await wait(1300);
   expect(screen.queryByRole('dialog',{name:'強制修剪 · 沈霧'})).toBeNull();
   expect(JSON.parse(fetch.mock.calls[1][1].body).command.action).toBe('forcedPruning');
@@ -241,8 +241,8 @@ it('誤剪花苞會換成不同的反應，略過設定則直接送出照護',as
   const session=createCandidateSession({client:createCandidateClient({fetch}),retries:0});await session.load('seven-day');
   const mounted=render(<V21StoryGame session={session}/>);
   await click('進入沈霧病房');await click('強制修剪');
-  await click('花苞 1');
-  for(const name of ['失控枝條 1','失控枝條 2','失控枝條 3','失控枝條 4'])await click(name);
+  await act(async()=>fireEvent.keyDown(screen.getByRole('button',{name:'花苞 1'}),{key:'Enter'}));
+  for(const name of ['失控枝條 1','失控枝條 2','失控枝條 3','失控枝條 4'])await act(async()=>fireEvent.keyDown(screen.getByRole('button',{name}),{key:'Enter'}));
   await wait(1300);
   expect(screen.getByText('你剪到了花苞。沈霧別過頭，很久都沒有說話。')).toBeTruthy();
   mounted.unmount();localStorage.clear();

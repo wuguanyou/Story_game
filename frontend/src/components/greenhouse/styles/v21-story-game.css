@@ -177,3 +177,37 @@
 
 /* 遊戲畫面固定不捲動：內容比視窗高一點時，焦點移動也不會把整個畫面往上推。 */
 .v21-game { overflow: hidden; overflow: clip; }
+
+/* ===== 剪枝 2：拖曳剪刀 ===== */
+.v21-prune2 { width: 100%; height: auto; display: block; border-radius: 6px; touch-action: none; user-select: none; cursor: none; }
+.v21-prune2-glow { stroke: #c0503c; stroke-width: 20; stroke-linecap: round; fill: none; opacity: .28; animation: v21-vine-pulse 1.6s ease-in-out infinite; pointer-events: none; }
+@keyframes v21-vine-pulse { 50% { opacity: .1; } }
+.v21-prune2-leaf { fill: url(#v21p-leaf); stroke: #2f4a22; stroke-width: 1; }
+.v21-prune2-bark { fill: #4b2a22; stroke: #2a1612; stroke-width: 1; }
+.v21-prune2-vine .v21-prune2-hit { stroke: transparent; stroke-width: 28; fill: none; stroke-linecap: round; }
+.v21-prune2-stub { fill: #3e231d; stroke: #241310; stroke-width: 1; }
+.v21-prune2-cutface { stroke: #c7a07e; stroke-width: 3; stroke-linecap: round; }
+.v21-prune2-deadleaf { fill: #6b4a2b; stroke: #3e2a18; stroke-width: 1; }
+.v21-prune2-leaf-vein { stroke: #345424; stroke-width: 1.2; fill: none; opacity: .8; }
+.v21-prune2-node { fill: #3d5a29; }
+.v21-prune2-thorns path { fill: #3a1d19; stroke: none; }
+.v21-prune2-vine:focus { outline: none; }
+.v21-prune2-vine:focus-visible .v21-prune2-bark { stroke: #e0b49c; stroke-width: 2; }
+.v21-prune2-stub { stroke: #3d221d; }
+.v21-prune2-fall { animation: v21-vine-fall 1s cubic-bezier(.5, 0, .9, .6) forwards; }
+@keyframes v21-vine-fall { to { transform: translate(0, 180px) rotate(var(--fall-turn, 25deg)); opacity: 0; } }
+.v21-prune2-bud { transition: opacity .3s, transform .3s; }
+.v21-prune2-bud:focus { outline: none; }
+.v21-prune2-bud:focus-visible path:nth-child(2) { stroke: #fff; stroke-width: 2; }
+.v21-prune2-bud.is-cut { opacity: .15; }
+.v21-prune2-sepal { fill: #5f8a3a; }
+.v21-prune2-bud-line { stroke: #b9737a; stroke-width: 1; fill: none; opacity: .7; }
+.v21-prune2-trail { fill: none; stroke: #e6efd9; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .45; stroke-dasharray: 2 6; pointer-events: none; }
+.v21-prune2-spark path { stroke: #f4e6c8; stroke-width: 2; stroke-linecap: round; animation: v21-spark .45s ease-out forwards; }
+@keyframes v21-spark { from { opacity: 1; transform: scale(.6); } to { opacity: 0; transform: scale(1.6); } }
+.v21-scissors { pointer-events: none; }
+.v21-scissors-blade { fill: #d9dfe0; stroke: #7d8789; stroke-width: 1; }
+.v21-scissors-ring { fill: none; stroke: #c9a24e; stroke-width: 3.5; }
+.v21-scissors-arm { stroke: #c9a24e; stroke-width: 3.5; }
+.v21-scissors-pivot { fill: #6f5a2c; }
+.v21-scissors > g { transition: transform .08s; }
