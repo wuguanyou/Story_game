@@ -375,7 +375,7 @@ export default function V21StoryGame({settings={textSize:'standard'},onSettings=
         </section>
       </>}
     </div>}
-    {prologue&&<Prologue onDone={closePrologue}/>}
+    {prologue&&<Prologue onDone={closePrologue} reducedMotion={settings?.reducedMotion}/>}
     {knockEvent&&!panel&&<MinigameFrame key={knockEvent.id} title="三短一長" intro={KNOCK_EVENTS[knockEvent.id]?'林序的指節自己動了起來。照著記憶裡的節奏，敲出三短一長。':'通風口裡的敲擊聲停了，像在等你回應。'} onSkip={()=>markMinigame(`knock:${knockEvent.id}`)}>
       <KnockGame tutorial={KNOCK_EVENTS[knockEvent.id]} onDone={()=>markMinigame(`knock:${knockEvent.id}`)}/>
     </MinigameFrame>}
@@ -388,7 +388,7 @@ export default function V21StoryGame({settings={textSize:'standard'},onSettings=
         <h3>{NAMES[id]}<small>{state?.cores?.[PATIENT_CORE[id]]?'核心事件 ✓ 已完成':'核心事件 未完成'}</small></h3>
         {STATS.map(([key,label])=><div key={key} className={`v21-stat is-${key}`}><span>{label}</span><span className="v21-bar" aria-hidden="true"><span style={{width:`${Math.max(0,Math.min(100,s[key]))}%`}}/></span><b>{s[key]}</b></div>)}
       </section>)}</div><p className="v21-build-note">試玩規則：任一人風險到達 100 會走向壞結局；三人的核心事件都完成，才會走向好結局。</p></div>:panel==='history'?<div className="v21-history">{transcript.length?transcript.map(item=><p key={item.id}>{item.speaker}：{item.text}</p>):<p>目前沒有已發生的對話紀錄。</p>}</div>:
-        <><p className="v2-muted">進度會在每次操作後同步。伺服器重啟後需要重新開始。</p><button className="v2-btn-secondary" onClick={()=>{setPanel(null);setPrologue(true);}}>重看世界觀與玩法</button>{onSettings&&<button className="v2-btn-secondary" aria-pressed={!!settings.skipMinigames} onClick={()=>onSettings({...settings,skipMinigames:!settings.skipMinigames})}>{settings.skipMinigames?'互動小遊戲：已略過（點此開啟）':'互動小遊戲：開啟（點此略過）'}</button>}<button className="v2-btn-primary" onClick={()=>setPanel(null)}>繼續療程</button><button className="v2-btn-secondary" disabled={busy} onClick={()=>run(()=>session.refresh())}><RefreshCw size={15}/>重新同步</button><button className="v2-btn-secondary" onClick={onExit}>返回主選單</button></>}
+        <><p className="v2-muted">進度會在每次操作後同步。伺服器重啟後需要重新開始。</p><button className="v2-btn-secondary" onClick={()=>{setPanel(null);setPrologue(true);}}>重看序章</button>{onSettings&&<button className="v2-btn-secondary" aria-pressed={!!settings.skipMinigames} onClick={()=>onSettings({...settings,skipMinigames:!settings.skipMinigames})}>{settings.skipMinigames?'互動小遊戲：已略過（點此開啟）':'互動小遊戲：開啟（點此略過）'}</button>}<button className="v2-btn-primary" onClick={()=>setPanel(null)}>繼續療程</button><button className="v2-btn-secondary" disabled={busy} onClick={()=>run(()=>session.refresh())}><RefreshCw size={15}/>重新同步</button><button className="v2-btn-secondary" onClick={onExit}>返回主選單</button></>}
     </section></div>}
   </main>;
 }
