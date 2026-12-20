@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import {Prologue} from './V21Prologue.jsx';
 import {KnockGame,PruneGame,BreatheGame,MinigameFrame,minigameReaction} from './V21Minigames.jsx';
 import { Activity, ArrowLeft, ChevronRight, History, Menu, RefreshCw, X } from 'lucide-react';
 import { createCandidateSession, commandKey } from '../../api/v21GameApi.js';
@@ -34,6 +35,7 @@ const ACTION_LINES = {
 const CARE_MINIGAMES = { forcedPruning: 'prune', gentleCompanion: 'breathe' };
 const KNOCK_EVENTS = { 'main-1-recording': true, 'main-3-vent': false };
 const minigameKey = id => `greenhouse-v21-minigames-${id}`;
+const prologueKey = id => `greenhouse-v21-prologue-${id}`;
 const STATS = [['H', '治癒'], ['T', '信任'], ['R', '風險']];
 const signed = value => (value > 0 ? '+' : value < 0 ? '−' : '±') + Math.abs(value);
 /** 比較兩次狀態，回傳每位病患的數值變化文字；沒有變化時回傳空陣列。 */
@@ -153,6 +155,8 @@ export default function V21StoryGame({settings={textSize:'standard'},onSettings=
   // 進行中的小遊戲：{kind, command?, patient?, eventId?}
   const [minigame,setMinigame]=useState(null);
   const [minigameDone,setMinigameDone]=useState({});
+  // 序章：新局第一次進入時介紹世界觀與玩法；選單可重看。
+  const [prologue,setPrologue]=useState(false);
   const coolTimer=useRef(0);
   const booted=useRef(false);
   const {game,busy}=snap;
@@ -160,6 +164,12 @@ export default function V21StoryGame({settings={textSize:'standard'},onSettings=
   useEffect(()=>session.subscribe(setSnap),[session]);
   useEffect(()=>{if(game?.id)preloadArt();},[game?.id]);
   useEffect(()=>{if(!game?.id)return;try{setMinigameDone(JSON.parse(localStorage.getItem(minigameKey(game.id))||'{}'));}catch{setMinigameDone({});}setMinigame(null);},[game?.id]);
+  useEffect(()=>{
+    if(!game?.id)return;
+    let seen=false;try{seen=localStorage.getItem(prologueKey(game.id))==='1';}catch{/* storage unavailable */}
+    setPrologue(!seen&&game.state?.day===1&&game.state?.phase==='main'&&(game.revision??0)===0);
+  },[game?.id]);
+  function closePrologue(){setPrologue(false);try{localStorage.setItem(prologueKey(game.id),'1');}catch{/* storage unavailable */}}
   function markMinigame(key){setMinigameDone(current=>{const next={...current,[key]:true};try{localStorage.setItem(minigameKey(game.id),JSON.stringify(next));}catch{/* storage unavailable */}return next;});}
   useEffect(()=>()=>clearTimeout(coolTimer.current),[]);
   useEffect(()=>{setFeedback(null);},[game?.id,state?.day]);
@@ -303,7 +313,7 @@ export default function V21StoryGame({settings={textSize:'standard'},onSettings=
     const current=minigame;setMinigame(null);markMinigame(current.key);
     submit(current.command,result?minigameReaction(current.kind,result,NAMES[current.patient]):null);
   }
-  const knockEvent=state?.phase==='main'&&!pending&&!moreDialogue&&active&&active.id in KNOCK_EVENTS&&!minigameDone[`knock:${active.id}`]&&!skipGames?active:null;
+  const knockEvent=!prologue&&state?.phase==='main'&&!pending&&!moreDialogue&&active&&active.id in KNOCK_EVENTS&&!minigameDone[`knock:${active.id}`]&&!skipGames?active:null;
   const roomNote=room&&state.phase==='care'&&!pending&&!moreDialogue&&!line&&!choiceEvent
     ? (feedback&&feedback.room===room.id&&(feedback.story||feedback.changes.length)
       ? {speaker:feedback.speaker,text:feedback.story,changes:feedback.changes}
@@ -365,6 +375,7 @@ export default function V21StoryGame({settings={textSize:'standard'},onSettings=
         </section>
       </>}
     </div>}
+    {prologue&&<Prologue onDone={closePrologue} reducedMotion={settings?.reducedMotion}/>}
     {knockEvent&&!panel&&<MinigameFrame key={knockEvent.id} title="三短一長" intro={KNOCK_EVENTS[knockEvent.id]?'林序的指節自己動了起來。照著記憶裡的節奏，敲出三短一長。':'通風口裡的敲擊聲停了，像在等你回應。'} onSkip={()=>markMinigame(`knock:${knockEvent.id}`)}>
       <KnockGame tutorial={KNOCK_EVENTS[knockEvent.id]} onDone={()=>markMinigame(`knock:${knockEvent.id}`)}/>
     </MinigameFrame>}
@@ -377,7 +388,7 @@ export default function V21StoryGame({settings={textSize:'standard'},onSettings=
         <h3>{NAMES[id]}<small>{state?.cores?.[PATIENT_CORE[id]]?'核心事件 ✓ 已完成':'核心事件 未完成'}</small></h3>
         {STATS.map(([key,label])=><div key={key} className={`v21-stat is-${key}`}><span>{label}</span><span className="v21-bar" aria-hidden="true"><span style={{width:`${Math.max(0,Math.min(100,s[key]))}%`}}/></span><b>{s[key]}</b></div>)}
       </section>)}</div><p className="v21-build-note">試玩規則：任一人風險到達 100 會走向壞結局；三人的核心事件都完成，才會走向好結局。</p></div>:panel==='history'?<div className="v21-history">{transcript.length?transcript.map(item=><p key={item.id}>{item.speaker}：{item.text}</p>):<p>目前沒有已發生的對話紀錄。</p>}</div>:
-        <><p className="v2-muted">進度會在每次操作後同步。伺服器重啟後需要重新開始。</p>{onSettings&&<button className="v2-btn-secondary" aria-pressed={!!settings.skipMinigames} onClick={()=>onSettings({...settings,skipMinigames:!settings.skipMinigames})}>{settings.skipMinigames?'互動小遊戲：已略過（點此開啟）':'互動小遊戲：開啟（點此略過）'}</button>}<button className="v2-btn-primary" onClick={()=>setPanel(null)}>繼續療程</button><button className="v2-btn-secondary" disabled={busy} onClick={()=>run(()=>session.refresh())}><RefreshCw size={15}/>重新同步</button><button className="v2-btn-secondary" onClick={onExit}>返回主選單</button></>}
+        <><p className="v2-muted">進度會在每次操作後同步。伺服器重啟後需要重新開始。</p><button className="v2-btn-secondary" onClick={()=>{setPanel(null);setPrologue(true);}}>重看序章</button>{onSettings&&<button className="v2-btn-secondary" aria-pressed={!!settings.skipMinigames} onClick={()=>onSettings({...settings,skipMinigames:!settings.skipMinigames})}>{settings.skipMinigames?'互動小遊戲：已略過（點此開啟）':'互動小遊戲：開啟（點此略過）'}</button>}<button className="v2-btn-primary" onClick={()=>setPanel(null)}>繼續療程</button><button className="v2-btn-secondary" disabled={busy} onClick={()=>run(()=>session.refresh())}><RefreshCw size={15}/>重新同步</button><button className="v2-btn-secondary" onClick={onExit}>返回主選單</button></>}
     </section></div>}
   </main>;
 }

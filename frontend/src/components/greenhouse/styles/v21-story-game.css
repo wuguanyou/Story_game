@@ -246,3 +246,26 @@
 }
 .reduce-motion .v21-prune2-fall, .reduce-motion .v21-prune2-spark path { animation-duration: .01ms; }
 .reduce-motion .v21-prune2-bud, .reduce-motion .v21-scissors > g { transition: none; }
+
+/* ===== 序章：片頭旁白 ===== */
+.v21-prologue { position: absolute; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 0 8vw; background: #030605; color: #e6efd9; cursor: pointer; overflow: hidden; outline: none; }
+.v21-prologue-backdrop { position: absolute; inset: -4%; background: url('/assets/backgrounds/corridor-main.png') center / cover; opacity: 0; filter: grayscale(.4) brightness(.35); transition: opacity 2.4s ease; }
+.v21-prologue.is-corridor .v21-prologue-backdrop { opacity: .55; animation: v21-prologue-drift 30s linear infinite alternate; }
+@keyframes v21-prologue-drift { to { transform: scale(1.08) translateY(-1.5%); } }
+.v21-prologue::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, transparent 20%, #030605 85%); pointer-events: none; }
+.v21-prologue.is-alarm::before { content: ""; position: absolute; inset: 0; z-index: 1; background: #7a1d14; opacity: 0; animation: v21-prologue-alarm 2.6s ease-in-out 2; pointer-events: none; }
+@keyframes v21-prologue-alarm { 15% { opacity: .16; } 40% { opacity: 0; } }
+.v21-prologue-vines { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+.v21-prologue-vines path { fill: none; stroke: #3f5f2c; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; opacity: .7; transition: stroke-dashoffset 3.5s ease-out; }
+.v21-prologue-lines { position: relative; z-index: 2; text-align: center; animation: v21-prologue-in 1.1s ease-out both; }
+@keyframes v21-prologue-in { from { opacity: 0; transform: translateY(8px); } }
+.v21-prologue-lines p { margin: 0 0 .5em; font-family: "PMingLiU", "Songti TC", "Noto Serif TC", serif; font-size: clamp(20px, 2.6vw, 32px); letter-spacing: .16em; line-height: 1.8; text-shadow: 0 0 18px #000; }
+.v21-prologue-ghost { visibility: hidden; }
+.v21-prologue-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.v21-prologue-next { position: absolute; z-index: 2; bottom: 9vh; left: 50%; transform: translateX(-50%); font-size: 14px; color: #9fb08c; opacity: 0; transition: opacity .4s; }
+.v21-prologue-next.is-ready { opacity: 1; animation: v21-blink 1.4s ease-in-out infinite; }
+.v21-prologue-skip { position: absolute; z-index: 3; top: 26px; right: 5vw; background: none; border: 0; color: #7f8f74; font: inherit; font-size: 13px; letter-spacing: .2em; cursor: pointer; padding: 8px; }
+.v21-prologue-skip:hover, .v21-prologue-skip:focus-visible { color: #e6efd9; }
+@media (max-width: 700px) { .v21-prologue { padding: 0 7vw; } .v21-prologue-lines p { letter-spacing: .08em; } }
+.reduce-motion .v21-prologue-lines, .reduce-motion .v21-prologue-backdrop, .reduce-motion .v21-prologue::before { animation: none !important; }
+.reduce-motion .v21-prologue-vines path { transition: none; }

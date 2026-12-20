@@ -252,7 +252,7 @@ it('誤剪花苞會換成不同的反應，略過設定則直接送出照護',as
   expect(screen.queryByRole('dialog')).toBeNull();
 });
 it('第 1 天錄影結束後出現三短一長教學，敲對才顯示回應，略過後不再出現',async()=>{
-  const game=view();game.story.events=[{id:'main-1-recording',title:'錄影',scenes:[],options:[{label:'請葉眠說說當時在場的人。',command:{type:'main',step:'recording',choice:'people'}}]}];
+  const game=view(1);game.story.events=[{id:'main-1-recording',title:'錄影',scenes:[],options:[{label:'請葉眠說說當時在場的人。',command:{type:'main',step:'recording',choice:'people'}}]}];
   const session={game,busy:false,syncRequired:false,send:vi.fn(),subscribe:()=>()=>{}};
   let clock=0;vi.spyOn(performance,'now').mockImplementation(()=>clock);
   const mounted=render(<V21StoryGame session={session}/>);
@@ -267,4 +267,31 @@ it('第 1 天錄影結束後出現三短一長教學，敲對才顯示回應，�
   mounted.unmount();
   render(<V21StoryGame session={session}/>);
   expect(screen.queryByRole('dialog',{name:'三短一長'})).toBeNull();
+});
+
+it('新遊戲先播放序章旁白，點一下補完整句、再點下一句，看完後不再出現，選單可以重看',async()=>{
+  const game=view(0);
+  const session={game,busy:false,syncRequired:false,send:vi.fn(),subscribe:()=>()=>{}};
+  const mounted=render(<V21StoryGame session={session}/>);
+  const prologue=()=>screen.queryByRole('dialog',{name:'序章：植心溫室的世界'});
+  expect(prologue()).toBeTruthy();
+  expect(screen.getByText('沒有人知道，第一株是從哪裡長出來的。',{selector:'.v21-prologue-sr'})).toBeTruthy();
+  expect(screen.queryByText(/怎麼玩|行動點/)).toBeNull();
+  await act(async()=>fireEvent.click(prologue()));
+  await act(async()=>fireEvent.click(prologue()));
+  expect(screen.getByText('只知道，當一個人的心痛到承受不住，身體會替它長出枝葉。',{selector:'.v21-prologue-sr'})).toBeTruthy();
+  for(let i=0;i<40&&prologue();i++)await act(async()=>fireEvent.click(prologue()));
+  expect(prologue()).toBeNull();
+  mounted.unmount();
+  render(<V21StoryGame session={session}/>);
+  expect(prologue()).toBeNull();
+  await click('選單');await click('重看序章');
+  expect(prologue()).toBeTruthy();
+  await click('略過開場');
+  expect(prologue()).toBeNull();
+});
+it('已經開始的局不會播放序章',()=>{
+  const session={game:view(3),busy:false,syncRequired:false,send:vi.fn(),subscribe:()=>()=>{}};
+  render(<V21StoryGame session={session}/>);
+  expect(screen.queryByRole('dialog',{name:'序章：植心溫室的世界'})).toBeNull();
 });
