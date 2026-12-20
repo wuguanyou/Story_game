@@ -179,35 +179,70 @@
 .v21-game { overflow: hidden; overflow: clip; }
 
 /* ===== 剪枝 2：拖曳剪刀 ===== */
-.v21-prune2 { width: 100%; height: auto; display: block; border-radius: 6px; touch-action: none; user-select: none; cursor: none; }
-.v21-prune2-glow { stroke: #c0503c; stroke-width: 20; stroke-linecap: round; fill: none; opacity: .28; animation: v21-vine-pulse 1.6s ease-in-out infinite; pointer-events: none; }
-@keyframes v21-vine-pulse { 50% { opacity: .1; } }
-.v21-prune2-leaf { fill: url(#v21p-leaf); stroke: #2f4a22; stroke-width: 1; }
-.v21-prune2-bark { fill: #4b2a22; stroke: #2a1612; stroke-width: 1; }
+.v21-minigame:has(.v21-prune2) { width: min(720px, 94vw); padding: 30px 32px 24px; background: #111b16; background-image: radial-gradient(ellipse at 15% 0%, #71806516, transparent 65%); border-color: #7e89734d; box-shadow: 0 24px 100px #000a; }
+.v21-minigame:has(.v21-prune2) h2 { font-family: "PMingLiU", "Songti TC", serif; font-size: clamp(21px, 3vw, 27px); font-weight: 400; letter-spacing: .15em; color: #e1dfcd; padding-right: 38px; }
+.v21-prune2-key { display: flex; align-items: center; gap: 23px; padding: 7px 0 11px; color: #b8bead; font-size: 12px; letter-spacing: .1em; }
+.v21-prune2-key span { display: flex; align-items: center; gap: 8px; }
+.v21-prune2-key i { display: inline-block; width: 17px; height: 3px; background: #ac9272; transform: rotate(-25deg); }
+.v21-prune2-key i.is-bud { width: 8px; height: 12px; background: #c39b95; border-radius: 60% 35% 55% 35%; transform: rotate(12deg); }
+.v21-prune2-key .v21-prune2-count { margin-left: auto; font-variant-numeric: tabular-nums; color: #dfd9bb; letter-spacing: .2em; }
+.v21-prune2 { width: 100%; height: auto; display: block; border-radius: 2px 10px 3px 7px; border: 1px solid #84917a33; touch-action: none; user-select: none; cursor: none; }
+.v21-prune2-glass path { stroke: #a1b09a; stroke-width: 1.3; fill: none; opacity: .1; }
+.v21-prune2-glass .v21-prune2-condensation { stroke-width: .7; opacity: .17; }
+.v21-prune2-table { fill: #101a15; stroke: #8f987a; stroke-width: .6; stroke-opacity: .2; }
+.v21-prune2-paper { opacity: .055; mix-blend-mode: soft-light; pointer-events: none; }
+.v21-prune2-pot > path:first-child { stroke: #a5ac91; stroke-width: .8; stroke-opacity: .55; }
+.v21-prune2-pot-rim { fill: #647568; stroke: #a2ad92; stroke-width: .7; }
+.v21-prune2-soil { stroke: #728067; stroke-width: 1.3; fill: none; opacity: .65; }
+.v21-prune2-pot-etch { fill: none; stroke: #b8bba0; stroke-width: .7; opacity: .35; }
+.v21-prune2-pot-label { fill: #b6b39a; stroke: #252d22; stroke-width: .8; opacity: .72; }
+.v21-prune2-pot-script { stroke: #434c3b; stroke-width: 1; fill: none; opacity: .8; }
+.v21-prune2-glow { stroke: #b49d7e; stroke-width: 12; stroke-linecap: round; fill: none; opacity: .22; pointer-events: none; }
+.v21-prune2-leaf { fill: url(#v21p-leaf); stroke: #a0aa85; stroke-width: .7; stroke-opacity: .6; }
+.v21-prune2-bark { fill: #453a2f; stroke: #b29a7a; stroke-opacity: .75; stroke-width: .8; }
+.v21-prune2-bark-grain { fill: none; stroke: #b5a085; stroke-width: 1; stroke-dasharray: 9 5 2 6; opacity: .65; pointer-events: none; }
 .v21-prune2-vine .v21-prune2-hit { stroke: transparent; stroke-width: 28; fill: none; stroke-linecap: round; }
-.v21-prune2-stub { fill: #3e231d; stroke: #241310; stroke-width: 1; }
-.v21-prune2-cutface { stroke: #c7a07e; stroke-width: 3; stroke-linecap: round; }
-.v21-prune2-deadleaf { fill: #6b4a2b; stroke: #3e2a18; stroke-width: 1; }
-.v21-prune2-leaf-vein { stroke: #345424; stroke-width: 1.2; fill: none; opacity: .8; }
-.v21-prune2-node { fill: #3d5a29; }
-.v21-prune2-thorns path { fill: #3a1d19; stroke: none; }
+.v21-prune2-stub { fill: #453a2f; stroke: #9b886d; stroke-width: .8; }
+.v21-prune2-cutface { stroke: #d3bd96; stroke-width: 3; stroke-linecap: round; }
+.v21-prune2-deadleaf { fill: #75644a; stroke: #b39c75; stroke-width: .6; }
+.v21-prune2-dry-vein { fill: none; stroke: #2e3025; stroke-width: .8; opacity: .8; }
+.v21-prune2-leaf-vein { stroke: #bdc4a0; stroke-width: .55; fill: none; opacity: .55; }
+.v21-prune2-node { fill: #475b43; stroke: #a0ad84; stroke-width: .5; }
+.v21-prune2-thorns path { fill: #554637; stroke: #b19a79; stroke-width: .5; }
 .v21-prune2-vine:focus { outline: none; }
-.v21-prune2-vine:focus-visible .v21-prune2-bark { stroke: #e0b49c; stroke-width: 2; }
-.v21-prune2-stub { stroke: #3d221d; }
+.v21-prune2-vine:is(:hover,:focus-visible) .v21-prune2-bark { stroke: #f0d7a5; stroke-width: 2; }
+.v21-prune2-vine:focus-visible .v21-prune2-hit { stroke: #d4c69c44; stroke-dasharray: 3 7; }
 .v21-prune2-fall { animation: v21-vine-fall 1s cubic-bezier(.5, 0, .9, .6) forwards; }
 @keyframes v21-vine-fall { to { transform: translate(0, 180px) rotate(var(--fall-turn, 25deg)); opacity: 0; } }
 .v21-prune2-bud { transition: opacity .3s, transform .3s; }
 .v21-prune2-bud:focus { outline: none; }
-.v21-prune2-bud:focus-visible path:nth-child(2) { stroke: #fff; stroke-width: 2; }
+.v21-prune2-bud:focus-visible path:nth-child(2) { stroke: #f7e4c7; stroke-width: 2; }
 .v21-prune2-bud.is-cut { opacity: .15; }
-.v21-prune2-sepal { fill: #5f8a3a; }
-.v21-prune2-bud-line { stroke: #b9737a; stroke-width: 1; fill: none; opacity: .7; }
-.v21-prune2-trail { fill: none; stroke: #e6efd9; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .45; stroke-dasharray: 2 6; pointer-events: none; }
-.v21-prune2-spark path { stroke: #f4e6c8; stroke-width: 2; stroke-linecap: round; animation: v21-spark .45s ease-out forwards; }
+.v21-prune2-sepal { fill: #718365; stroke: #a4ae87; stroke-width: .6; }
+.v21-prune2-bud-line { stroke: #674c48; stroke-width: .8; fill: none; opacity: .65; }
+.v21-prune2-bud-highlight { stroke: #ecd6bc; stroke-width: 1; fill: none; opacity: .7; }
+.v21-prune2-trail { fill: none; stroke: #c5cbb4; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; opacity: .45; pointer-events: none; }
+.v21-prune2-spark path { stroke: #c9b991; stroke-width: 1.2; stroke-linecap: round; animation: v21-spark .45s ease-out forwards; }
 @keyframes v21-spark { from { opacity: 1; transform: scale(.6); } to { opacity: 0; transform: scale(1.6); } }
-.v21-scissors { pointer-events: none; }
-.v21-scissors-blade { fill: #d9dfe0; stroke: #7d8789; stroke-width: 1; }
-.v21-scissors-ring { fill: none; stroke: #c9a24e; stroke-width: 3.5; }
-.v21-scissors-arm { stroke: #c9a24e; stroke-width: 3.5; }
-.v21-scissors-pivot { fill: #6f5a2c; }
+.v21-scissors { pointer-events: none; filter: drop-shadow(1px 3px 2px #0009); }
+.v21-scissors-blade { fill: url(#v21p-steel); stroke: #c0c5b0; stroke-width: .6; }
+.v21-scissors-edge { fill: none; stroke: #e0dfc8; stroke-width: .65; opacity: .75; }
+.v21-scissors-ring { fill: #0c1610; fill-opacity: .65; stroke: #82745b; stroke-width: 4.3; }
+.v21-scissors-arm { fill: none; stroke: #8e8267; stroke-width: 5; }
+.v21-scissors-wear { fill: none; stroke: #c2b18a; stroke-width: .8; }
+.v21-scissors-pivot { fill: #a19b7c; stroke: #3c453a; stroke-width: .8; }
+.v21-scissors-screw { stroke: #28342c; stroke-width: 1; }
 .v21-scissors > g { transition: transform .08s; }
+.v21-pruning-study .v21-minigame-message { font-family: "PMingLiU", "Songti TC", serif; font-size: 14px; color: #c8ccb8; min-height: 3.6em; }
+@media (max-width: 480px) {
+  .v21-overlay.v21-minigame-overlay { padding: 12px; }
+  .v21-minigame:has(.v21-prune2) { width: 100%; padding: 24px 14px 14px; }
+  .v21-prune2-key { gap: 14px; font-size: 11px; }
+  .v21-minigame:has(.v21-prune2) .v21-minigame-hint { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v21-prune2-fall, .v21-prune2-spark path { animation-duration: .01ms; }
+  .v21-prune2-bud, .v21-scissors > g { transition: none; }
+}
+.reduce-motion .v21-prune2-fall, .reduce-motion .v21-prune2-spark path { animation-duration: .01ms; }
+.reduce-motion .v21-prune2-bud, .reduce-motion .v21-scissors > g { transition: none; }
