@@ -11,6 +11,8 @@ const {chromium}=require(join(resolve(process.env.V21_BROWSER_DEPS??'output/brow
 const output=resolve(process.env.V21_RELEASE_OUTPUT??'output/v21-release');
 await mkdir(output,{recursive:true});
 const base=process.env.V21_RELEASE_URL??'http://127.0.0.1:38125';
+// Opt-in full interaction check: keep the ordinary three-route smoke test fast.
+const interactive=process.env.V21_RELEASE_MINIGAMES==='1';
 let server;
 if(!process.env.V21_RELEASE_URL){
   server=spawn(process.execPath,['--import','tsx','src/server.js'],{cwd:fileURLToPath(new URL('../backend/',import.meta.url)),env:{...process.env,PORT:'38125',V21_BUNDLE_FILE:'stories/v21-demo.json',V2_CANDIDATE_PROFILE:'',V2_STORY_FILE:'',GAME_STORY_FILE:'',ENABLE_GAME_DEMO:''},stdio:['ignore','pipe','pipe'],windowsHide:true});
@@ -25,10 +27,10 @@ try {
   console.log('V21_RELEASE_VERSION',version);
   browser=await chromium.launch({executablePath:process.env.V21_CHROME??'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
   console.log('V21_RELEASE_BROWSER_READY');
-  for(const target of ['good','normal','bad']){
+  for(const target of interactive?['normal']:['good','normal','bad']){
     const mobile=target==='normal';
     const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:900}});
-    await context.addInitScript(()=>localStorage.setItem('greenhouse-ui-settings-v1',JSON.stringify({textSize:'standard',reducedMotion:true,skipMinigames:true})));
+    await context.addInitScript(skipMinigames=>localStorage.setItem('greenhouse-ui-settings-v1',JSON.stringify({textSize:'standard',reducedMotion:true,skipMinigames})),!interactive);
     const page=await context.newPage();
     page.setDefaultTimeout(20000);
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -36,6 +38,7 @@ try {
     const button=name=>page.getByRole('button',{name,exact:true});
     const options=name=>page.locator('.v21-options, .v21-schedule').getByRole('button',{name,exact:true});
     let sentCommands=0;
+    const testedCareGames=new Set();
     page.on('request',request=>{if(request.url().endsWith('/commands')&&request.method()==='POST')sentCommands++;});
     const isGame=r=>r.url().includes('/api/v21/games');
     const isCommand=r=>isGame(r)&&r.url().endsWith('/commands')&&r.request().method()==='POST';
@@ -105,13 +108,49 @@ try {
       await dialogue();
       const option=view.story.events.flatMap(event=>event.options).find(option=>predicate(option.command));
       assert.ok(option,'Expected authored command option');
+      if(interactive&&option.command.type==='main'&&['recording','vent'].includes(option.command.step)){
+        const puzzle=page.getByRole('dialog',{name:'三短一長'});
+        await puzzle.waitFor();
+        const before=sentCommands;
+        if(option.command.step==='recording'){
+          const door=puzzle.getByRole('button',{name:'按住門板敲擊'});
+          await door.focus();
+          for(const held of [80,80,80,650]){
+            await page.keyboard.down('Space');await page.waitForTimeout(held);await page.keyboard.up('Space');
+          }
+          await puzzle.getByText('牆的另一頭，也傳來了三短一長。有人在回應你。',{exact:true}).waitFor();
+        }else await puzzle.getByRole('button',{name:'略過',exact:true}).click();
+        await puzzle.waitFor({state:'hidden'});
+        assert.equal(sentCommands,before,'Knock game must not submit a story choice');
+      }
       view=await command(option.label,match);
       await presentations();
     }
     async function action(patient,id){
       await enterRoom(patient);
-      const name=id==='coPlan'?'共同制定療程':'強制修剪';
-      const ap=view.state.ap;view=await command(name,next=>next.state.ap===ap-1);
+      const name=({coPlan:'共同制定療程',forcedPruning:'強制修剪',gentleCompanion:'溫柔陪伴'})[id];
+      const ap=view.state.ap;
+      if(interactive&&view.state.day===1&&id!=='coPlan'&&!testedCareGames.has(id)){
+        const before=sentCommands,revision=view.revision,previous=view.state.patients[patient];
+        const modal=page.getByRole('dialog',{name:new RegExp('^'+name)});
+        await options(name).click();await modal.waitFor();
+        assert.equal(sentCommands,before,'Opening a minigame must not spend AP');
+        const response=page.waitForResponse(isCommand,{timeout:35000});
+        if(id==='forcedPruning'){
+          for(let i=1;i<=4;i++){
+            await modal.getByRole('button',{name:`失控枝條 ${i}`,exact:true}).focus();
+            await page.keyboard.press('Enter');
+          }
+        }else await modal.getByRole('button',{name:'略過',exact:true}).click();
+        const r=await response;assert.equal(r.status(),200);view=await readView(r);
+        await modal.waitFor({state:'hidden'});
+        assert.equal(sentCommands,before+1);assert.equal(view.revision,revision+1);assert.equal(view.state.ap,ap-1);
+        await page.getByTestId('v21-ap').filter({hasText:new RegExp('^AP\\s*'+view.state.ap+'$')}).waitFor();
+        const deltas=id==='forcedPruning'?{H:18,T:-12,R:8}:{H:2,T:10,R:-5};
+        for(const key of ['H','T','R'])assert.equal(view.state.patients[patient][key],Math.max(0,Math.min(100,previous[key]+deltas[key])));
+        testedCareGames.add(id);
+        console.log('V21_MINIGAME_INTEGRATION_PASS',id,view.revision,view.state.ap);
+      }else view=await command(name,next=>next.state.ap===ap-1);
       // Care actions now play authored after-action dialogue.
       await presentations();
     }
@@ -148,7 +187,11 @@ try {
         } else if(target==='bad'){
           for(let i=0;i<5;i++)await action('A','forcedPruning');
         } else {
-          for(const patient of ['A','B','C'])await action(patient,'coPlan');
+          if(interactive&&day===1){
+            await action('A','forcedPruning');view=await reload(view);
+            await action('A','forcedPruning');await action('A','gentleCompanion');
+          }
+          for(const patient of interactive&&day===1?['B','C']:['A','B','C'])await action(patient,'coPlan');
           const core=({2:'K1',3:'K2',4:'K3'})[day];
           if(target==='good'&&core){
             const patient=({K1:'A',K2:'B',K3:'C'})[core];
@@ -160,7 +203,7 @@ try {
         if(day===1){
           await page.screenshot({path:join(output,target+'-day1.png')});
           assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'horizontal overflow');
-          if(target==='good')view=await reload(view);
+          if(target==='good'||interactive)view=await reload(view);
         }
         if(day<7){await returnToCorridor();view=await command('結束今日，進入下一天',next=>next.state.day===day+1);}
       }

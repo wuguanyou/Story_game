@@ -15,12 +15,12 @@
 
 ## 目前版本
 
-**期末報告：2026-12-21。** 目前為 **2.1 七天試玩版**。2026-12-17 已匯入同學完成版的 21 場主線、核心事件、滿月救援及三結局台詞，並保留 #95 美術更新。[本次劇本對應與待補項目](docs/STORY_IMPORT_2026-12-17.md)。15 個常規照護／對話事件台詞、正式評分映射與結局門檻仍待交付／核定。
+**期末報告：2026-12-21。** 目前為 **2.1 七天試玩版**。12/17 已匯入同學完成版主線，12/19–12/20 擴充至 37 個事件、260 句台詞，加入照護風格分析、三種互動小遊戲及片頭序章。數值與結局門檻仍採試玩規則，擴充台詞、人格計分與素材對照仍待團隊確認。[劇情擴充與計分規格](docs/STORY_EXPANSION_2026-12-19.md)。
 
 | 版本 | 位置 | 狀態 |
 | --- | --- | --- |
 | 2.0（21 天候選） | 歷史參考入口 `?version=2.0` | 舊引擎與存檔保留，首頁預設不再進入此版本 |
-| 2.1（7 天試玩） | `main`；Render 服務 `Story_game` | 同學七天主線已接入逐句閱讀、選後演出與實際病歷／結算操作；保留七張背景與病房探索，數值仍為試玩規則 |
+| 2.1（7 天試玩） | `main`；Render 服務 `Story_game` | 七天主線、病房探索、照護回饋、三種結局、人格分析、小遊戲與序章已整合；數值仍為試玩規則 |
 | 正式期末展示 | [#37](https://github.com/wuguanyou/Story_game/issues/37) | 待核定版本、文本、評分及美術；整合與正式試玩未完成 |
 
 [公開試玩（2.1 七天版）](https://story-game-fhjk.onrender.com/) · [部署與連線檢查](docs/DEPLOYMENT.md) · [2.1 精簡版草案](https://docs.google.com/document/d/1RkgPCrzp30jZFTjfqep-FQwj-KWUxV3ju1Rpe-djOmY/edit?tab=t.q88tbmalbzni) · [2.1 本機試玩說明](docs/V21_LOCAL_PREVIEW.md)
@@ -33,7 +33,7 @@
 ## 開發進度
 
 - **main／2.0**：[PR #86](https://github.com/wuguanyou/Story_game/pull/86) 調查與證據候選流程、[PR #87](https://github.com/wuguanyou/Story_game/pull/87) 九張立繪、[PR #88](https://github.com/wuguanyou/Story_game/pull/88) Render、[PR #89](https://github.com/wuguanyou/Story_game/pull/89) 主選單續玩、[PR #90](https://github.com/wuguanyou/Story_game/pull/90) 並行與素材、[PR #91](https://github.com/wuguanyou/Story_game/pull/91) 同步鎖定均已合併。
-- **2.1 試玩**：PR #93／#95 已合併。2026-12-17 匯入同學七天完成版劇本；22 個事件與三結局台詞已就緒，15 個常規行動仍待補。評分映射、AP／數值及結局規則仍待核定。
+- **2.1 試玩**：PR #93／#95 已合併，12/17 匯入同學劇本；#97–#102 已合併，全部 37 個事件有台詞，並新增三種互動、人格分析、序章。評分映射、AP／數值及結局規則仍待核定。
 - **下一步**：不再增加非必要功能。先確認 [#37](https://github.com/wuguanyou/Story_game/issues/37) 分工與採用版本，完成 #24–#29、#31/#34 交付，再由 #33、#35、#36 整合驗收。
 
 ## 專案管理
@@ -85,7 +85,7 @@ npm run dev
 
 ### 2.1 開發試玩與正式入口
 
-公開首頁已使用七天引擎。`V21_BUNDLE_FILE` 指向版本化的 JSON 資料包，預設部署資料為 `backend/stories/v21-demo.json`，保留合成數值與 pending 台詞標記。正式交付時請匯入並驗證核定資料。純開發入口仍依[獨立啟動說明](docs/V21_LOCAL_PREVIEW.md)操作，不包含於正式建置。
+公開首頁已使用七天引擎。`V21_BUNDLE_FILE` 指向版本化的 JSON 資料包，預設部署資料為 `backend/stories/v21-demo.json`，內容與 `v21-main-20261217.json` 相同，包含同學原稿及擴充內容；評分仍為待核定試玩設定。純開發入口仍依[獨立啟動說明](docs/V21_LOCAL_PREVIEW.md)操作，不包含於正式建置。
 
 ## 架構
 
@@ -127,6 +127,10 @@ flowchart LR
 2026-12-11 七天版整合檢查：326 項後端、64 項前端、5 項素材檢查器測試、型別檢查與正式建置通過；素材路徑檢查 12 筆，0 錯誤、1 pending 缺檔警告。本機 Chrome 已由正式首頁走完七天三種合成結局，含手機畫面、Day 6 AP 0、演出確認與重整續玩。線上驗證見部署紀錄。候選的合成測試不證明正式結局可達。完整命令見 [.github/workflows/ci.yml](.github/workflows/ci.yml)。
 
 2026-12-14 展示前回歸（main `0114193`）：後端 326/326、前端 64/64、型別檢查、素材檢查器 5/5、素材路徑 18 筆 0 錯誤／警告、正式建置與正式 Chrome 三路線通過。公開部署曾因缺少 `V21_BUNDLE_FILE` 回報 2.0；已補上設定並重新部署，公開站驗收結果與部署 ID 記於 [DEPLOYMENT](docs/DEPLOYMENT.md)。候選資料預檢仍有 29 個待交付事件、3 個待交付結局及 1 個素材場景待確認；不代表正式內容通過。
+
+2026-12-20 展示前回歸（main `5fe2e99c`）：後端 336/336、前端 86/86、型別檢查、前端建置及 2.1 資料包驗證通過（0 待交付事件、0 待交付結局、85 個待確認素材場景）。本機 Chrome 完成 Good（桌面，revision 47）、Normal（390px，44）、Bad（桌面，56）七天路線。另以 `V21_RELEASE_MINIGAMES=1` 執行互動開啟路線：完成三短一長及剪枝、略過呼吸、重載後同日再次剪枝不重開小遊戲；兩次首次照護各送出一個指令，AP 與 H/T/R 與後端規則一致，正常完成 Normal（revision 46）。此驗收不代表正式評分規則已核定，也未完整驗證呼吸同步率玩法。
+
+本機互動驗收：依 [`scripts/check-v21-release.mjs`](scripts/check-v21-release.mjs) 的瀏覽器依賴設定，建置後在 PowerShell 執行 `$env:V21_RELEASE_MINIGAMES='1'; node scripts/check-v21-release.mjs`。執行完可用 `Remove-Item Env:V21_RELEASE_MINIGAMES` 恢復一般三路線驗收。Node 26 的前端測試若因內建 `localStorage` 與 jsdom 衝突，可在測試程序使用 `NODE_OPTIONS=--no-experimental-webstorage`，或改用 CI 的 Node 20.19/24。
 
 ## 交接文件
 
