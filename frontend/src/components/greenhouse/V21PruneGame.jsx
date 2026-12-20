@@ -61,7 +61,7 @@ function deadLeaves(points, fromT = 0, keep = () => true) {
     const [x, y] = bezier(points, t);
     const [nx, ny] = bezier(points, t + 0.02);
     const angle = Math.atan2(ny - y, nx - x) * 180 / Math.PI + side * 70;
-    return <path key={t} className="v21-prune2-deadleaf" transform={`translate(${x} ${y}) rotate(${angle})`} d="M0 0 C6 -7 16 -6 20 1 C14 2 12 8 6 7 C3 6 1 3 0 0 Z"/>;
+    return <g key={t} transform={`translate(${x} ${y}) rotate(${angle})`} aria-hidden="true"><path className="v21-prune2-deadleaf" d="M0 0 C5 -9 12 -11 23 -5 L20 -1 L25 1 C16 2 15 10 8 8 L5 4 Z"/><path className="v21-prune2-dry-vein" d="M1 0 Q11 -3 22 -4 M8 -1 L10 -6 M13 -2 L16 2"/></g>;
   });
 }
 
@@ -102,11 +102,23 @@ function thorns(points) {
 const LEAVES = [[318, 262, -150, 0.9], [321, 232, -35, 1], [323, 190, 30, 1.1], [320, 176, -145, 0.85], [318, 132, -30, 1], [320, 104, 25, 0.95], [319, 86, -150, 0.8], [346, 132, -60, 0.9], [366, 114, 25, 1], [380, 100, -70, 0.75]];
 
 function Scissors({ x, y, angle, closed }) {
-  const open = closed ? 3 : 22;
+  const open = closed ? 3 : 19;
   return <g className="v21-scissors" transform={`translate(${x} ${y}) rotate(${angle}) scale(1.35)`} aria-hidden="true">
-    <g transform={`rotate(${-open})`}><path className="v21-scissors-blade" d="M0 -2 L40 -3 Q44 0 40 2 L0 3 Z"/><circle className="v21-scissors-ring" cx="-15" cy="0" r="8"/><path className="v21-scissors-arm" d="M0 0 L-8 0"/></g>
-    <g transform={`rotate(${open})`}><path className="v21-scissors-blade" d="M0 -3 L40 -2 Q44 0 40 3 L0 2 Z"/><circle className="v21-scissors-ring" cx="-15" cy="0" r="8"/><path className="v21-scissors-arm" d="M0 0 L-8 0"/></g>
-    <circle className="v21-scissors-pivot" r="2.6"/>
+    <g transform={`rotate(${-open})`}>
+      <path className="v21-scissors-blade" d="M-5 -4 C8 -8 26 -7 45 -2 C33 2 14 4 0 4 Z"/>
+      <path className="v21-scissors-edge" d="M3 2 Q24 2 43 -2 M12 -4 L25 -3 M28 -3 L32 -2"/>
+      <path className="v21-scissors-arm" d="M-1 0 C-10 0 -10 3 -17 4"/>
+      <path className="v21-scissors-ring" d="M-12 1 C-18 -8 -34 -8 -35 1 C-36 11 -20 15 -13 9 C-9 6 -9 3 -12 1 Z"/>
+      <path className="v21-scissors-wear" d="M-30 -3 Q-20 -5 -15 1 M-29 9 L-24 10"/>
+    </g>
+    <g transform={`rotate(${open})`}>
+      <path className="v21-scissors-blade" d="M-5 4 C8 8 26 7 45 2 C33 -2 14 -4 0 -4 Z"/>
+      <path className="v21-scissors-edge" d="M3 -2 Q24 -2 43 2 M16 4 L29 3"/>
+      <path className="v21-scissors-arm" d="M-1 0 C-10 0 -10 -3 -17 -4"/>
+      <path className="v21-scissors-ring" d="M-12 -1 C-18 8 -34 8 -35 -1 C-36 -11 -20 -15 -13 -9 C-9 -6 -9 -3 -12 -1 Z"/>
+      <path className="v21-scissors-wear" d="M-30 3 Q-20 5 -15 -1 M-29 -9 L-24 -10"/>
+    </g>
+    <circle className="v21-scissors-pivot" r="3.8"/><path className="v21-scissors-screw" d="M-1.8 1.3 L1.8 -1.3"/>
   </g>;
 }
 
@@ -203,34 +215,44 @@ export function PruneGame({ name, onDone }) {
   function up() { dragging.current = false; later(() => setTrail([]), 220); }
   const key = (event, action) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); action(); } };
 
-  return <div className="v21-minigame-body">
+  return <div className="v21-minigame-body v21-pruning-study">
+    <div className="v21-prune2-key" aria-hidden="true"><span><i className="is-dry"/>枯枝 · 剪除</span><span><i className="is-bud"/>花苞 · 保留</span><span className="v21-prune2-count">{4 - remaining} / 4</span></div>
     <svg ref={svgRef} className="v21-prune2" viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.width} ${VIEW.height}`} role="group"
       aria-label={`纏繞${name}的植物，剩 ${remaining} 條失控枝條。按住並拖曳剪刀劃過枝條，或用 Tab 選取後按 Enter 剪下。`}
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={() => { if (!dragging.current) last.current = null; }}>
       <defs>
-        <radialGradient id="v21p-light" cx="50%" cy="38%" r="65%"><stop offset="0" stopColor="#24372c"/><stop offset="1" stopColor="#0b120e"/></radialGradient>
-        <linearGradient id="v21p-stem" x1="0" x2="1"><stop offset="0" stopColor="#3f5f2c"/><stop offset=".5" stopColor="#6f8f45"/><stop offset="1" stopColor="#3a5528"/></linearGradient>
-        <linearGradient id="v21p-leaf" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor="#9cc06c"/><stop offset="1" stopColor="#4d7434"/></linearGradient>
-        <radialGradient id="v21p-bud" cx="40%" cy="35%" r="70%"><stop offset="0" stopColor="#fbe7e3"/><stop offset=".6" stopColor="#e7aeb0"/><stop offset="1" stopColor="#b9737a"/></radialGradient>
-        <linearGradient id="v21p-pot" x1="0" x2="1"><stop offset="0" stopColor="#5a3a2b"/><stop offset=".45" stopColor="#8b5c43"/><stop offset="1" stopColor="#4a2f23"/></linearGradient>
-        <filter id="v21p-glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4"/></filter>
+        <radialGradient id="v21p-light" cx="46%" cy="34%" r="70%"><stop offset="0" stopColor="#2d3930"/><stop offset=".55" stopColor="#18231e"/><stop offset="1" stopColor="#080e0c"/></radialGradient>
+        <linearGradient id="v21p-stem" x1="0" x2="1"><stop offset="0" stopColor="#374939"/><stop offset=".5" stopColor="#829078"/><stop offset="1" stopColor="#455846"/></linearGradient>
+        <linearGradient id="v21p-leaf" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor="#8b9b78"/><stop offset=".48" stopColor="#677a60"/><stop offset="1" stopColor="#344e40"/></linearGradient>
+        <linearGradient id="v21p-bud" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor="#dfcbb7"/><stop offset=".45" stopColor="#c39b95"/><stop offset="1" stopColor="#795752"/></linearGradient>
+        <linearGradient id="v21p-pot" x1="0" x2="1"><stop offset="0" stopColor="#354641"/><stop offset=".32" stopColor="#738077"/><stop offset=".65" stopColor="#59685f"/><stop offset="1" stopColor="#273a32"/></linearGradient>
+        <linearGradient id="v21p-steel" x1="0" x2="0" y1="0" y2="1"><stop stopColor="#c1c5b7"/><stop offset=".45" stopColor="#86958c"/><stop offset=".6" stopColor="#444f4b"/><stop offset="1" stopColor="#a8afa1"/></linearGradient>
+        <filter id="v21p-grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".62" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
       </defs>
       <rect x={VIEW.x} y={VIEW.y} width={VIEW.width} height={VIEW.height} fill="url(#v21p-light)"/>
-      <ellipse cx="320" cy="345" rx="150" ry="10" fill="#000" opacity=".35"/>
+      <g className="v21-prune2-glass" aria-hidden="true"><path d="M172 28 L160 315 M280 28 L276 315 M434 28 L444 315 M551 28 L571 315 M120 151 Q350 143 580 151 M120 311 Q350 301 580 311"/><path className="v21-prune2-condensation" d="M183 68 l-1 32 M192 62 l-1 9 M451 51 l2 49 M460 91 l1 14 M533 134 l3 33 M264 207 l-1 13"/></g>
+      <path className="v21-prune2-table" d="M120 328 Q340 315 580 326 L580 360 L120 360 Z"/>
+      <ellipse cx="323" cy="350" rx="107" ry="8" fill="#030906" opacity=".65"/>
 
       {/* 盆栽 */}
-      <path d="M262 300 L378 300 L366 350 L274 350 Z" fill="url(#v21p-pot)"/>
-      <rect x="256" y="292" width="128" height="14" rx="4" fill="#9a6a4f"/>
-      <ellipse cx="320" cy="297" rx="58" ry="5" fill="#2a1d16"/>
+      <g className="v21-prune2-pot" aria-hidden="true">
+        <path d="M262 300 Q320 309 378 300 L367 346 Q320 358 274 346 Z" fill="url(#v21p-pot)"/>
+        <path className="v21-prune2-pot-rim" d="M258 291 Q320 280 382 291 L380 304 Q318 315 259 303 Z"/>
+        <ellipse cx="320" cy="292" rx="57" ry="7" fill="#161e17"/>
+        <path className="v21-prune2-soil" d="M270 293 l12 -2 m7 4 l9 -3 m3 1 l11 2 m13 -4 l8 2 m12 0 l9 -2 m7 4 l7 -2"/>
+        <path className="v21-prune2-pot-etch" d="M273 311 L279 341 M283 315 L286 340 M362 311 L357 340 M279 346 Q319 356 365 345 M333 306 l-5 12 5 7 -6 11 M329 318 l-8 3"/>
+        <path className="v21-prune2-pot-label" d="M297 318 l34 -1 -1 17 -34 1 Z"/>
+        <path className="v21-prune2-pot-script" d="M303 324 l19 -1 m-18 5 l12 0 m3 -1 l4 0"/>
+      </g>
 
-      {/* 失控枝條的暗紅光暈，提示可以剪 */}
-      {VINES.map(vine => cuts[vine.id] === undefined && <path key={`glow-${vine.id}`} className="v21-prune2-glow" d={pathOf(vine.points)} filter="url(#v21p-glow)"/>)}
+      {/* 淡色乾裂邊緣使枯枝在暗處可辨，沒有霓虹提示。 */}
+      {VINES.map(vine => cuts[vine.id] === undefined && <path key={`glow-${vine.id}`} className="v21-prune2-glow" d={pathOf(vine.points)} aria-hidden="true"/>)}
 
       {/* 主莖與健康枝葉 */}
       <path d={taperedPath([[320, 302], [316, 230], [328, 160], [318, 60]], 16, 5)} fill="url(#v21p-stem)"/>
       {[[319, 240], [323, 180], [319, 118]].map(([x, y]) => <ellipse key={y} cx={x} cy={y} rx="6" ry="2.5" className="v21-prune2-node"/>)}
-      <path d={taperedPath(BUDS[0].branch, 6, 2.5)} fill="#5f8a3a"/>
-      {LEAVES.map(([x, y, angle, size]) => <g key={`${x}-${y}`} transform={`translate(${x} ${y}) rotate(${angle}) scale(${size})`}><path className="v21-prune2-leaf" d="M0 0 C8 -13 30 -15 44 0 C30 13 8 12 0 0 Z"/><path className="v21-prune2-leaf-vein" d="M2 0 C14 -1 28 -1 40 0"/></g>)}
+      <path d={taperedPath(BUDS[0].branch, 6, 2.5)} fill="#6a7d5e"/>
+      {LEAVES.map(([x, y, angle, size]) => <g key={`${x}-${y}`} transform={`translate(${x} ${y}) rotate(${angle}) scale(${size})`} aria-hidden="true"><path className="v21-prune2-leaf" d="M0 0 C7 -8 10 -12 18 -11 L23 -13 C32 -11 37 -5 44 -2 C34 5 29 12 20 9 L16 11 C7 9 5 4 0 0 Z"/><path className="v21-prune2-leaf-vein" d="M2 0 Q21 -2 41 -2 M10 -1 L15 -8 M17 -2 L25 -8 M26 -2 L32 -6 M12 -1 L17 6 M22 -2 L27 5 M31 -2 L34 1"/></g>)}
 
       {/* 失控枝條：已剪的留下殘段，剪下的那段掉落 */}
       {VINES.map((vine, index) => {
@@ -240,6 +262,7 @@ export function PruneGame({ name, onDone }) {
             onKeyDown={event => key(event, () => cutVine(vine, 0.5))}>
             <path className="v21-prune2-hit" d={pathOf(vine.points)}/>
             <path className="v21-prune2-bark" d={taperedPath(vine.points, ...VINE_WIDTH)}/>
+            <path className="v21-prune2-bark-grain" d={pathOf(vine.points)} aria-hidden="true"/>
             <g className="v21-prune2-thorns">{thorns(vine.points)}</g>
             {deadLeaves(vine.points)}
           </g>;
@@ -264,9 +287,12 @@ export function PruneGame({ name, onDone }) {
           transform={`translate(${bud.x} ${bud.y})`} onKeyDown={event => key(event, () => cutBud(bud))}>
           <path className="v21-prune2-sepal" d="M-11 8 Q0 2 11 8 Q4 16 0 18 Q-4 16 -11 8 Z"/>
           <path d={`M0 ${-bud.r} C${bud.r * .9} ${-bud.r * .4} ${bud.r * .8} ${bud.r * .5} 0 ${bud.r * .7} C${-bud.r * .8} ${bud.r * .5} ${-bud.r * .9} ${-bud.r * .4} 0 ${-bud.r} Z`} fill="url(#v21p-bud)"/>
-          <path className="v21-prune2-bud-line" d={`M0 ${-bud.r + 3} Q2 0 0 ${bud.r * .6}`}/>
+          <path className="v21-prune2-bud-line" d={`M0 ${-bud.r + 3} Q2 0 0 ${bud.r * .6} M-2 ${-bud.r + 5} Q-10 -1 -2 7 M3 -9 Q8 -2 3 5`}/>
+          <path className="v21-prune2-bud-highlight" d="M-2 -11 Q-7 -6 -6 -2"/>
         </g>;
       })}
+
+      <rect className="v21-prune2-paper" x={VIEW.x} y={VIEW.y} width={VIEW.width} height={VIEW.height} filter="url(#v21p-grain)" aria-hidden="true"/>
 
       {/* 剪刀軌跡、火花與剪刀 */}
       {trail.length > 1 && <polyline className="v21-prune2-trail" points={trail.map(p => p.join(',')).join(' ')}/>}

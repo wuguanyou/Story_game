@@ -48,3 +48,16 @@ it('只移動不按住不會剪',()=>{
   fireEvent.pointerMove(svg,{clientX:x,clientY:y+25});
   expect(screen.getAllByRole('button',{name:/失控枝條/})).toHaveLength(4);
 });
+it('鍵盤可剪四條枝條與兩個花苞，誤剪只回報一次 rough',async()=>{
+  vi.useFakeTimers();const onDone=vi.fn();
+  render(<PruneGame name="夏藤" onDone={onDone}/>);
+  for(const label of ['花苞 1','花苞 2','失控枝條 1','失控枝條 2','失控枝條 3','失控枝條 4']){
+    const target=screen.getByRole('button',{name:label});
+    expect(target.getAttribute('tabindex')).toBe('0');
+    fireEvent.keyDown(target,{key:'Enter'});
+  }
+  expect(screen.getByRole('button',{name:'花苞 1'}).getAttribute('aria-disabled')).toBe('true');
+  expect(screen.getByRole('button',{name:'花苞 2'}).getAttribute('tabindex')).toBe('-1');
+  await act(async()=>vi.advanceTimersByTime(2000));
+  expect(onDone).toHaveBeenCalledExactlyOnceWith('rough');
+});
