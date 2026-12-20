@@ -136,3 +136,44 @@
 .v21-persona-bar { height: 6px; margin: 6px 0; border-radius: 3px; background: #c9a77a66; overflow: hidden; }
 .v21-persona-bar > span { display: block; height: 100%; background: #9fc28a; }
 .v21-persona-axis > p { margin: 4px 0 0; font-size: 13px; color: #c5d2bc; line-height: 1.7; }
+
+/* ===== 互動小遊戲 ===== */
+.v21-minigame-overlay { z-index: 40; }
+.v21-minigame { width: min(640px, 92vw); text-align: left; }
+.v21-minigame h2 { margin: 4px 0 6px; }
+.v21-minigame-hint { margin: 0 0 14px; font-size: 13px; color: #a9bb9c; letter-spacing: .06em; line-height: 1.7; }
+.v21-minigame-message { min-height: 1.8em; margin: 14px 0 0; line-height: 1.8; color: #e6efd9; }
+.v21-minigame-skip { position: absolute; top: 18px; right: 20px; background: none; border: 0; color: #a9bb9c; font: inherit; font-size: 13px; letter-spacing: .1em; cursor: pointer; padding: 6px 8px; }
+.v21-minigame-skip:hover, .v21-minigame-skip:focus-visible { color: #e6efd9; }
+.v21-minigame { position: relative; }
+
+.v21-knock { display: flex; gap: 28px; align-items: center; flex-wrap: wrap; }
+.v21-knock-door { width: 132px; height: 176px; border-radius: 6px 6px 2px 2px; border: 1px solid #9fb08c66; background: #1b2620; color: #d9e4cc; font: inherit; font-size: 20px; letter-spacing: .3em; cursor: pointer; touch-action: none; user-select: none; transition: transform .08s, background .08s; }
+.v21-knock-door:active { transform: scale(.97); background: #24332b; }
+.v21-knock-slots { display: flex; gap: 10px; margin-bottom: 10px; }
+.v21-knock-slot { width: 26px; height: 14px; border-radius: 7px; border: 1px solid #9fb08c88; }
+.v21-knock-slot.is-long { width: 58px; }
+.v21-knock-slot.is-short-hit { background: #9fc28a; border-color: #9fc28a; }
+.v21-knock-slot.is-long-hit { background: #cfe3a8; border-color: #cfe3a8; }
+
+.v21-prune { width: 100%; height: auto; background: #101814; border-radius: 6px; }
+.v21-prune-stem { stroke: #5f8a3a; stroke-width: 6; fill: none; }
+.v21-prune-vine path { stroke: #a5553a; stroke-width: 6; fill: none; }
+.v21-prune-vine circle { fill: #c46a46; opacity: .55; }
+.v21-prune-bud path { stroke: #5f8a3a; stroke-width: 4; fill: none; }
+.v21-prune-bud circle { fill: #9fc28a; }
+.v21-prune g { cursor: pointer; transition: opacity .25s; }
+.v21-prune .v21-prune-hit { stroke: transparent !important; stroke-width: 26 !important; pointer-events: stroke; }
+.v21-prune g:hover circle, .v21-prune g:focus-visible circle { opacity: 1; stroke: #e6efd9; stroke-width: 2; }
+.v21-prune g:focus { outline: none; }
+.v21-prune g.is-cut { opacity: .1; pointer-events: none; }
+
+.v21-breathe { display: flex; gap: 28px; align-items: center; flex-wrap: wrap; }
+.v21-breathe-stage { width: 170px; height: 170px; display: flex; align-items: center; justify-content: center; }
+.v21-breathe-orb { display: block; border-radius: 50%; background: #9fc28a33; border: 1.5px solid #9fc28a; transition: width .1s linear, height .1s linear; }
+.v21-breathe-phase { font-size: 18px; letter-spacing: .12em; margin: 0 0 12px; }
+.v21-breathe-hold { min-width: 150px; min-height: 48px; border: 1px solid #9fb08c88; background: #1b2620; color: #e6efd9; font: inherit; letter-spacing: .12em; cursor: pointer; touch-action: none; user-select: none; }
+.v21-breathe-hold.is-holding { background: #9fc28a; color: #102015; }
+
+/* 遊戲畫面固定不捲動：內容比視窗高一點時，焦點移動也不會把整個畫面往上推。 */
+.v21-game { overflow: hidden; overflow: clip; }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import {KnockGame,PruneGame,BreatheGame,MinigameFrame,minigameReaction} from './V21Minigames.jsx';
 import { Activity, ArrowLeft, ChevronRight, History, Menu, RefreshCw, X } from 'lucide-react';
 import { createCandidateSession, commandKey } from '../../api/v21GameApi.js';
 import { describeV2ApiError } from '../../api/v2GameApi.js';
@@ -29,6 +30,10 @@ const ACTION_LINES = {
   coPlan: name => `你把療程表攤在桌上，讓${name}自己決定下一步。`,
   listenMemory: name => `${name}說起了很久以前的事，你沒有打斷。`,
 };
+// 照護小遊戲：強制修剪 → 剪枝，溫柔陪伴 → 呼吸。主線三短一長：第 1 天教學、第 3 天通風口。
+const CARE_MINIGAMES = { forcedPruning: 'prune', gentleCompanion: 'breathe' };
+const KNOCK_EVENTS = { 'main-1-recording': true, 'main-3-vent': false };
+const minigameKey = id => `greenhouse-v21-minigames-${id}`;
 const STATS = [['H', '治癒'], ['T', '信任'], ['R', '風險']];
 const signed = value => (value > 0 ? '+' : value < 0 ? '−' : '±') + Math.abs(value);
 /** 比較兩次狀態，回傳每位病患的數值變化文字；沒有變化時回傳空陣列。 */
@@ -128,7 +133,7 @@ function Asset({asset, className, characterId, alt='', fallback=null}) {
     />
   ) : fallback;
 }
-export default function V21StoryGame({settings={textSize:'standard'},resumeId='',onExit=()=>{},session:supplied}) {
+export default function V21StoryGame({settings={textSize:'standard'},onSettings=null,resumeId='',onExit=()=>{},session:supplied}) {
   const [session]=useState(()=>supplied ?? createCandidateSession());
   const [snap,setSnap]=useState(()=>({game:session.game,busy:session.busy}));
   const [error,setError]=useState('');
@@ -145,12 +150,17 @@ export default function V21StoryGame({settings={textSize:'standard'},resumeId=''
   const [feedback,setFeedback]=useState(null);
   // 新選項出現後短暫不接受滑鼠點擊，避免連點「繼續」時誤選。
   const [cooling,setCooling]=useState(false);
+  // 進行中的小遊戲：{kind, command?, patient?, eventId?}
+  const [minigame,setMinigame]=useState(null);
+  const [minigameDone,setMinigameDone]=useState({});
   const coolTimer=useRef(0);
   const booted=useRef(false);
   const {game,busy}=snap;
   const state=game?.state;
   useEffect(()=>session.subscribe(setSnap),[session]);
   useEffect(()=>{if(game?.id)preloadArt();},[game?.id]);
+  useEffect(()=>{if(!game?.id)return;try{setMinigameDone(JSON.parse(localStorage.getItem(minigameKey(game.id))||'{}'));}catch{setMinigameDone({});}setMinigame(null);},[game?.id]);
+  function markMinigame(key){setMinigameDone(current=>{const next={...current,[key]:true};try{localStorage.setItem(minigameKey(game.id),JSON.stringify(next));}catch{/* storage unavailable */}return next;});}
   useEffect(()=>()=>clearTimeout(coolTimer.current),[]);
   useEffect(()=>{setFeedback(null);},[game?.id,state?.day]);
   function coolDown(){clearTimeout(coolTimer.current);setCooling(true);coolTimer.current=setTimeout(()=>setCooling(false),450);}
@@ -193,7 +203,8 @@ export default function V21StoryGame({settings={textSize:'standard'},resumeId=''
     const onKey=e=>{
       if((e.key!==' '&&e.key!=='Enter')||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
       if(e.target?.closest?.('button,input,textarea,select,a,[role="dialog"]'))return;
-      if(advanceRef.current())e.preventDefault();
+      // 空白鍵在遊戲畫面上不捲動頁面，避免整個畫面往上跑。
+      if(advanceRef.current()||e.key===' ')e.preventDefault();
     };
     window.addEventListener('keydown',onKey);
     return()=>window.removeEventListener('keydown',onKey);
@@ -260,7 +271,7 @@ export default function V21StoryGame({settings={textSize:'standard'},resumeId=''
     }else acknowledgePresentation();
   }
   const root=`vn-game v2-game v21-game text-${settings.textSize}${state?.day===6?' is-crisis':''}${corridor?' is-corridor':room?' is-room':''}${portrait?.path&&!corridor?' has-portrait':''}`;
-  const submit=command=>run(async()=>{
+  const submit=(command,reaction=null)=>run(async()=>{
     const before=state?.patients;
     const view=await session.send(command);
     const after=(view??session.game)?.state?.patients;
@@ -269,8 +280,8 @@ export default function V21StoryGame({settings={textSize:'standard'},resumeId=''
       const patient=command.patient??CORE_PATIENT[command.core]??changes[0]?.patient;
       const name=NAMES[patient];
       const played=(view??session.game)?.story?.presentations?.some(item=>item.revision===(view??session.game)?.revision&&item.scenes?.length);
-      const story=command.type==='action'&&name&&!played?ACTION_LINES[command.action]?.(name):null;
-      setFeedback({room:navigation.room,patient,speaker:played?'照護結果':name??'療養院',story,changes:changes.map(change=>change.text)});
+      const story=reaction??(command.type==='action'&&name&&!played?ACTION_LINES[command.action]?.(name):null);
+      setFeedback({room:navigation.room,patient,speaker:played||reaction?'照護結果':name??'療養院',story,changes:changes.map(change=>change.text)});
     }
   });
   // 點對話框、空白鍵或 Enter 推進演出／對話；與右側按鈕效果相同。
@@ -281,6 +292,18 @@ export default function V21StoryGame({settings={textSize:'standard'},resumeId=''
   function navigate(next){if(locked)return;const value={day:state.day,...next};setNavigation(value);setSelected('');setFeedback(null);write(locationKey(game.id),JSON.stringify(value));}
   function enterRoom(id){if(allowedRooms.includes(id))navigate({corridor:WARD_ROOMS[id].corridor,room:id});}
   function submitSchedule(command){if(command.type==='advance'&&state.ap>0&&!window.confirm(`今天還有 ${state.ap} AP，仍要結束今日？`))return;submit(command);}
+  const skipGames=!!settings?.skipMinigames;
+  function careAction(command){
+    const kind=command.type==='action'?CARE_MINIGAMES[command.action]:null;
+    const key=kind&&`${state.day}:${kind}`;
+    if(!kind||skipGames||minigameDone[key]||locked)return submit(command);
+    setMinigame({kind,command,patient:command.patient,key});
+  }
+  function finishCare(result){
+    const current=minigame;setMinigame(null);markMinigame(current.key);
+    submit(current.command,result?minigameReaction(current.kind,result,NAMES[current.patient]):null);
+  }
+  const knockEvent=state?.phase==='main'&&!pending&&!moreDialogue&&active&&active.id in KNOCK_EVENTS&&!minigameDone[`knock:${active.id}`]&&!skipGames?active:null;
   const roomNote=room&&state.phase==='care'&&!pending&&!moreDialogue&&!line&&!choiceEvent
     ? (feedback&&feedback.room===room.id&&(feedback.story||feedback.changes.length)
       ? {speaker:feedback.speaker,text:feedback.story,changes:feedback.changes}
@@ -328,7 +351,7 @@ export default function V21StoryGame({settings={textSize:'standard'},resumeId=''
         <section className="v21-actions" aria-label="七天遊戲操作">
           {room&&<div className="v21-room-heading"><span>{room.number}</span><h2>{room.name}</h2></div>}
           <div className={`v21-options${cooling?' is-cooling':''}`}>{pending ? <button onClick={advancePresentation} disabled={busy||session.syncRequired}>{cursor+1<pendingSteps.length?'下一段':appliedIntent?'繼續':pending.uiAction==='status'?'查看病歷':pending.uiAction==='endDay'?'結束今日':pending.uiAction==='submitReport'?'提交七天最終評估':'繼續'}<ChevronRight size={16}/></button> : moreDialogue ? <button disabled={busy} onClick={advanceDialogue}>繼續對話<ChevronRight size={16}/></button> : <>
-            {room&&state.phase==='care'&&!choiceEvent?visibleEvents.map(event=><button key={event.id} disabled={locked} aria-label={eventTitle(event)} onClick={()=>{setSelected(event.id);if(event.options.length===1&&event.options[0].command.type!=='core')submit(event.options[0].command);}}><span>{eventTitle(event)}</span><small>{event.options[0]?.command.type==='action'?'1 AP':'核心事件'}</small><ChevronRight size={16}/></button>):(choiceEvent??active)?.options.map(option=><button key={commandKey(option.command)} disabled={locked} onClick={()=>submit(option.command)}>{v21CommandLabel(option.command,option.label)}<ChevronRight size={16}/></button>)}
+            {room&&state.phase==='care'&&!choiceEvent?visibleEvents.map(event=><button key={event.id} disabled={locked} aria-label={eventTitle(event)} onClick={()=>{setSelected(event.id);if(event.options.length===1&&event.options[0].command.type!=='core')careAction(event.options[0].command);}}><span>{eventTitle(event)}</span><small>{event.options[0]?.command.type==='action'?'1 AP':'核心事件'}</small><ChevronRight size={16}/></button>):(choiceEvent??active)?.options.map(option=><button key={commandKey(option.command)} disabled={locked} onClick={()=>submit(option.command)}>{v21CommandLabel(option.command,option.label)}<ChevronRight size={16}/></button>)}
             {choiceEvent&&<button disabled={locked} onClick={()=>setSelected('')}>返回照護行動<ArrowLeft size={16}/></button>}
             {room&&visibleEvents.length===0&&<p className="v21-build-note">今天的行動點已用完。可以查看病歷，或返回走廊結束今日。</p>}
           </>}</div>
@@ -342,13 +365,19 @@ export default function V21StoryGame({settings={textSize:'standard'},resumeId=''
         </section>
       </>}
     </div>}
+    {knockEvent&&!panel&&<MinigameFrame key={knockEvent.id} title="三短一長" intro={KNOCK_EVENTS[knockEvent.id]?'林序的指節自己動了起來。照著記憶裡的節奏，敲出三短一長。':'通風口裡的敲擊聲停了，像在等你回應。'} onSkip={()=>markMinigame(`knock:${knockEvent.id}`)}>
+      <KnockGame tutorial={KNOCK_EVENTS[knockEvent.id]} onDone={()=>markMinigame(`knock:${knockEvent.id}`)}/>
+    </MinigameFrame>}
+    {minigame&&<MinigameFrame title={minigame.kind==='prune'?`強制修剪 · ${NAMES[minigame.patient]}`:`溫柔陪伴 · ${NAMES[minigame.patient]}`} intro={minigame.kind==='prune'?'剪掉發黑失控的枝條，避開綠色的花苞。':'跟著圓圈的節奏，陪病患把呼吸放慢。'} onSkip={()=>finishCare(null)}>
+      {minigame.kind==='prune'?<PruneGame name={NAMES[minigame.patient]} onDone={finishCare}/>:<BreatheGame name={NAMES[minigame.patient]} reducedMotion={settings?.reducedMotion} onDone={finishCare}/>}
+    </MinigameFrame>}
     {panel&&<div className="v21-overlay"><section className="v2-card" role="dialog" aria-modal="true" aria-label={panel==='analysis'?'人格分析':panel==='status'?'病歷':panel==='history'?'對話紀錄':'遊戲選單'}>
       <button className="v21-close" aria-label="關閉視窗" autoFocus onClick={()=>setPanel(null)}><X size={20}/></button><h2>{panel==='analysis'?'人格分析':panel==='status'?'病歷':panel==='history'?'對話紀錄':'遊戲選單'}</h2>
       {panel==='analysis'?<div className="v21-history"><PersonaReport personality={state?.personality}/><p className="v21-build-note">照護風格與劇情結局分開計算，不會影響結局。</p></div>:panel==='status'?<div className="v21-history"><p>第 {state?.day} 天 · {PHASES[state?.phase]}</p><div className="v21-chart">{Object.entries(state?.patients??{}).map(([id,s])=><section key={id} className="v21-chart-patient" aria-label={NAMES[id]}>
         <h3>{NAMES[id]}<small>{state?.cores?.[PATIENT_CORE[id]]?'核心事件 ✓ 已完成':'核心事件 未完成'}</small></h3>
         {STATS.map(([key,label])=><div key={key} className={`v21-stat is-${key}`}><span>{label}</span><span className="v21-bar" aria-hidden="true"><span style={{width:`${Math.max(0,Math.min(100,s[key]))}%`}}/></span><b>{s[key]}</b></div>)}
       </section>)}</div><p className="v21-build-note">試玩規則：任一人風險到達 100 會走向壞結局；三人的核心事件都完成，才會走向好結局。</p></div>:panel==='history'?<div className="v21-history">{transcript.length?transcript.map(item=><p key={item.id}>{item.speaker}：{item.text}</p>):<p>目前沒有已發生的對話紀錄。</p>}</div>:
-        <><p className="v2-muted">進度會在每次操作後同步。伺服器重啟後需要重新開始。</p><button className="v2-btn-primary" onClick={()=>setPanel(null)}>繼續療程</button><button className="v2-btn-secondary" disabled={busy} onClick={()=>run(()=>session.refresh())}><RefreshCw size={15}/>重新同步</button><button className="v2-btn-secondary" onClick={onExit}>返回主選單</button></>}
+        <><p className="v2-muted">進度會在每次操作後同步。伺服器重啟後需要重新開始。</p>{onSettings&&<button className="v2-btn-secondary" aria-pressed={!!settings.skipMinigames} onClick={()=>onSettings({...settings,skipMinigames:!settings.skipMinigames})}>{settings.skipMinigames?'互動小遊戲：已略過（點此開啟）':'互動小遊戲：開啟（點此略過）'}</button>}<button className="v2-btn-primary" onClick={()=>setPanel(null)}>繼續療程</button><button className="v2-btn-secondary" disabled={busy} onClick={()=>run(()=>session.refresh())}><RefreshCw size={15}/>重新同步</button><button className="v2-btn-secondary" onClick={onExit}>返回主選單</button></>}
     </section></div>}
   </main>;
 }
