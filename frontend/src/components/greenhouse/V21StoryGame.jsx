@@ -258,7 +258,18 @@ export default function V21StoryGame({settings={textSize:'standard'},onSettings=
   },[game?.id,active?.id,game?.revision,scene?.id,line?.text,pending?.revision,cursor,dialogueCursor]);
   // 只顯示說話的病患或所在病房的病患；系統提示（如「療養院」）不配立繪。
   const selectedPatient=corridor?null:(NAMES[line?.speaker?.id]?line.speaker.id:null) ?? (sceneRoom?.patient?sceneRoom.id:null);
-  const portrait=line?.portrait ?? (NAMES[selectedPatient] ? {path:`/assets/characters/${selectedPatient}-i.PNG`} : null);
+  const isEndingCG =
+  scene?.background?.path?.includes('/ending-');
+
+const portrait = isEndingCG
+  ? null
+  : line?.portrait ?? (
+      NAMES[selectedPatient]
+        ? {
+            path: `/assets/characters/${selectedPatient}-i.PNG`
+          }
+        : null
+    ); 
   const characterId = portrait?.path
   ?.split('/')
   .pop()

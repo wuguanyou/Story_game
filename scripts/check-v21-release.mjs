@@ -209,6 +209,18 @@ try {
       }
       await returnToCorridor();
       view=await command('提交七天最終評估',next=>next.state.phase==='finished'&&next.state.ending===target);
+      await page.locator(
+  `img.vn-background[src$="ending-${target}.png"]`
+).waitFor({ state: 'visible' });
+
+await page.waitForFunction(() => {
+  const img = document.querySelector('img.vn-background');
+  return img?.complete && img.naturalWidth > 0;
+});
+
+await page.screenshot({
+  path: join(output, target + '-cg.png')
+});
       await presentations();
       await page.getByRole('heading',{name:({good:'共生之花',normal:'無菌溫室',bad:'枯萎殆盡'})[target],exact:true}).waitFor();
       assert.equal(view.availableCommands.length,0);assert.deepEqual(errors,[]);
