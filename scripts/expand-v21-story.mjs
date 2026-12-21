@@ -387,6 +387,26 @@ for (const key of Object.keys(scored)) if (!expected.includes(key)) throw Error(
 bundle.personality.mapping = Object.fromEntries(expected.map(key => [key, scored[key] ?? null]));
 bundle.personality.tie = 'lastChoice';
 
+// 結局 CG
+const endingCGs = {
+  endinggood: 'ending-good',
+  endingnormal: 'ending-normal',
+  endingbad: 'ending-bad',
+};
+
+for (const [sceneId, assetId] of Object.entries(endingCGs)) {
+  story.assets.push({
+    id: assetId,
+    kind: 'background',
+    path: `/assets/backgrounds/${assetId}.png`,
+  });
+
+  const scene = scenes.get(sceneId);
+  scene.background = assetId;
+  scene.assetStatus = 'ready';
+}
+
+
 compileBundle(bundle);
 const text = JSON.stringify(bundle, null, 2) + '\n';
 await writeFile('backend/stories/v21-main-20261217.json', text);

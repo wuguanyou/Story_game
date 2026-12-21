@@ -497,6 +497,21 @@
         "id": "room-device",
         "kind": "background",
         "path": "/assets/backgrounds/room-device.png"
+      },
+      {
+        "id": "ending-good",
+        "kind": "background",
+        "path": "/assets/backgrounds/ending-good.png"
+      },
+      {
+        "id": "ending-normal",
+        "kind": "background",
+        "path": "/assets/backgrounds/ending-normal.png"
+      },
+      {
+        "id": "ending-bad",
+        "kind": "background",
+        "path": "/assets/backgrounds/ending-bad.png"
       }
     ],
     "scenes": [
@@ -1901,8 +1916,8 @@
       {
         "id": "endinggood",
         "name": "三種告別／中央溫室",
-        "assetStatus": "pending",
-        "background": null,
+        "assetStatus": "ready",
+        "background": "ending-good",
         "audio": [],
         "lines": [
           {
@@ -1934,8 +1949,8 @@
       {
         "id": "endingnormal",
         "name": "三種告別／中央溫室",
-        "assetStatus": "pending",
-        "background": null,
+        "assetStatus": "ready",
+        "background": "ending-normal",
         "audio": [],
         "lines": [
           {
@@ -1961,8 +1976,8 @@
       {
         "id": "endingbad",
         "name": "三種告別／中央溫室",
-        "assetStatus": "pending",
-        "background": null,
+        "assetStatus": "ready",
+        "background": "ending-bad",
         "audio": [],
         "lines": [
           {
