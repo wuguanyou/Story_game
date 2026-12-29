@@ -34,9 +34,11 @@
 
 - **main／2.0**：[PR #86](https://github.com/wuguanyou/Story_game/pull/86) 調查與證據候選流程、[PR #87](https://github.com/wuguanyou/Story_game/pull/87) 九張立繪、[PR #88](https://github.com/wuguanyou/Story_game/pull/88) Render、[PR #89](https://github.com/wuguanyou/Story_game/pull/89) 主選單續玩、[PR #90](https://github.com/wuguanyou/Story_game/pull/90) 並行與素材、[PR #91](https://github.com/wuguanyou/Story_game/pull/91) 同步鎖定均已合併。
 - **2.1 試玩**：PR #93／#95 已合併，12/17 匯入同學劇本；#97–#104 已合併，全部 37 個事件有台詞，並新增三種互動、人格分析、序章。評分映射、AP／數值及結局規則仍待核定。
-- **下一步**：不再增加非必要功能。先確認 [#37](https://github.com/wuguanyou/Story_game/issues/37) 分工與採用版本，完成 #24–#29、#31/#34 交付，再由 #33、#35、#36 整合驗收。
+- **結案前規劃（未全部完成）**：不再增加非必要功能。先確認 [#37](https://github.com/wuguanyou/Story_game/issues/37) 分工與採用版本，完成 #24–#29、#31/#34 交付，再由 #33、#35、#36 整合驗收。
 
 ## 專案管理
+
+**2026-12-29 隨作業繳交結案**：其餘 14 張 Issue 與舊原型 PR #8 已關閉；評分規則、音效與素材授權等未核定項目註記於各 Issue 留言，需要時可重新開啟。下表為結案前的最後狀態。
 
 2026-12-09 盤點：25 張 Issue，14 開放、11 結案。原 Issue 編號、狀態標籤及歷史紀錄保留；新版待辦已置頂。5 張 P0 為文本、危機、MBTI、AP、結局。現任負責人及交付期限由團隊確認。
 
