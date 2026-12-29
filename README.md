@@ -15,7 +15,7 @@
 
 ## 目前版本
 
-**期末報告：2026-12-21。** 目前為 **2.1 七天試玩版**。12/17 已匯入同學完成版主線，12/19–12/20 擴充至 37 個事件、260 句台詞，加入照護風格分析、三種互動小遊戲及片頭序章。數值與結局門檻仍採試玩規則，擴充台詞、人格計分與素材對照仍待團隊確認。[劇情擴充與計分規格](docs/STORY_EXPANSION_2026-12-19.md)。
+**期末報告：2026-12-21；作業繳交版以 `main` 為準。** 目前為 **2.1 七天試玩版**。12/17 已匯入同學完成版主線，12/19–12/20 擴充至 37 個事件、260 句台詞，加入照護風格分析、三種互動小遊戲及片頭序章。數值與結局門檻仍採試玩規則，擴充台詞、人格計分與素材對照仍待團隊確認。12/21 [PR #104](https://github.com/wuguanyou/Story_game/pull/104) 再加入 Good／Normal／Bad 三張結局 CG。[劇情擴充與計分規格](docs/STORY_EXPANSION_2026-12-19.md)。
 
 | 版本 | 位置 | 狀態 |
 | --- | --- | --- |
@@ -33,10 +33,12 @@
 ## 開發進度
 
 - **main／2.0**：[PR #86](https://github.com/wuguanyou/Story_game/pull/86) 調查與證據候選流程、[PR #87](https://github.com/wuguanyou/Story_game/pull/87) 九張立繪、[PR #88](https://github.com/wuguanyou/Story_game/pull/88) Render、[PR #89](https://github.com/wuguanyou/Story_game/pull/89) 主選單續玩、[PR #90](https://github.com/wuguanyou/Story_game/pull/90) 並行與素材、[PR #91](https://github.com/wuguanyou/Story_game/pull/91) 同步鎖定均已合併。
-- **2.1 試玩**：PR #93／#95 已合併，12/17 匯入同學劇本；#97–#102 已合併，全部 37 個事件有台詞，並新增三種互動、人格分析、序章。評分映射、AP／數值及結局規則仍待核定。
-- **下一步**：不再增加非必要功能。先確認 [#37](https://github.com/wuguanyou/Story_game/issues/37) 分工與採用版本，完成 #24–#29、#31/#34 交付，再由 #33、#35、#36 整合驗收。
+- **2.1 試玩**：PR #93／#95 已合併，12/17 匯入同學劇本；#97–#104 已合併，全部 37 個事件有台詞，並新增三種互動、人格分析、序章。評分映射、AP／數值及結局規則仍待核定。
+- **結案前規劃（未全部完成）**：不再增加非必要功能。先確認 [#37](https://github.com/wuguanyou/Story_game/issues/37) 分工與採用版本，完成 #24–#29、#31/#34 交付，再由 #33、#35、#36 整合驗收。
 
 ## 專案管理
+
+**2026-12-29 隨作業繳交結案**：其餘 14 張 Issue 與舊原型 PR #8 已關閉；評分規則、音效與素材授權等未核定項目註記於各 Issue 留言，需要時可重新開啟。下表為結案前的最後狀態。
 
 2026-12-09 盤點：25 張 Issue，14 開放、11 結案。原 Issue 編號、狀態標籤及歷史紀錄保留；新版待辦已置頂。5 張 P0 為文本、危機、MBTI、AP、結局。現任負責人及交付期限由團隊確認。
 
@@ -130,6 +132,8 @@ flowchart LR
 
 2026-12-20 展示前回歸（main `5fe2e99c`）：後端 336/336、前端 86/86、型別檢查、前端建置及 2.1 資料包驗證通過（0 待交付事件、0 待交付結局、85 個待確認素材場景）。本機 Chrome 完成 Good（桌面，revision 47）、Normal（390px，44）、Bad（桌面，56）七天路線。另以 `V21_RELEASE_MINIGAMES=1` 執行互動開啟路線：完成三短一長及剪枝、略過呼吸、重載後同日再次剪枝不重開小遊戲；兩次首次照護各送出一個指令，AP 與 H/T/R 與後端規則一致，正常完成 Normal（revision 46）。此驗收不代表正式評分規則已核定，也未完整驗證呼吸同步率玩法。
 
+2026-12-29 繳交前檢查（main `cb1f8b8`，含 #104 結局 CG）：後端 336/336、前端 86/86、型別檢查、正式建置及素材路徑檢查（18 筆，0 錯誤／警告）通過；[main CI](https://github.com/wuguanyou/Story_game/actions/runs/50755141659) 四組環境均通過。評分規則、音效與素材授權仍未正式核定。
+
 本機互動驗收：依 [`scripts/check-v21-release.mjs`](scripts/check-v21-release.mjs) 的瀏覽器依賴設定，建置後在 PowerShell 執行 `$env:V21_RELEASE_MINIGAMES='1'; node scripts/check-v21-release.mjs`。執行完可用 `Remove-Item Env:V21_RELEASE_MINIGAMES` 恢復一般三路線驗收。Node 26 的前端測試若因內建 `localStorage` 與 jsdom 衝突，可在測試程序使用 `NODE_OPTIONS=--no-experimental-webstorage`，或改用 CI 的 Node 20.19/24。
 
 ## 交接文件
@@ -141,6 +145,7 @@ flowchart LR
 | 決策與開發歷史 | [DECISIONS](docs/DECISIONS.md) · [DEVLOG](docs/DEVLOG.md) |
 | 前端與美術 | [素材／對話](docs/README-ART.md) · [協作規範](docs/COLLABORATION.md) |
 | 2.0 保留參考 | [V2 企劃](docs/V2_SPEC.md) · [V2 API](docs/V2_HTTP_API.md) · [V2 前端](docs/V2_FRONTEND_INTEGRATION.md) · [V2 劇情](docs/V2_STORY_GUIDE.md) · [V2 規則待決](docs/V2_RULE_DECISION_CHECKLIST.md) |
+| 企劃原檔 | [課程提案 PDF](docs/reference/植心溫室_第五組期末專題提案.pdf) · [2.0 完整修訂企劃 PDF](docs/reference/植心溫室_2.0_完整修訂企劃_字體與文字校正版.pdf) |
 | 原始框架與提案 | [V1 API](docs/BACKEND_GAME_API.md) · [V1 劇情](docs/STORY_GUIDE.md) · [課程提案](docs/PROJECT_PROPOSAL.md) |
 
 <details>
